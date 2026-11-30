@@ -1,15 +1,77 @@
-# Architecture — initial direction
+# Architecture
 
-Status: proposed baseline; confirm against the actual environment during bootstrap. This is an architectural guide, not a mandatory folder tree or a speculative framework. Preserve the product behavior in `REQUIREMENTS.md`. Choose the simplest working implementation for each milestone.
+How the system is, or is planned to be, built. States the current outcome only: reasoning and rejected
+alternatives belong in [history/](history/README.md), required behavior in [SPEC.md](SPEC.md), the
+interface brief in [DESIGN.md](DESIGN.md), upcoming work in [PLAN.md](PLAN.md).
 
-## 1. Stack and deployment
+Status: proposed <!-- proposed | implemented | partly implemented; PLAN.md says which parts -->
 
-- Windows-first desktop application: Tauri, React, TypeScript, Vite and Rust for the native shell/core services. Use existing project conventions and stable compatible dependencies. No package manager or specific agent library is mandated by this document.
-- SQLite for structured local state and versioned migrations; filesystem for character assets and potentially larger approved artifacts. OS-backed credential storage. Prefer SQLite initially rather than operating a database server. Consider WAL if concurrency and the storage environment justify it.
-- Agent orchestration may use Rust or a Python component if its libraries offer practical value. Do not introduce Python merely for future flexibility; if used, manage its lifecycle, packaging, IPC, streaming/cancellation, errors and secrets as part of the desktop application. The normal build must not depend on a manually running development server once packaged.
-- Start as a modular monolith with one application authority, not a collection of microservices. A sidecar or independent rendering process is allowed when justified by libraries or measured needs. A modular extension point does not imply a general plugin runtime. An external workflow engine is not required; revisit only when the internal scheduler/rule system is insufficient.
+This is an architectural guide, not a mandatory folder tree or a speculative framework. Confirm it
+against the actual environment at the M1 bootstrap and choose the simplest working implementation for
+each milestone.
 
-## 2. Responsibilities and dependency direction
+## Context and scope
+Inside: one Windows desktop application (main window, desktop character surface, quick interaction,
+shortcut wheel, widgets, tray) with its domain services, scheduler, agent orchestration, policy and
+local storage, for one user and one data profile at a time.
+
+Outside, reached only through narrow boundaries:
+- **The user**, through the application's surfaces, global shortcuts and speech.
+- **Windows**: notifications, tray, global hotkeys, window and activity information (opt-in), the
+  OS credential store, launching configured applications and locations.
+- **Model providers**: one configurable LLM provider (M2), STT and TTS engines (M4a). Cloud or local.
+- **Optional later integrations**: an external activity history source, further tools (R17). Email is
+  out of scope.
+
+## Overview
+A Windows-first Tauri application: React, TypeScript and Vite for the surfaces, Rust for the native
+shell and the core services, SQLite for structured local state with versioned migrations, the file
+system for character assets and larger approved artifacts, and OS-backed credential storage. It is a
+modular monolith with one application authority; a sidecar or separate rendering process is allowed
+only when a library or a measured need justifies it. Agent orchestration may use Rust or a Python
+component if its libraries offer practical value; Python is not added for future flexibility, and if
+used its lifecycle, packaging, IPC, streaming, cancellation, errors and secrets are part of the
+application. A packaged build never depends on a manually running development server.
+
+Every capability has three execution paths that end in the same validated operations:
+
+1. **Direct**: widget, button, wheel or tray, then validated operation, service, commit, state-change
+   event, then UI or notification. No model required.
+2. **Agent**: user input, interaction controller, selected context and relevant tool descriptions,
+   model proposes an action, permission and confirmation, validated execution, real structured result,
+   then direct UI and status update plus optional conversational response. Multi-step actions expose
+   partial results and stop or clarify on deviation; steps and time are bounded. Ordinary conversation
+   takes this path without executing tools or loading unrelated context.
+3. **Trigger**: event or due schedule, rule eligibility and action authorization, validated
+   deterministic operation and/or optional agent interaction, delivery policy evaluated before
+   expensive generation where possible and rechecked before presenting unsolicited output, then
+   deliver, defer or suppress. A due timer is finalized regardless of delivery policy. Considering an
+   interaction, executing, generating and delivering are separate steps.
+
+Agents and automation get no arbitrary shell, file or OS access. User-configured desktop shortcuts are
+scoped, validated operations, distinguished as internal actions, explicit external launches or
+locations, agent invocation and authorized automation sequences. Model output, screen text and
+external tool results are untrusted content, never permission-granting instructions.
+
+## Components
+Responsibilities, not required processes or classes. Locations follow the standard Tauri layout and
+are fixed at the M1 bootstrap.
+
+| Component | Responsibility (what it owns, and what it does not) | Location |
+|---|---|---|
+| UI and surfaces | Render, collect input, subscribe to state, invoke validated operations. Owns no authoritative timer or task state and never writes the database directly. | `src/` (planned) |
+| Input and interaction controller | Identifies modality and intent path; routes deterministic shortcuts directly, conversation to the agent and triggered interactions through policy; owns interaction state and cancellation. | `src-tauri/` (planned) |
+| Agent orchestration | Bounded tool selection, model requests, clarification, multi-step execution and synthesis of actual results. Never a source of application state. | `src-tauri/` (planned; Python sidecar only if justified) |
+| Capability interface | Narrow typed operations and queries with input, output and error schemas, permissions and availability. Manual UI and agent tool bindings reuse the same domain operations. | `src-tauri/` (planned) |
+| Domain services | Tasks and planning, timers, reminders, habits, wellbeing, goals, journal, memory and others as they are built. Own invariants and authoritative state. | `src-tauri/` (planned) |
+| Context and memory | Selects relevant current state, approved activity, personal facts and conversation history, tracking recency, provenance, sensitivity, inferences and explicit corrections. | `src-tauri/` (planned) |
+| Events, scheduler and jobs | Dispatches due actions, holds durable schedule and job state, reports status, handles cancellation and recovery. No LLM in the deterministic timer and reminder path. | `src-tauri/` (planned) |
+| Policy | Enforces action permissions and confirmations and evaluates interruption delivery. Persona preferences may inform it but never override it. | `src-tauri/` (planned) |
+| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/`, renderer TBD at M4b |
+| Persistence | Versioned schema, transactions, module-scoped queries, local files, backups and recovery. | `src-tauri/` (planned) |
+
+## Dependencies
+Allowed direction (a responsibility diagram, not a process layout):
 
 ```mermaid
 flowchart TD
@@ -37,87 +99,191 @@ flowchart TD
     PRESENT --> AV[Optional character / TTS]
 ```
 
-This is a responsibility diagram, not a requirement for separate processes or classes. CMD enforces action permissions and validations for every caller. For actions requiring confirmation, bind approval to the proposed operation, target, material parameters and applicable state preconditions, not merely the conversation. Revalidate current state and authority immediately before execution; if material scope or consequences change, request fresh approval. A declined, expired, revoked or already-consumed approval cannot authorize a new execution. For compound requests, scope the approval to the actual agreed actions, stop or clarify on material deviation, and report partial effects accurately. DELIVERY applies interruption policy only to unsolicited output; direct request results and user-requested status remain accessible. Agent suggestions do not bypass CMD. State-change events feed interested surfaces and relevant rules; prevent event recursion/duplicate execution. Personality may influence conversational reasoning and phrasing (including support preference) but never the authority of a request or the correctness of an action result. Do not introduce a separate LLM call for personality if one response pass is sufficient. Structured status, errors, partial results and committed outcomes are directly accessible in UI and job history, even if the model, persona, TTS or renderer fails. A generated response may explain a result but must not replace, contradict or delay access to it.
+- Every caller (UI, agent, rules, shortcuts) reaches state only through validated operations (CMD);
+  agent suggestions never bypass it.
+- Delivery policy applies only to unsolicited output; direct request results and requested status stay
+  accessible.
+- Personality may shape conversational reasoning and phrasing, never the authority of a request or the
+  correctness of a result. No separate LLM call for personality when one response pass suffices.
+- External systems are touched only through their boundary: model, STT and TTS providers through one
+  provider adapter each; Windows features through the native shell; credentials through the OS store.
 
-| Responsibility | Boundary |
-|---|---|
-| UI and surfaces | Render, collect input, subscribe to state, invoke validated operations. No independent authoritative timer/task state or direct writes to database. |
-| Input / interaction controller | Identify modality and intent path; route deterministic shortcuts directly, conversation to agent, triggered interactions through policy. Manage interaction state and cancellation. |
-| Agent orchestration | Bounded tool selection, model requests, reasoning, clarifications, multi-step execution, actual result synthesis; not the source of application state. |
-| Capability interface | Narrow typed operations/queries, input/output/error schemas, permissions and availability. Manual UI and agent tool bindings reuse domain operations; tools are selected from relevant capabilities. |
-| Domain services | Tasks/planning, timers, reminders, wellbeing, habits, goals, journal, memory, etc. Own invariants and authoritative state; add as needed. |
-| Context and memory | Select relevant current state, user-approved activity, personal facts and conversation history; distinguish recency, provenance, sensitivity, inferences and explicit corrections. |
-| Events / scheduler / jobs | Trigger due actions, handle durable job and schedule state, report status, cancellation/recovery; no LLM in deterministic timer/reminder path. |
-| Policy | Enforce action permissions/confirmations and evaluate interruption delivery; persona preferences may inform but not override policy. |
-| Presentation | Render actual response/action state in text, optional voice and character; independent preferences and no duplicate execution. |
-| Persistence | Versioned schema, transactions, repositories or module-scoped query functions, local files, backups/recovery. |
+## Interfaces
+| Interface | Provider | Consumers | Contract (where defined) | Stability |
+|---|---|---|---|---|
+| Capability operations and queries | Capability interface over domain services | UI, interaction controller, agent tool bindings, rules, shortcuts | Typed Tauri commands and agent tool schemas, defined at M1/M2 | draft |
+| Domain events | Owning domain service, after commit | UI subscriptions, rule evaluation, scheduler | Event table below | draft |
+| Presentation state | Interaction controller and presentation | Character renderer, TTS, UI | Small state contract (idle, listening, thinking, speaking, expression), defined at M3/M4b | draft |
+| Provider adapters | Agent orchestration, voice | LLM, STT, TTS services | One adapter per provider maps requests and results to application semantics and applies the disclosure check | draft |
+| Sidecar IPC (only if Python is used) | Python component | Rust core | Language-neutral requests and results with streaming and cancellation; data and permissions stay in the core | not yet needed |
 
-## 3. Three execution paths
+**Approval binding.** For actions needing confirmation, approval binds to the proposed operation,
+target, material parameters and applicable state preconditions, not to the conversation. Current state
+and authority are revalidated immediately before execution; changed scope or consequences need fresh
+approval. A declined, expired, revoked or consumed approval authorizes nothing. Compound requests
+approve the agreed actions only, stop or clarify on material deviation and report partial effects.
 
-1. Direct: widget/button/wheel/tray → validated operation → service → commit → publish relevant state change → UI/notification. No model required.
-2. Agent: user input → interaction controller → selected context + relevant tool descriptions → model proposes action → permission/confirmation and validated execution → real structured result → direct UI/status update plus optional conversational response/presentation. For multi-step actions, expose partial results and stop/clarify appropriately. Bound steps/time and avoid executing unintended actions.
-3. Trigger: event or due schedule → rule eligibility and action authorization → validated deterministic operation and/or optional agent interaction → evaluate delivery policy before expensive generation where possible and recheck before presenting unsolicited output → deliver, defer or suppress. A due timer is finalized irrespective of delivery policy. Considering an interaction, executing an operation, generating a response and delivering it are separate steps. Log enough to diagnose decisions without retaining unnecessary private content.
-
-Ordinary conversation takes the second path without executing tools or loading unrelated context. Agents and automation do not gain arbitrary shell, file or OS access by default; user-configured desktop shortcuts/tools have explicit scope and validation. Model output, screen text and external tool results are untrusted content, not permission-granting instructions. Configured desktop actions are scoped, validated operations; distinguish internal actions, explicit external launches/locations, agent invocation and authorized automation sequences. Do not expose arbitrary shell execution as a default shortcut or agent capability.
-
-## Event and scheduling contract
-
-Use ordinary typed domain events and targeted UI subscriptions within the application. Do not require an external broker, event sourcing, a generic workflow runtime or a durable log of every UI event. Event names below describe semantics, not mandatory code names.
+**Domain events.** Ordinary typed events and targeted UI subscriptions inside the application: no
+external broker, event sourcing, generic workflow runtime or durable log of every UI event. Names
+describe semantics, not code names.
 
 | Event or input | Owner / producer | Consumer and expected effect |
 |---|---|---|
-| Task or plan changed | Owning task/planning service after commit | Refresh Today/Planner/Tasks and relevant widgets; evaluate only subscribed rules. |
-| Focus session started, paused, resumed or stopped | Timer service after commit | Refresh views; schedule, replace or cancel the relevant completion deadline. |
-| Focus completion due | Scheduler or startup reconciliation | Ask timer service to finalize the still-current session; obsolete or duplicate occurrence is ignored. |
-| Focus completed | Timer service after commit | Refresh history/widgets and create one completion notification intent; optional commentary only after policy checks. |
-| Reminder due | Scheduler / reconciliation | Validate enabled, uncancelled occurrence; persist due state and create notification intent. Snooze creates a replacement deadline; dismissal does not delete the underlying task. |
-| Habit or review due | Scheduler | Check recurrence, pause/completion, eligibility and enabled behavior; produce notification or offer reflection. |
+| Task or plan changed | Owning task/planning service after commit | Refresh Today, Planner, Tasks and relevant widgets; evaluate only subscribed rules. |
+| Focus session started, paused, resumed or stopped | Timer service after commit | Refresh views; schedule, replace or cancel the completion deadline. |
+| Focus completion due | Scheduler or startup reconciliation | Timer service finalizes the still-current session; obsolete or duplicate occurrences are ignored. |
+| Focus completed | Timer service after commit | Refresh history and widgets; create one completion notification intent; optional commentary only after policy checks. |
+| Reminder due | Scheduler / reconciliation | Validate the enabled, uncancelled occurrence; persist due state and create a notification intent. Snooze creates a replacement deadline; dismissal does not delete the underlying task. |
+| Habit or review due | Scheduler | Check recurrence, pause, completion, eligibility and enabled behavior; produce a notification or offer reflection. |
 | Context changed / prolonged activity | Opt-in context service | Publish only relevant observations; evaluate enabled rules with freshness, cooldown and relevance. Not every observation causes an agent call. |
-| Personal follow-up eligible | Scheduler or relevant domain event | Verify current topic, consent and relevance; optionally offer a check-in, without creating a separate conversation identity. |
-| Memory maintenance due | Scheduler / bounded job | Process permitted source records; respect provenance, deletion, correction and exclusion decisions, including when reprocessing retained sources; no notification by default. |
-| Preferences, permissions or availability changed | Owning configuration service | Update capabilities, renderer/subscriptions and applicable pending work; recheck permissions at action time. |
-| Quiet mode changed | Interruption policy owner | Re-evaluate pending delivery according to freshness and user settings; do not replay expired suggestions. |
-| Job status changed | Job owner | Update Background Operations and relevant initiating interface; show actual pending, running, completed, failed, partial or cancelled status. |
-| Application started / resumed | Application lifecycle | Reconcile durable deadlines, jobs and current state before normal dispatch. |
+| Personal follow-up eligible | Scheduler or relevant domain event | Verify current topic, consent and relevance; optionally offer a check-in without a separate conversation identity. |
+| Memory maintenance due | Scheduler / bounded job | Process permitted source records, respecting provenance, deletion, correction and exclusion, also when reprocessing retained sources; no notification by default. |
+| Preferences, permissions or availability changed | Owning configuration service | Update capabilities, renderer, subscriptions and applicable pending work; permissions are rechecked at action time. |
+| Quiet mode changed | Interruption policy owner | Re-evaluate pending delivery by freshness and settings; expired suggestions are not replayed. |
+| Job status changed | Job owner | Update Background Operations and the initiating interface with actual pending, running, completed, failed, partial or cancelled status. |
+| Application started / resumed | Application lifecycle | Reconcile durable deadlines, jobs and state before normal dispatch. |
 
-**Durable versus transient:** Persist records required for scheduling, recovery, notification history and meaningful job status. UI refresh, speech progress and avatar animation signals may be transient. On reconnect/reopen, surfaces reload authoritative state rather than relying on past transient events. Publish state-change events only after successful commits. A completion or notification record that must survive a crash must be written atomically with its source transition or recoverable from durable state; a best-effort in-memory notification alone is insufficient.
+**Identity and dispatch.** Recoverable occurrences carry a stable occurrence id, due time and the
+associated record and revision; consequential event-driven work keeps a correlation or idempotency key
+where needed. Stale events are revalidated, duplicates prevented, rule chains and agent steps bounded.
+A failed or suppressed delivery is not a failed domain action. External effects with uncertain outcome
+are reconciled, not blindly retried. Start with an in-process dispatcher and normal timers. Exactly one
+scheduler and background executor owns each data profile, across launches and sidecars: secondary
+instances forward to or defer to the owner, and ownership is acquired before dispatch or reconciliation
+and released safely on shutdown or crash.
 
-**Identity and dispatch:** For recoverable occurrences use a stable occurrence ID, due time and associated record/revision; for consequential event-driven work retain a correlation or idempotency key when needed. Revalidate stale events, prevent duplicate execution and bound rule chains/agent steps. A failed or suppressed delivery is not a failed domain action. External effects with uncertain outcomes must be reconciled rather than blindly retried. Use an in-process dispatcher and normal timers initially; add complexity only if a real failure mode warrants it. Enforce one authoritative scheduler/background executor per data profile, including across multiple launches and sidecars; secondary instances must forward to or decline in favor of the owner. Acquire ownership before dispatch/reconciliation and release safely on shutdown or crash.
+## Data and state
+- Each feature owns its durable state in SQLite: stable record ids, explicit timestamp and timezone
+  semantics (absolute instants, or local recurring-time rules), data independent of UI and provider
+  objects. Chat messages are never the source for reconstructing a timer or schedule.
+- Timers persist start, end and pause semantics and derive remaining time instead of saving ticks.
+  Sleep, shutdown, resume, clock change and missed deadlines have defined behavior. Closing a window
+  does not stop background work while the app runs; nothing fires while no process runs, and the
+  application does not claim otherwise.
+- **Durable versus transient.** Persist what scheduling, recovery, notification history and meaningful
+  job status need; UI refresh, speech progress and avatar animation may be transient. Reopened surfaces
+  reload authoritative state. Events are published only after a successful commit; a completion or
+  notification record that must survive a crash is written atomically with its source transition or is
+  recoverable from durable state.
+- Durable reminders and automations use recoverable execution records with stable occurrence identity
+  and duplicate prevention across restarts. No exactly-once claim for external side effects.
+- **Memory lifecycle.** Removing a derived item, excluding information from personalization and deleting
+  source records are distinct. Correction and exclusion decisions are stored minimally and durably;
+  affected summaries and indexes are invalidated; extraction, maintenance, reindexing and recovery never
+  resurrect excluded or superseded information. Retained sources, backups and provider limits are
+  explained; deletion from an external provider or backup is never promised unless supported. The
+  mechanism stays proportional to the memory system actually built.
+- **Profiles.** Development and test data directories, databases, configuration, scheduler ownership and
+  notification behavior are separate from the personal profile from M1. Tests, destructive resets and
+  migration experiments use synthetic data in isolated profiles; development notifications are
+  suppressed or clearly marked. No second user-account system. Launch and profile selection and their
+  paths are documented at M1.
+- **Backup and restore.** A documented and tested backup and restore path exists from M1 and grows with
+  each new persistent record or asset: consistent SQLite backups plus necessary files and settings,
+  credentials excluded or re-entered securely. Recovery is validated in an isolated profile. During a
+  restore, background execution and external disclosure are suspended until reconciliation and user
+  review; newer privacy exclusions, permissions and execution records are preserved where available;
+  where they are not, the limitation is shown, external disclosure defaults to off and uncertain pending
+  consequential actions need review instead of replay. A restored backup is not evidence that newer
+  deletions survived.
 
-**Policy precedence:** For optional/proactive interactions, apply hard permissions and user authority first; global interruption restrictions constrain delivery; individual enabled rules and eligibility constrain whether the interaction can be considered; companion initiative decides whether optional assistance is worthwhile; personality shapes only allowed output. A disabled rule or denied permission cannot be overridden by initiative. A rule that authorizes unattended action must explicitly bound its permitted targets, parameters and effects; materially expanding that scope requires user authorization. Disabling/revoking a rule prevents new dispatches, including queued actions that have not committed; report already committed effects rather than implying they were undone. Recheck restrictions before delivery. A delivery restriction is not an execution veto for separately authorized deterministic operations.
+## Cross-cutting concerns
+- **Errors and results.** Structured status, errors, partial results and committed outcomes are
+  available in the UI and job history even if the model, persona, TTS or renderer fails. Generated text
+  may explain a result but never replaces, contradicts or delays it.
+- **Policy precedence** for optional and proactive interactions: hard permissions and user authority,
+  then global interruption restrictions on delivery, then enabled rules and eligibility, then companion
+  initiative, then personality shaping the allowed output. Initiative cannot revive a disabled rule or
+  a denied permission. A rule authorizing unattended action bounds its targets, parameters and effects;
+  material expansion needs authorization. Disabling or revoking a rule stops new dispatches, including
+  queued uncommitted actions, and committed effects are reported, not implied undone. A delivery
+  restriction is not an execution veto for separately authorized deterministic operations.
+- **Default delivery.** Requested reminders and timer completion are deterministic and visible per
+  notification settings; nonessential suggestions may be disabled, deferred or discarded with defined
+  retention and expiry. Quiet mode affects unsolicited delivery, not state transitions. Notification
+  intent is recorded separately from job status; an OS notification request is not proof the user saw
+  it. Startup reconciliation applies the documented missed-occurrence policy.
+- **Privacy and disclosure.** Activity observation is opt-in and selectively retained; no continuous
+  capture unless later justified and approved. Local access is not consent to transmit: source,
+  sensitivity, destination and purpose constraints are applied to every outgoing provider payload
+  (conversation history, tool arguments and results, attachments, summaries, retries, external speech
+  input), with permissions rechecked at each dispatch, including background jobs. A tool retrieval
+  permission is not permission to return its result to a model. Unauthorized payloads are denied or
+  minimized and a local result or limitation is given. Secrets never go in Git, prompt content,
+  screenshots or normal logs.
+- **Interaction lifecycle.** Foreground requests, background or proactive jobs, speech playback and
+  durable operations are identified independently. An interruption stops the targeted speech or
+  request only; it does not cancel unrelated work or undo committed effects. Background results stay
+  attributed to their own job or thread and never overwrite the foreground conversation or block direct
+  actions. Conflicting state changes are serialized through the owning service. Cancellation never
+  undoes committed effects; undo exists only where implemented.
+- **Logging.** Enough to diagnose decisions without retaining unnecessary private content.
+- **Background cost.** Prefer event-driven signaling; where polling or retries are used, disclose the
+  interval and CPU, memory and disk cost, and bound concurrency and buffering.
 
-**Default delivery:** Explicitly requested reminders and timer completion are deterministic and visible according to notification settings; nonessential companion suggestions may be disabled, deferred or discarded. Quiet mode suppresses or defers unsolicited delivery according to its settings, not state transitions. Define retention and expiry for deferred suggestions. Record notification intent/state separately from job status; an OS notification request is not proof the user saw it. Application shutdown prevents in-process execution; startup reconciliation applies the documented missed-occurrence policy.
+## Quality strategy
+- **N1, N2, N5, N10**: deterministic validation and focused tests around critical operations, migration,
+  schedule recovery, duplicate prevention, permission rejection and shared manual and agent paths,
+  with a simulated clock for triggered cases.
+- **N3**: tests with synthetic sensitive payloads and captured provider-bound requests; never real
+  private data to a live provider.
+- **Agent behavior**: a stub model is allowed for deterministic routing and operation contracts in
+  automated tests and is never presented as a connected model; live provider quality is validated
+  separately and reported as blocked when credentials are missing. No rigid assertions on exact prose.
+- **N6, N7**: backup, restore and profile-isolation checks run in isolated profiles as part of the
+  milestone gates.
+- **N9**: idle CPU and memory baseline for the M1 foundation, repeated with the M4b renderer in hidden
+  and visible modes, environment recorded; optimize only when warranted. No invented benchmark values.
+- **Subjective presentation** (personality, character, voice): representative manual tests.
+- UI automation mechanism and the Verify command are chosen from the official Tauri documentation at
+  the M1 bootstrap and recorded here.
 
-## 4. State, reliability and recovery
+## Runtime and deployment
+- A normal launchable packaged build, independent of a development server, is required before
+  personal use (personal-use readiness gate in [PLAN.md](PLAN.md)).
+- Before updating a personal build: create a consistent backup, test migrations against representative
+  existing schema and data in isolation, and document the recovery path. An older binary is not assumed
+  to read a newer schema; fall back only with a compatible data copy or verified recovery procedure.
+- Keep a known working release and use Git tags or worktrees for experiments.
 
-- Each feature owns its durable state. Use stable record IDs and clear timestamps/timezone semantics (local display, explicit absolute instants or local recurring-time rules as appropriate). Keep data independent of UI presentation and provider-specific objects. Do not rely on chat messages to reconstruct a timer or schedule.
-- Persist timer start/end/pause semantics; derive remaining duration instead of saving every tick. Define what happens on sleep, shutdown, resume, time change and missed deadlines. A closed UI window must not unintentionally stop background work while the app is still running. Full quit/OS shutdown behavior must be explicit; do not claim reminders can fire while no process is running.
-- For durable reminders/automation use recoverable execution records and stable occurrence identity; prevent duplicates across restart where possible. Do not claim exactly-once guarantees for external side effects. Use transactions for local state; reconcile failure states and report uncertain external results rather than blindly retrying.
-- Use deterministic validation and focused tests around critical operations, migration, schedule recovery, duplicate prevention, permission rejection and shared manual/agent paths. Prefer event-driven signaling when available; disclose polling, retries, CPU/memory/disk costs and intervals where used. Bound background concurrency/buffering as needed.
-- Notifications should respect configured privacy and interruption policy. Distinguish required confirmation, informational status, due reminder, companion suggestion and error. Provide useful cancellation/stop where feasible. Cancellation does not undo effects already committed; explicit undo only where implemented.
-- Local privacy by default: activity observation opt-in and selectively retained; avoid continuous capture unless later justified and approved. Enforce distinct decisions for collection, retention, retrieval/use and external disclosure. Local access is not consent to transmit; apply source, sensitivity, destination and purpose constraints to the payload before sending it, including external LLM/STT/TTS/tool requests. Apply the same disclosure boundary to every outgoing provider request, not only initial context assembly: conversation history, tool arguments/results sent to providers, attachments, generated summaries, retries and external speech inputs. Recheck current permissions at each dispatch, including background jobs; deny or minimize unauthorized payloads and offer a local result or explain the limitation. A tool retrieval permission is not permission to return its result to a model. Disallow unapproved sensitive or raw screen payloads; use the minimum necessary context and explain relevant provider data use. Secrets never in Git, prompt content, screenshots or normal logs.
-- Memory lifecycle: distinguish removing a derived item, excluding information from future personalization, and deleting underlying source records. Record correction/exclusion decisions in a minimal durable form; invalidate affected derived summaries/indexes and prevent later extraction or retrieval from resurrecting excluded or superseded information. Apply to maintenance, reindexing and recovery. Explain retained sources, backups and limitations; do not promise deletion from an external provider or backup unless supported. Keep the exact mechanism proportional to the implemented memory system.
-- Interaction lifecycle: identify foreground requests, background/proactive jobs, speech playback and durable operations independently. An interruption stops the targeted speech or request; it does not automatically cancel unrelated work or undo committed effects. Background results remain attributable to their originating job/thread, cannot overwrite foreground conversation, and must not unnecessarily block direct actions. Queue, defer or bound competing work as appropriate; serialize conflicting state changes through the owning service. Expose relevant cancellation and actual outcomes.
-- Separate development/test and personal data directories, databases, configuration, scheduler ownership and notification behavior from M1. Use synthetic data and isolated profiles for tests, destructive resets and migration experiments; prevent accidental access to the personal profile and suppress or clearly distinguish development notifications. Do not require a second user-account system. Document launch/profile selection and paths.
-- Make backup/delete behavior explicit, including retention in backups. Provide a basic documented and tested backup/restore path in M1, before personal use, and extend it as new persistent data and assets are introduced. Use consistent SQLite backups and include necessary associated files/settings; keep credentials out of ordinary backup artifacts or document secure reconfiguration. Validate recovery in an isolated profile, not by overwriting live data. During an intentional restore, suspend background execution and external disclosure until reconciliation and user review. Preserve newer privacy exclusions, permissions and execution records where available; when newer records are unavailable, disclose that older data or settings may return, default to no external disclosure, and require review of uncertain pending consequential actions instead of blindly replaying them. Resume only reviewed/authorized work; reconcile deterministic local state without repeating external effects. A restored backup is not evidence that newer deletion decisions survived.
-- Before updating a personal build, create a consistent backup, test migrations against representative existing schema/data in isolation, and document the recovery path. Do not assume an older binary can read a newer schema; fall back only with a compatible data copy or verified recovery procedure.
+## Significant design decisions
+Current outcome only; reasoning, alternatives and revisit triggers are in the linked records. These are
+initial recommendations, not measured results.
 
-## 5. Changeability without overengineering
+| Id | Decision | Status | History record |
+|---|---|---|---|
+| D1 | Tauri, React, TypeScript, Vite and Rust for a Windows-first desktop app | accepted | 2026-11-30-initial-stack |
+| D2 | SQLite with versioned migrations for local state; no database server | accepted | 2026-11-30-initial-stack |
+| D3 | Modular monolith with one application authority, in-process events and one scheduler owner per profile | accepted | 2026-11-30-modular-monolith |
+| D4 | Text agent first, STT and TTS as optional layers; audio-native models deferred; Python only if its libraries justify it | accepted | 2026-11-30-text-agent-first |
+
+### Changeability without overengineering
+Prefer direct functions and concrete implementations until a real boundary justifies an interface.
+A replacement should be localized where practical, not costless.
 
 | Potential change | Make it manageable now | Do not build now |
 |---|---|---|
-| SQLite → PostgreSQL or another DB | Versioned migrations, module-local queries, stable logical IDs, data export/backup and documented DB-specific behavior; tests of operations. | Dual-database support, universal query abstractions. A future migration needs real conversion and testing. |
-| Python → Rust | If Python is actually used, define focused language-neutral requests/results and stream/cancel semantics; keep authoritative data and permissions in core. | Two implementations of every module, premature network service. |
-| LLM / STT / TTS provider | Isolate provider API calls, credentials and provider-specific result mapping; preserve application result semantics. | Integrate multiple vendors purely for hypothetical portability. |
-| Agent orchestration / memory | Keep actions and authoritative state independent; preserve user data, source/date and corrections; separate derived indexes from source. | Universal agent framework or elaborate knowledge graph before demonstrated need. |
-| Character / 3D engine / animations | Rendering consumes presentation state/events through a small contract (e.g. speaking, listening, expression, idle); assets stored separately; renderer failure doesn't break app. | Final rig/asset selection, complex animation engine before a visible prototype. |
-| Personality / proactivity | Independent style/support/initiative settings; global policy controls execution and interruptions. A no-avatar or plain-response mode uses same services. | Hardwire one character to prompts, tool permissions or service implementations. |
-| UI / desktop framework | Shared components and state access; native integrations scoped. | Pretend full framework swaps are trivial; isolate platform-specific code only where useful. |
+| SQLite to PostgreSQL or another DB | Versioned migrations, module-local queries, stable logical ids, data export and backup, documented DB-specific behavior, tests of operations. | Dual-database support, universal query abstractions. |
+| Python to Rust | If Python is used, focused language-neutral requests and results with streaming and cancellation; data and permissions in the core. | Two implementations of every module, a premature network service. |
+| LLM, STT or TTS provider | Isolate provider calls, credentials and result mapping; keep application result semantics. | Several vendors purely for hypothetical portability. |
+| Agent orchestration or memory | Keep actions and authoritative state independent; preserve user data, source, date and corrections; separate derived indexes from sources. | A universal agent framework or knowledge graph before demonstrated need. |
+| Character, 3D engine, animations | Renderer consumes presentation state through the small contract; assets stored separately; renderer failure does not break the app. | Final rig or asset selection, a complex animation engine before a visible prototype. |
+| Personality and proactivity | Independent style, support and initiative settings; global policy controls execution and interruptions; no-avatar and plain modes use the same services. | Hardwiring one character into prompts, tool permissions or services. |
+| UI or desktop framework | Shared components and state access; native integrations scoped. | Pretending a full framework swap is trivial. |
 
-Prefer direct functions and concrete implementations until a real boundary justifies an interface. An optional early, isolated renderer feasibility spike may verify desktop transparency, input handling and resource costs without choosing the final avatar or blocking productivity development. Do not turn every module into a service locator, plugin or abstract base class. A replacement should be localized where practical, not costless. Keep working Git baselines and avoid speculative rewrites. Protect user data before migration. Preserve useful platform-specific advantages.
-
-## 6. Verification and decision log
-
-Keep significant decisions here with rationale, alternative, consequence and revisit trigger (add entries only when meaningful). Initial choices: SQLite (local-first, no server; revisit for real network/concurrency needs); Tauri/React/Rust (Windows desktop with familiar tooling; revisit for measured platform constraints); modular monolith (avoid operational complexity); text agent with optional STT/TTS (native audio deferred). These are initial recommendations rather than established measured results.
-
-At each milestone update actual stack/commands, key service boundaries and data/recovery decisions if they changed. State unresolved constraints and measured evidence; do not invent benchmark values. Establish an idle CPU/memory baseline for the M1 desktop foundation and repeat with the M4 renderer (including hidden/visible modes where applicable); record measurement conditions and optimize only when warranted. For subjective presentation behavior use representative manual tests; avoid rigid assertions about exact LLM prose.
+## Risks and open questions
+- Python for agent orchestration: unknown until M2 shows whether Rust libraries suffice.
+- Renderer approach and its resource cost: an optional, isolated feasibility spike (transparency, input
+  handling, resource use) may run early without blocking productivity work.
+- Single scheduler owner across launches and sidecars: mechanism to be chosen and tested at M1.
+- Contracts to settle in the M1 and M2 plans, from the design review
+  [reviews/2026-11-30-architecture-critic.md](reviews/2026-11-30-architecture-critic.md): operation risk
+  classes and the approval record (F1), labelled conversation items so disclosure can be re-filtered on
+  every request (F2), an operation log for idempotent tool calls (F3), per-profile app identity and lock
+  for single-instance versus isolation (F4), M1 backup and restore scope (F5), sleep and missed-time
+  mechanism with a default missed-reminder policy (F6), timer invariants (F7), generated bindings and
+  schemas (F8), and whether M1 may start before the M0 handoff (F10).
+- External workflow engine: not used; revisit only if the internal scheduler and rules prove
+  insufficient.
+- At each milestone, update the actual stack, commands, key service boundaries and data and recovery
+  decisions here if they changed, with measured evidence where claimed.

@@ -1,0 +1,38 @@
+# Generic ignore rules
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/worktrees/
+
+# Dependencies, environments and build output
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+dist/
+build/
+coverage/
+
+# Local-only design references
+design/references/
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
