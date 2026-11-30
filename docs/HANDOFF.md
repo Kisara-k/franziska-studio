@@ -1,7 +1,7 @@
 ---
 updated: 2026-11-30
 branch: main
-commit: faa65a9
+commit: b3a18bd
 history: [2026-11-30-adopt-extended-template, 2026-11-30-initial-stack, 2026-11-30-modular-monolith, 2026-11-30-text-agent-first]
 plan: docs/PLAN.md
 ---
@@ -29,18 +29,25 @@ Deliver what [SPEC.md](SPEC.md) specifies. Current milestone: M0, the interface 
   [reviews/2026-11-30-architecture-critic.md](reviews/2026-11-30-architecture-critic.md)) are open design
   choices for the M1 and M2 plans.
 
+- [verified] The first M0 design pass (OpenPencil .fig, 12 PNG exports, DESIGN.md handoff, two
+  history records) is on branch `design/m0-openpencil` (325f393 to d1a4c4a), not merged into `main`.
+
 ## Done since last handoff
 - Project adopted into the extended-project template and registered in the workspace `PROJECTS.md`.
+- Design files are no longer committed (`design/` and `*.fig` are git-ignored); screenshots of the
+  running app go in `docs/screenshots/`. History README now says what belongs in a record.
 
 ## In progress
 - Nothing.
 
 ## Working tree
-- Branch `main`; see `git log` for the template commit after `faa65a9`.
+- Branch `main`. Branch `design/m0-openpencil` holds the design commits and is left unchanged; it
+  commits .fig and PNG files, so do not merge it as is.
 
 ## Next steps
 1. Answer the SPEC.md open question about `prompts/01-DESIGN.md` and `prompts/02-BOOTSTRAP.md`.
-2. M0 tasks T1 to T5 in PLAN.md (design work in Codex and OpenPencil).
+2. M0 tasks T1 to T5 in PLAN.md (design work in Codex and OpenPencil). Decide what to bring over
+   from `design/m0-openpencil`: its DESIGN.md text and history records, without the design files.
 3. At M1: bootstrap Tauri per its official docs, decide F1 to F8 with the user in `plans/m1-foundation.md`,
    fill the Commands in AGENTS.md and the README quick start, extend `.gitignore` and the deny list in
    `.claude/settings.json` for real data-profile and secret locations, and review framework integrations

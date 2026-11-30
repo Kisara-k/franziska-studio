@@ -29,8 +29,11 @@ dist/
 build/
 coverage/
 
-# Local-only design references
-design/references/
+# Design files stay local: editable designs, mockup exports and reference images.
+# Binary design revisions would grow the repository with every save (Git LFS not set up).
+# Screenshots of the running application are committed under docs/screenshots/.
+design/
+*.fig
 
 # Logs and temporary files
 *.log
