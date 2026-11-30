@@ -4,6 +4,7 @@ import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
 import { EyeOff, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../avatar/Avatar";
+import { plainText } from "../design/mdparse";
 import type { Gesture } from "../avatar/VrmAvatar";
 import { op, useEvent } from "../core/api";
 import { useCharacter, usePresentation } from "../core/state";
@@ -63,7 +64,8 @@ export function CharacterWindow() {
   }, [presentation.mode]);
 
   if (!character) return null;
-  const tail = bubble.length > 170 ? `...${bubble.slice(-170)}` : bubble;
+  const spoken = plainText(bubble);
+  const tail = spoken.length > 170 ? `...${spoken.slice(-170)}` : spoken;
 
   return (
     <div

@@ -24,6 +24,8 @@ import {
   useProviderStatus,
 } from "../core/state";
 import { Confirm, Dialog, Empty, Notice, formatTime } from "../design/ui";
+import { Markdown } from "../design/Markdown";
+import { plainText } from "../design/mdparse";
 import { ComposerExtras, VoiceNotice } from "./ComposerExtras";
 import "./main.css";
 
@@ -120,7 +122,9 @@ export function Conversations() {
                 onClick={() => setView({ item: t.id, showList: false })}
               >
                 <span className="title truncate">{t.title}</span>
-                <span className="preview truncate">{t.preview || "No messages yet"}</span>
+                <span className="preview truncate">
+                  {t.preview ? plainText(t.preview) : "No messages yet"}
+                </span>
               </button>
               <span className="row-actions">
                 <button
@@ -315,7 +319,7 @@ function Item({ message: m, liveText }: { message: Message; liveText: string | u
   const error = m.meta?.error as { code: string; message: string } | undefined;
   return (
     <div className="msg assistant">
-      {text && <span className="selectable">{text}</span>}
+      {text && <Markdown text={text} />}
       {streaming &&
         (text ? <span className="cursor" aria-hidden /> : <span className="hint">Thinking...</span>)}
       {m.status === "cancelled" && (

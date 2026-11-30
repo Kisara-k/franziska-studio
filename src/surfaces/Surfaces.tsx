@@ -14,6 +14,7 @@ import {
   useProviderStatus,
 } from "../core/state";
 import { FocusControls } from "../design/Focus";
+import { Markdown } from "../design/Markdown";
 import { MicButton, StopSpeakingButton } from "../design/VoiceControls";
 import "./surfaces.css";
 
@@ -41,6 +42,12 @@ function Frame(props: { label: string; children: ReactNode; className?: string }
       {props.children}
     </div>
   );
+}
+
+function quickText(m: Message, live: string): string {
+  if (m.status === "streaming") return live || "...";
+  if (m.content) return m.content;
+  return m.status === "failed" ? `No reply: ${m.meta?.error?.message ?? "the request failed."}` : "";
 }
 
 // ---- U3 Quick interaction ------------------------------------------------------------
@@ -137,12 +144,7 @@ export function QuickSurface() {
             </div>
           ) : (
             <div key={m.id} className={`quick-msg ${m.role}`}>
-              {m.status === "streaming"
-                ? live || "..."
-                : m.content ||
-                  (m.status === "failed"
-                    ? `No reply: ${m.meta?.error?.message ?? "the request failed."}`
-                    : "")}
+              {m.role === "assistant" ? <Markdown text={quickText(m, live)} /> : m.content}
             </div>
           ),
         )}

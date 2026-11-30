@@ -97,9 +97,9 @@ pub fn ground_rules(has_tools: bool, now_local: &str) -> String {
     };
     format!(
         "{tools}\nNever invent facts about the application's state. You are not a medical \
-         professional and do not diagnose.\nWrite plain conversational text: no Markdown \
-         markup such as asterisks, headings or tables, and no em dashes. A short list with \
-         one item per line is fine.\nCurrent local date and time: {now_local}."
+         professional and do not diagnose.\nWrite conversationally. Light Markdown is rendered (bold, lists, inline code, \
+         code blocks); use it only where it helps, never headings or tables in ordinary \
+         chat, and no em dashes.\nCurrent local date and time: {now_local}."
     )
 }
 
