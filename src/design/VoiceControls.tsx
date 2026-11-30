@@ -66,7 +66,11 @@ export function MicButton(props: {
       title={listening ? "Listening. Click to send now." : "Speak"}
       disabled={props.disabled && !listening}
       onClick={() => voice.toggleListening(props.threadId)}
-      style={listening ? { boxShadow: `0 0 0 ${Math.min(6, Math.round(voice.level * 60))}px var(--accent-quiet)` } : undefined}
+      style={
+        listening
+          ? { boxShadow: `0 0 0 ${Math.min(6, Math.round(voice.level * 60))}px var(--accent-quiet)` }
+          : undefined
+      }
     >
       {listening ? <Square aria-hidden /> : <Mic aria-hidden />}
     </button>
