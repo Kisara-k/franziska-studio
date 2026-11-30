@@ -5,6 +5,7 @@ mod character;
 mod context;
 mod conversation;
 mod core;
+mod embed;
 mod ext;
 mod extensions;
 mod jobs;
