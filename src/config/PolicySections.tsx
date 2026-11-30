@@ -1,4 +1,4 @@
-// C06 Notifications & Interruptions, C09 Modules & Tools, C10 Permissions & Context.
+// C06 Notifications, C09 Modules, C10 Permissions.
 import { nav } from "../app/nav";
 import { useSetting } from "../core/state";
 import { Notice, Segmented, Setting, Toggle } from "../design/ui";
@@ -24,7 +24,7 @@ export function Notifications() {
     <>
       <div className="page-head">
         <div>
-          <h1>Notifications & Interruptions</h1>
+          <h1>Notifications</h1>
         </div>
       </div>
       <section className="section">
@@ -154,7 +154,7 @@ export function Modules() {
     <>
       <div className="page-head">
         <div>
-          <h1>Modules & Tools</h1>
+          <h1>Modules</h1>
           <p>A module that is off is not offered to the character. You can still use the feature yourself.</p>
         </div>
       </div>
@@ -174,7 +174,7 @@ export function Modules() {
           </button>
         }
       >
-        How far the character may act with these is set in Permissions & Context.
+        How far the character may act with these is set in Permissions.
       </Notice>
     </>
   );
@@ -192,7 +192,7 @@ export function Permissions() {
     <>
       <div className="page-head">
         <div>
-          <h1>Permissions & Context</h1>
+          <h1>Permissions</h1>
         </div>
       </div>
       <section className="section" id="agent-actions">

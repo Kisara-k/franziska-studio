@@ -72,7 +72,7 @@ full; later gates are refined in their detailed plan when the milestone starts.
   conversation and history, no second agent, no unrequested output.
 - **Window.** Main and configuration workspaces, each with its own navigation; AC13 by manual steps
   (open a conversation, send a message, open configuration directly and through a link while the
-  reply streams, change a setting, return). Character Setup, Personality & Behaviour and AI
+  reply streams, change a setting, return). Character Setup, Personality and AI
   Providers are real; anything not built is shown as planned, never faked.
 - **Foundation.** A second launch in the same profile focuses the running instance; a dev or test
   profile cannot read or reset personal data; backup and restore verified in an isolated profile;

@@ -52,7 +52,7 @@ pub fn gate(core: &Core, op: &OpDef) -> Gate {
     match (op.risk, mode.as_str()) {
         (Risk::Read, _) => Gate::Allow,
         (_, "read_only") => Gate::Refuse(
-            "The user has set the character to read-only: it may look things up but not change anything. They can do this themselves in the application, or change the setting in Permissions & Context.",
+            "The user has set the character to read-only: it may look things up but not change anything. They can do this themselves in the application, or change the setting in Permissions.",
         ),
         (Risk::Write, "ask_all") | (Risk::Confirm, _) => Gate::NeedsApproval,
         (Risk::Write, _) => Gate::Allow,

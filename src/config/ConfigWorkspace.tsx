@@ -36,27 +36,15 @@ interface Section {
 export const sections: Section[] = [
   { id: "C01", label: "General", icon: Wrench, group: "Application", component: General },
   { id: "C02", label: "Character Setup", icon: Palette, group: "Character", component: CharacterSetup },
-  {
-    id: "C03",
-    label: "Personality & Behaviour",
-    icon: SlidersHorizontal,
-    group: "Character",
-    component: Personality,
-  },
+  { id: "C03", label: "Personality", icon: SlidersHorizontal, group: "Character", component: Personality },
   { id: "C04", label: "Voice", icon: Mic, group: "Character", component: Voice },
   { id: "C05", label: "AI Providers", icon: Bot, group: "Character", component: Providers },
-  {
-    id: "C06",
-    label: "Notifications & Interruptions",
-    icon: Bell,
-    group: "Utilities",
-    component: Notifications,
-  },
-  { id: "C07", label: "Shortcuts & Wheel", icon: Keyboard, group: "Utilities", component: Shortcuts },
+  { id: "C06", label: "Notifications", icon: Bell, group: "Utilities", component: Notifications },
+  { id: "C07", label: "Shortcuts", icon: Keyboard, group: "Utilities", component: Shortcuts },
   { id: "C08", label: "Widgets", icon: LayoutGrid, group: "Utilities", component: Widgets },
-  { id: "C09", label: "Modules & Tools", icon: Blocks, group: "System", component: Modules },
-  { id: "C10", label: "Permissions & Context", icon: ShieldCheck, group: "System", component: Permissions },
-  { id: "C11", label: "Data & Backups", icon: Database, group: "System", component: DataBackups },
+  { id: "C09", label: "Modules", icon: Blocks, group: "System", component: Modules },
+  { id: "C10", label: "Permissions", icon: ShieldCheck, group: "System", component: Permissions },
+  { id: "C11", label: "Data", icon: Database, group: "System", component: DataBackups },
   { id: "C12", label: "Diagnostics", icon: Stethoscope, group: "System", component: Diagnostics },
 ];
 

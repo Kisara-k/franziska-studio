@@ -31,11 +31,7 @@ function HabitsWidget() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="surface-head">
-        <button
-          className="surface-title linkish"
-          onClick={() => open("main", "P06")}
-          title="Open Habits & Routines"
-        >
+        <button className="surface-title linkish" onClick={() => open("main", "P06")} title="Open Habits">
           Habits today
         </button>
         <span className="grow" />

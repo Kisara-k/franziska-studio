@@ -1,5 +1,5 @@
-// P06 Habits & Routines, P07 Journal & Wellbeing, P08 Goals & Aspirations, P09 Reviews &
-// Insights, P10 Activity History. The user's own records, usable with no model.
+// P06 Habits, P07 Reflection, P08 Goals, P09 Reviews, P10 Activity History.
+// The user's own records, usable with no model.
 import { Check, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { nav, useView } from "../app/nav";
@@ -113,7 +113,7 @@ export function HabitsPage() {
       <div className="page-inner">
         <div className="page-head">
           <div>
-            <h1>Habits & Routines</h1>
+            <h1>Habits</h1>
           </div>
           <button className="btn primary" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> New habit
@@ -217,7 +217,7 @@ export function HabitsPage() {
   );
 }
 
-// ---- P07 Journal & Wellbeing ---------------------------------------------------------
+// ---- P07 Reflection ------------------------------------------------------------------
 
 interface Checkin {
   id: string;
@@ -439,7 +439,7 @@ export function JournalWellbeingPage() {
       <div className="page-inner">
         <div className="page-head">
           <div>
-            <h1>Journal & Wellbeing</h1>
+            <h1>Reflection</h1>
           </div>
           {view.tab === "journal" && (
             <button className="btn primary" onClick={() => setEditing("new")}>
@@ -638,7 +638,7 @@ export function JournalWellbeingPage() {
   );
 }
 
-// ---- P08 Goals & Aspirations ---------------------------------------------------------
+// ---- P08 Goals -----------------------------------------------------------------------
 
 interface Goal {
   id: string;
@@ -821,7 +821,7 @@ export function GoalsPage() {
       <div className="page-inner">
         <div className="page-head">
           <div>
-            <h1>Goals & Aspirations</h1>
+            <h1>Goals</h1>
           </div>
           <button className="btn primary" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> New
@@ -886,7 +886,7 @@ export function GoalsPage() {
   );
 }
 
-// ---- P09 Reviews & Insights ----------------------------------------------------------
+// ---- P09 Reviews ---------------------------------------------------------------------
 
 interface Review {
   period: { days: number; from: string; to: string };
@@ -951,7 +951,7 @@ export function ReviewsPage() {
       <div className="page-inner">
         <div className="page-head">
           <div>
-            <h1>Reviews & Insights</h1>
+            <h1>Reviews</h1>
             <p>
               What your records show for {dayLabel(review.period.from)} to {dayLabel(review.period.to)}.
             </p>
@@ -1085,12 +1085,12 @@ export function ActivityPage() {
             <Notice
               action={
                 <button className="btn small" onClick={() => nav.openConfig("C10", "activity-context")}>
-                  Open Permissions & Context
+                  Open Permissions
                 </button>
               }
             >
               Activity is not observed. Focus sessions are still listed here. Turning observation on is a
-              setting in Permissions & Context.
+              setting in Permissions.
             </Notice>
           ) : (
             <div className="setting">

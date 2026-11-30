@@ -38,17 +38,11 @@ export const destinations: Destination[] = [
   { id: "P11", label: "Personal Memory", icon: Brain, group: "Character", component: MemoryPage },
   { id: "P01", label: "Today", icon: Sun, group: "Day", component: TodayPage },
   { id: "P04", label: "Planner", icon: CalendarDays, group: "Day", component: PlannerPage },
-  { id: "P05", label: "Tasks & Projects", icon: ListTodo, group: "Day", component: TasksPage },
-  { id: "P06", label: "Habits & Routines", icon: Repeat, group: "Personal", component: HabitsPage },
-  {
-    id: "P07",
-    label: "Journal & Wellbeing",
-    icon: BookHeart,
-    group: "Personal",
-    component: JournalWellbeingPage,
-  },
-  { id: "P08", label: "Goals & Aspirations", icon: Target, group: "Personal", component: GoalsPage },
-  { id: "P09", label: "Reviews & Insights", icon: BarChart3, group: "Personal", component: ReviewsPage },
+  { id: "P05", label: "Tasks", icon: ListTodo, group: "Day", component: TasksPage },
+  { id: "P06", label: "Habits", icon: Repeat, group: "Personal", component: HabitsPage },
+  { id: "P07", label: "Reflection", icon: BookHeart, group: "Personal", component: JournalWellbeingPage },
+  { id: "P08", label: "Goals", icon: Target, group: "Personal", component: GoalsPage },
+  { id: "P09", label: "Reviews", icon: BarChart3, group: "Personal", component: ReviewsPage },
   { id: "P10", label: "Activity History", icon: Activity, group: "Personal", component: ActivityPage },
 ];
 

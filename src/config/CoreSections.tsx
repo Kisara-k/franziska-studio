@@ -1,4 +1,4 @@
-// C01 General, C11 Data & Backups, C12 Diagnostics.
+// C01 General, C11 Data, C12 Diagnostics.
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { errorText, op, useQuery } from "../core/api";
@@ -128,7 +128,7 @@ export function DataBackups() {
     <>
       <div className="page-head">
         <div>
-          <h1>Data & Backups</h1>
+          <h1>Data</h1>
         </div>
       </div>
 
