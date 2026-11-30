@@ -5,13 +5,14 @@ import { useState } from "react";
 import { nav } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { Confirm, Dialog, Empty, Field, Notice, formatTime } from "../design/ui";
+import { LearningSection, ProfileSection, originLabel } from "./MemoryExtras";
 
 interface Memory {
   id: string;
   kind: string;
   content: string;
   certainty: "confirmed" | "tentative";
-  origin: "user" | "conversation";
+  origin: "user" | "conversation" | "background";
   source_thread: string | null;
   source_excerpt: string | null;
   created_at: string;
@@ -66,6 +67,8 @@ export function MemoryPage() {
         </div>
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
+        <ProfileSection />
+
         <div className="row" style={{ flexWrap: "wrap" }}>
           <select
             className="select"
@@ -102,8 +105,7 @@ export function MemoryPage() {
                       <span className="chip ok">Confirmed</span>
                     )}
                     <span>
-                      {m.origin === "user" ? "Entered by you" : "From a conversation"},{" "}
-                      {formatTime(m.updated_at)}
+                      {originLabel(m.origin)}, {formatTime(m.updated_at)}
                     </span>
                     {m.source_thread && (
                       <button className="linkbtn" onClick={() => nav.openMain("P03", m.source_thread)}>
@@ -141,6 +143,8 @@ export function MemoryPage() {
             ))}
           </div>
         )}
+
+        <LearningSection />
 
         <section className="section">
           <div className="row" style={{ justifyContent: "space-between" }}>

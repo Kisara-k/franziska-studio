@@ -544,6 +544,13 @@ procedures are always sufficient; tools only automate them and are not stored in
 - **Speech models** are checked with
   `FRANZISKA_MODELS_DIR=<profile>/models cargo test speech_round_trip -- --ignored` after
   installing them in a profile (Configuration, Voice).
+- **The embedding model** is checked the same way with `cargo test embedding_round_trip --
+  --ignored --nocapture` after installing it (Configuration, Data, Search by meaning); it prints
+  load and embedding times. Other tests use `embed::testing::FakeEmbedder`.
+- **Talking to the running app** from a script: `node scripts/say.mjs "<text>" [--mode private]
+  [--memory off] [--thread <id>]` sends a message and prints the reply with the operations it ran.
+  `scripts/visible-windows.ps1` lists the app's windows with size, visibility and whether clicks
+  pass through, for surfaces whose page cannot tell.
 - **A new operation** is added to its module's `ops()` list; give it `.tool(schema)` only if the
   character should be able to use it, and `Risk::Confirm` plus `.target(...)` if it is consequential.
   A new table is a new file in `src-tauri/migrations/`, appended to `MIGRATIONS` in `store.rs`;

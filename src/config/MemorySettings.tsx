@@ -1,0 +1,84 @@
+// The Memory group of C11 Data: how conversations become long-term memory, and the model
+// that lets search find things by meaning. The records themselves are in Personal Memory.
+import { useState } from "react";
+import { nav } from "../app/nav";
+import { errorText, op } from "../core/api";
+import { useModule } from "../core/modules";
+import { useLearningStatus, useSetting } from "../core/state";
+import { Notice, Setting, Toggle } from "../design/ui";
+
+interface MemorySetting {
+  new_chats_update: boolean;
+  background_learning: boolean;
+}
+
+export function MemorySettings() {
+  const [memory, set] = useSetting<MemorySetting>("memory");
+  const status = useLearningStatus().data;
+  const moduleOn = useModule("memory");
+  const [error, setError] = useState<string | null>(null);
+  if (!memory) return null;
+  const model = status?.search_model;
+  return (
+    <section className="section" id="memory">
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h2>Memory</h2>
+        <button className="btn quiet small" onClick={() => nav.openMain("P11")}>
+          Personal Memory
+        </button>
+      </div>
+      {!moduleOn && (
+        <Notice
+          action={
+            <button className="btn small" onClick={() => nav.openConfig("C09")}>
+              Modules
+            </button>
+          }
+        >
+          Memory is turned off in Modules. These settings apply when it is on.
+        </Notice>
+      )}
+      <Setting
+        title="New chats update memory"
+        hint="The starting position of the Memory switch in a new chat. You can change it in each chat."
+      >
+        <Toggle
+          label="New chats update memory"
+          checked={memory.new_chats_update}
+          onChange={(new_chats_update) => set({ new_chats_update })}
+        />
+      </Setting>
+      <Setting
+        title="Learn from conversations in the background"
+        hint={`Uses the AI provider after a chat has been quiet for ${status?.idle_minutes ?? 10} minutes, to remember what the character did not save during the chat. Off: only what is saved during a chat is remembered, and what you say meanwhile is not learned from later.`}
+      >
+        <Toggle
+          label="Learn from conversations in the background"
+          checked={memory.background_learning}
+          onChange={(background_learning) => set({ background_learning })}
+        />
+      </Setting>
+      <Setting
+        title="Search by meaning"
+        hint={
+          model?.installed
+            ? `Installed (${model.name}). ${model.indexed} items indexed. Runs on this computer.`
+            : `Without it, memory and past chats are searched by keyword. The model runs on this computer; the download is about ${model?.download_mb ?? 150} MB.`
+        }
+      >
+        {model?.installed ? (
+          <span className="chip ok">Installed</span>
+        ) : (
+          <button
+            className="btn small"
+            disabled={model?.installing}
+            onClick={() => op("memory.install_search_model").catch((e) => setError(errorText(e)))}
+          >
+            {model?.installing ? "Installing..." : "Download"}
+          </button>
+        )}
+      </Setting>
+      {error && <Notice tone="danger">{error}</Notice>}
+    </section>
+  );
+}

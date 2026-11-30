@@ -71,11 +71,13 @@ struct QueryVector {
     related: f32,
     /// The stricter bar for what is added to a prompt without being asked for.
     confident: f32,
+    /// How far below the best match another match may score and still count.
+    margin: f32,
 }
 
 /// Stored vectors of one kind, scored against the query, best first.
 fn vector_scores(conn: &Connection, kind: &str, query: &QueryVector) -> Vec<(String, f32)> {
-    let (model, floor) = (query.model.as_str(), query.related);
+    let (model, floor, margin) = (query.model.as_str(), query.related, query.margin);
     let query = query.vector.as_slice();
     let Ok(mut stmt) = conn
         .prepare("SELECT owner_id, vector FROM embeddings WHERE owner_kind = ?1 AND model = ?2")
@@ -95,6 +97,11 @@ fn vector_scores(conn: &Connection, kind: &str, query: &QueryVector) -> Vec<(Str
         .unwrap_or_default();
     scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     scored.truncate(CANDIDATES);
+    // Scores of this kind of model crowd together, so the floor alone lets weak matches
+    // through. Only what comes close to the best match counts as a match at all.
+    if let Some(best) = scored.first().map(|(_, score)| *score) {
+        scored.retain(|(_, score)| *score >= best - margin);
+    }
     scored
 }
 
@@ -116,12 +123,13 @@ fn query_vector(core: &Core, text: &str) -> Option<QueryVector> {
     }
     let embedder = embed::get(core)?;
     let vector = embedder.embed(&[clip(text)], true).ok()?.pop()?;
-    let (related, confident) = embedder.thresholds();
+    let (related, confident, margin) = embedder.thresholds();
     Some(QueryVector {
         vector,
         model: embedder.id().to_string(),
         related,
         confident,
+        margin,
     })
 }
 
