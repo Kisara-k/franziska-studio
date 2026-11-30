@@ -91,7 +91,7 @@ pub fn provider_config(core: &Core) -> Result<(String, String), OpError> {
     ))
 }
 
-fn resolve_provider(core: &Core) -> Result<Arc<dyn ChatProvider>, String> {
+pub(crate) fn resolve_provider(core: &Core) -> Result<Arc<dyn ChatProvider>, String> {
     if let Some(provider) = core.provider_override.lock().unwrap().clone() {
         return Ok(provider);
     }
@@ -106,11 +106,34 @@ fn resolve_provider(core: &Core) -> Result<Arc<dyn ChatProvider>, String> {
     )))
 }
 
-/// Operations offered to the agent, as chat-completions tool definitions.
+/// Whether the character is offered this operation in a chat with these memory flags.
+/// Saving needs a chat that updates memory; recalling needs one that may read it. The
+/// operations refuse on their own as well: this only keeps the offer truthful.
+fn offered(core: &Core, op: &OpDef, flags: &conversation::Flags) -> bool {
+    crate::capability::available(core, op)
+        && match op.name {
+            "memory.remember" | "topic.note" => flags.may_write(),
+            "memory.search" | "memory.search_chats" => flags.may_read(),
+            _ => true,
+        }
+}
+
+/// Operations offered to the agent in any chat, as chat-completions tool definitions.
+#[cfg(test)]
 pub fn tool_definitions(core: &Core) -> Vec<Value> {
+    let open = conversation::Flags {
+        private: false,
+        memory_writes: true,
+        use_memory: true,
+    };
+    tool_definitions_for(core, &open)
+}
+
+/// Operations offered to the agent in one chat.
+pub fn tool_definitions_for(core: &Core, flags: &conversation::Flags) -> Vec<Value> {
     ops::registry()
         .iter()
-        .filter(|op| crate::capability::available(core, op))
+        .filter(|op| offered(core, op, flags))
         .filter_map(|op| {
             op.tool.map(|schema| {
                 json!({
@@ -130,10 +153,11 @@ pub fn tool_name(op_name: &str) -> String {
     op_name.replace('.', "_")
 }
 
-fn op_for_tool(core: &Core, name: &str) -> Option<&'static OpDef> {
-    ops::registry().iter().find(|op| {
-        op.tool.is_some() && tool_name(op.name) == name && crate::capability::available(core, op)
-    })
+fn op_for_tool(core: &Core, thread_id: &str, name: &str) -> Option<&'static OpDef> {
+    let flags = crate::context::flags(core, thread_id);
+    ops::registry()
+        .iter()
+        .find(|op| op.tool.is_some() && tool_name(op.name) == name && offered(core, op, &flags))
 }
 
 /// Rebuilds the wire-format history from the stored thread.
@@ -286,7 +310,7 @@ pub async fn run_turn(core: &Arc<Core>, thread_id: &str, turn: ActiveTurn) {
 async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(), ProviderError> {
     let provider = resolve_provider(core).map_err(ProviderError::Unavailable)?;
     let persona = settings::get(core, "persona").unwrap_or(Value::Null);
-    let tools = tool_definitions(core);
+    let tools = tool_definitions_for(core, &crate::context::flags(core, thread_id));
     let now_local = chrono::Local::now().format("%A %Y-%m-%d %H:%M").to_string();
     let context = crate::context::for_prompt(core, thread_id);
     let system = crate::persona::system_prompt(&persona, !tools.is_empty(), &now_local, &context);
@@ -389,7 +413,7 @@ async fn run_tool_call(
             }
         }
     };
-    let Some(op) = op_for_tool(core, &call.name) else {
+    let Some(op) = op_for_tool(core, thread_id, &call.name) else {
         return json!({ "ok": false, "error": format!("{} is not an available tool", call.name) });
     };
 

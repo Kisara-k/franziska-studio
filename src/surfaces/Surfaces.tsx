@@ -56,7 +56,8 @@ export function QuickSurface() {
   useTransparentBody();
   const provider = useProviderStatus().data;
   const threads = useQuery<ThreadSummary[]>("thread.list", null, ["conversation.changed"]).data ?? [];
-  const threadId = threads[0]?.id ?? null;
+  // Quick interaction continues the latest normal chat; a private chat is only used on purpose.
+  const threadId = threads.find((t) => t.mode !== "private")?.id ?? null;
   const thread = useQuery<Thread>(threadId ? "thread.get" : null, { id: threadId }, [
     "conversation.changed",
   ]).data;

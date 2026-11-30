@@ -292,3 +292,182 @@ fn with_no_model_direct_operations_still_work() {
         .is_ok()
     );
 }
+
+// ---- chat memory modes (S45, S46), path 1: saving during the chat --------------------
+
+/// A chat of the given kind with one message from the user and a reply about to start.
+fn turn_in(core: &Arc<Core>, mode: &str, memory: bool, text: &str) -> (String, ActiveTurn) {
+    let thread = execute(core, "thread.create", json!({ "mode": mode })).unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    execute(
+        core,
+        "thread.set_memory",
+        json!({ "id": thread, "on": memory }),
+    )
+    .unwrap();
+    let conn = core.db();
+    conversation::insert_message(&conn, &thread, "user", text, "complete", None).unwrap();
+    let id =
+        conversation::insert_message(&conn, &thread, "assistant", "", "streaming", None).unwrap();
+    drop(conn);
+    let turn = ActiveTurn {
+        message_id: id,
+        text: Arc::new(Mutex::new(String::new())),
+        cancel: CancellationToken::new(),
+    };
+    core.turns
+        .lock()
+        .unwrap()
+        .insert(thread.clone(), turn.clone());
+    (thread, turn)
+}
+
+fn offered_tools(core: &Core, thread: &str) -> Vec<String> {
+    tool_definitions_for(core, &crate::context::flags(core, thread))
+        .iter()
+        .map(|t| t["function"]["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+fn count(core: &Arc<Core>, op: &str) -> usize {
+    execute(core, op, Value::Null)
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .len()
+}
+
+#[test]
+fn only_a_normal_chat_with_memory_on_saves_even_when_the_model_tries_anyway() {
+    // (mode, memory switch, saves, error of the core's own guard)
+    let rows = [
+        ("normal", true, true, ""),
+        ("normal", false, false, "memory_off"),
+        ("private", true, false, "private_chat"),
+        ("private", false, false, "private_chat"),
+    ];
+    for (mode, memory, saves, guard_error) in rows {
+        let (core, _, _dir) = core();
+        script(
+            &core,
+            vec![
+                StubProvider::call(
+                    "memory_remember",
+                    json!({ "kind": "fact", "content": "The user's cat is called Miso" }),
+                ),
+                StubProvider::call("topic_note", json!({ "title": "House move" })),
+                StubProvider::text("Noted."),
+            ],
+        );
+        let (thread, turn) = turn_in(&core, mode, memory, "my cat is called Miso and I am moving");
+        let tools = offered_tools(&core, &thread);
+        assert_eq!(
+            tools.contains(&"memory_remember".to_string()),
+            saves,
+            "{mode} {memory}"
+        );
+        assert_eq!(
+            tools.contains(&"topic_note".to_string()),
+            saves,
+            "{mode} {memory}"
+        );
+        tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
+        let expected = if saves { 1 } else { 0 };
+        assert_eq!(count(&core, "memory.list"), expected, "{mode} {memory}");
+        assert_eq!(count(&core, "topic.list"), expected, "{mode} {memory}");
+
+        // The core refuses on its own, whatever was offered.
+        for (op, input) in [
+            (
+                "memory.remember",
+                json!({ "kind": "fact", "content": "The user likes tea" }),
+            ),
+            ("topic.note", json!({ "title": "Job search" })),
+        ] {
+            let direct = ops::execute_for_thread(&core, &thread, op, input);
+            match guard_error {
+                "" => assert!(direct.is_ok()),
+                code => assert_eq!(direct.unwrap_err().code, code, "{mode} {memory} {op}"),
+            }
+        }
+
+        // Path 2 reads only what is marked eligible when it is sent.
+        let eligible: bool = core
+            .db()
+            .query_row(
+                "SELECT memory_eligible FROM messages WHERE thread_id = ?1 AND role = 'user'",
+                [&thread],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(eligible, saves, "{mode} {memory}");
+    }
+}
+
+#[test]
+fn a_private_chat_reads_memory_only_while_its_switch_is_on() {
+    let (core, _, _dir) = core();
+    execute(
+        &core,
+        "memory.add",
+        json!({ "kind": "fact", "content": "The user's cat is called Miso" }),
+    )
+    .unwrap();
+    let (private, _) = turn_in(&core, "private", true, "how is my cat?");
+    let prompt = crate::context::for_prompt(&core, &private);
+    assert!(prompt.contains("Miso") && prompt.contains("private chat"));
+    assert!(offered_tools(&core, &private).contains(&"memory_search".to_string()));
+
+    execute(
+        &core,
+        "thread.set_memory",
+        json!({ "id": private, "on": false }),
+    )
+    .unwrap();
+    let prompt = crate::context::for_prompt(&core, &private);
+    assert!(!prompt.contains("Miso") && prompt.contains("does not use memory"));
+    let tools = offered_tools(&core, &private);
+    assert!(!tools.contains(&"memory_search".to_string()));
+    assert!(!tools.contains(&"memory_search_chats".to_string()));
+    let refused =
+        ops::execute_for_thread(&core, &private, "memory.search", json!({ "query": "cat" }));
+    assert_eq!(refused.unwrap_err().code, "memory_not_used");
+    // Its own tools for the day still work: a task is application state, not memory.
+    assert!(
+        ops::execute_for_thread(&core, &private, "task.create", json!({ "title": "Vet" })).is_ok()
+    );
+}
+
+#[test]
+fn a_normal_chat_with_memory_off_still_recalls_and_can_be_found() {
+    let (core, _, _dir) = core();
+    execute(
+        &core,
+        "memory.add",
+        json!({ "kind": "fact", "content": "The user's cat is called Miso" }),
+    )
+    .unwrap();
+    let (off, _) = turn_in(
+        &core,
+        "normal",
+        false,
+        "the garden fence needs painting before winter",
+    );
+    let prompt = crate::context::for_prompt(&core, &off);
+    assert!(prompt.contains("Miso") && prompt.contains("Memory is switched off"));
+    let (other, _) = turn_in(&core, "normal", true, "did I paint the garden fence?");
+    assert!(crate::context::for_prompt(&core, &other).contains("fence needs painting"));
+}
+
+#[test]
+fn speech_and_unprompted_remarks_never_go_to_a_private_chat() {
+    let (core, _, _dir) = core();
+    let (normal, _) = turn_in(&core, "normal", true, "hello");
+    core.turns.lock().unwrap().clear();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let (_private, _) = turn_in(&core, "private", true, "something private");
+    core.turns.lock().unwrap().clear();
+    assert_eq!(crate::voice::latest_thread(&core), Some(normal));
+}

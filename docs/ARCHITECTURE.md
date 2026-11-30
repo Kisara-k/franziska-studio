@@ -128,7 +128,8 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | `profile`, `store` | Profile identity, directory and exclusive lock; SQLite, ordered migrations (`migrations/`), backup with `VACUUM INTO`, staged restore applied before the database opens |
 | `ops`, `capability`, `approval` | The registry; the module catalogue and switches (a module that is off is refused every change in `ops::execute`, is not offered to the character and is skipped by the scheduler) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
 | `agent`, `persona`, `context` | The bounded loop (six model requests per message), the OpenAI-compatible provider adapter, personality as instructions, selected context; the operation log that makes a repeated execution return the first result |
-| `conversation`, `memory` | Threads and items; remembered items with source and certainty, exclusions, ongoing topics |
+| `conversation`, `memory` | Threads and items, each chat's memory mode (normal or private, and its memory switch); remembered items with source and certainty, exclusions, ongoing topics, the profile, and the guard that refuses saving from a chat that may not update memory |
+| `recall`, `embed`, `learn` | Reading only: ranking memory and finding earlier normal chats by keyword (FTS5) and meaning (vectors), fused by rank. The one boundary to the local embedding model. Background learning (the second way memory is written): one bounded job per quiet chat, reading eligible user messages after that chat's watermark |
 | `presentation`, `character`, `voice` | The one presentation state; character packs and sample downloads; the speech worker thread (capture, recognition, sentence-by-sentence speech, levels for lip movement) |
 | `jobs` | Background jobs with status, progress and cancellation |
 | `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, check-ins, journal, goals, outcomes), `review`, `activity`, and `scheduler` |
@@ -152,6 +153,17 @@ Nothing is dispatched while a restored backup awaits review.
 **Profiles.** `pnpm app:dev` and the test overlay change the application identifier, which selects
 the data directory (`%APPDATA%\studio.franziska.desktop[.dev|.test]`), the credential-store service
 name and the single-instance scope. Notifications from a dev or test profile are marked.
+
+**Memory.** Written by two paths that share `memory::add` and its exclusion, removal and
+duplicate checks: the character saving during a chat, and background learning afterwards. A
+private chat, or a normal chat with its memory switch off, is closed to both: the first by
+`memory::guard`, the second because its messages are stored as not eligible. Search across chats
+never sees a private chat, because its messages are never indexed and every query filters on the
+mode as well. Meaning vectors need the embedding model, which is downloaded on request and runs in
+ONNX Runtime loaded from a DLL in the profile (the speech library links its own static copy);
+without it search is keyword only. Decisions:
+[chat memory modes](history/records/2026-12-01-chat-memory-modes.md),
+[layered memory](history/records/2026-12-01-layered-memory.md).
 
 **Not built yet.** Automation rules and the Automations destination (M8), proactive follow-ups and
 scheduled memory maintenance (M8), reconciliation of newer execution records on restore beyond
