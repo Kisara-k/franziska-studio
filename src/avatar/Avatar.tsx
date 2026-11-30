@@ -1,8 +1,12 @@
 // The character's visual, driven only by the presentation state. One component for the
 // desktop surface, the Character destination and the Character Setup preview.
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
+import type { Gesture, VrmOptions } from "./VrmAvatar";
 import "./avatar.css";
+
+// The 3D renderer is a separate chunk: it is loaded only when a model is in use.
+const VrmAvatar = lazy(() => import("./VrmAvatar"));
 
 export interface Presentation {
   mode: "idle" | "listening" | "thinking" | "speaking";
@@ -15,15 +19,54 @@ export interface CharacterPack {
   kind: "builtin" | "images" | "model";
   images?: Record<string, string>;
   model?: string | null;
+  animations?: Record<string, string>;
+}
+
+export interface AvatarOptions {
+  framing?: "upper" | "full";
+  followCursor?: boolean;
+  fps?: number;
+  globalCursor?: VrmOptions["globalCursor"];
+  gestures?: (play: (g: Gesture) => void) => void;
 }
 
 export function Avatar(props: {
   pack: CharacterPack;
   presentation: Presentation;
+  options?: AvatarOptions;
   onProblem?: (m: string) => void;
 }) {
   const { pack, presentation } = props;
   const [broken, setBroken] = useState<string | null>(null);
+  useEffect(() => setBroken(null), [pack.id, pack.model]);
+  const fail = (message: string) => {
+    setBroken(pack.id);
+    props.onProblem?.(message);
+  };
+  const animations = useMemo(
+    () => Object.fromEntries(Object.entries(pack.animations ?? {}).map(([k, v]) => [k, convertFileSrc(v)])),
+    [pack.animations],
+  );
+  if (pack.kind === "model" && pack.model && broken !== pack.id) {
+    const fallback = <BuiltinAvatar presentation={presentation} />;
+    return (
+      <Suspense fallback={fallback}>
+        <VrmAvatar
+          modelUrl={convertFileSrc(pack.model)}
+          animations={animations}
+          presentation={presentation}
+          options={{
+            framing: props.options?.framing ?? "upper",
+            followCursor: props.options?.followCursor ?? true,
+            fps: props.options?.fps ?? 30,
+            globalCursor: props.options?.globalCursor,
+          }}
+          gestures={props.options?.gestures}
+          onProblem={fail}
+        />
+      </Suspense>
+    );
+  }
   if (pack.kind === "images" && pack.images && broken !== pack.id) {
     // One image per state, falling back to the expression, then to idle.
     const file = pack.images[presentation.mode] ?? pack.images[presentation.expression] ?? pack.images.idle;
@@ -34,10 +77,7 @@ export function Avatar(props: {
           src={convertFileSrc(file)}
           alt=""
           draggable={false}
-          onError={() => {
-            setBroken(pack.id);
-            props.onProblem?.("The character image could not be loaded. The built-in character is shown.");
-          }}
+          onError={() => fail("The character image could not be loaded. The built-in character is shown.")}
         />
       );
     }

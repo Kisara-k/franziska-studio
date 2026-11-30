@@ -50,7 +50,12 @@ export function CharacterSetup() {
       <div className="setup-grid">
         <div className="col">
           <div className="setup-stage">
-            <Avatar pack={shownPack} presentation={preview ?? actual} onProblem={setError} />
+            <Avatar
+              pack={shownPack}
+              presentation={preview ?? actual}
+              options={{ framing: state.framing, followCursor: state.follow_cursor, fps: state.fps }}
+              onProblem={setError}
+            />
             {pending && <span className="chip warning stage-chip">Preview, not applied</span>}
           </div>
           <div className="field">

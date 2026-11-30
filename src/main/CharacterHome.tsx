@@ -50,7 +50,17 @@ export function CharacterHome() {
       <div className="home">
         <div className="col">
           <div className="home-stage">
-            {character && <Avatar pack={character.pack} presentation={presentation} />}
+            {character && (
+              <Avatar
+                pack={character.pack}
+                presentation={presentation}
+                options={{
+                  framing: character.framing,
+                  followCursor: character.follow_cursor,
+                  fps: character.fps,
+                }}
+              />
+            )}
             <span className="chip ok state">{modeText[presentation.mode]}</span>
           </div>
           <div className="row" style={{ flexWrap: "wrap" }}>

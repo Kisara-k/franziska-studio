@@ -8,7 +8,7 @@
 }
 .character-figure {
   flex: none;
-  height: 78%;
+  height: 72%;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
 }
 .bubble {
@@ -16,7 +16,7 @@
   left: 8px;
   right: 8px;
   top: 6px;
-  max-height: 24%;
+  max-height: 26%;
   overflow: hidden;
   padding: 7px 10px;
   border-radius: 10px;

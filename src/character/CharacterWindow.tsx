@@ -1,9 +1,10 @@
 // U2 Desktop character: a small transparent always-on-top window showing the character,
 // driven by the presentation state. It holds no state of its own.
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
 import { EyeOff, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../avatar/Avatar";
+import type { Gesture } from "../avatar/VrmAvatar";
 import { op, useEvent } from "../core/api";
 import { useCharacter, usePresentation } from "../core/state";
 import { CharacterExtras } from "./CharacterExtras";
@@ -17,6 +18,28 @@ export function CharacterWindow() {
   const [bubble, setBubble] = useState("");
   const clearTimer = useRef<number | undefined>(undefined);
   const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
+  const gesture = useRef<(g: Gesture) => void>(() => {});
+  const lastMode = useRef(presentation.mode);
+
+  // The pointer anywhere on the screen, relative to the character's face.
+  const globalCursor = async () => {
+    const win = getCurrentWindow();
+    const [cursor, position, size] = await Promise.all([
+      cursorPosition(),
+      win.outerPosition(),
+      win.outerSize(),
+    ]);
+    return {
+      x: (cursor.x - (position.x + size.width / 2)) / (size.width / 2),
+      y: -(cursor.y - (position.y + size.height * 0.45)) / (size.height / 2),
+    };
+  };
+
+  // A small acknowledgement when the character has finished listening.
+  useEffect(() => {
+    if (lastMode.current === "listening" && presentation.mode === "thinking") gesture.current("nod");
+    lastMode.current = presentation.mode;
+  }, [presentation.mode]);
 
   useEffect(() => {
     document.body.classList.add("surface-transparent");
@@ -62,8 +85,16 @@ export function CharacterWindow() {
         const p = press.current;
         press.current = null;
         if (p && !p.dragged && !(e.target as HTMLElement).closest("button")) {
-          void op("shell.open", { workspace: "main", target: "P03" });
+          gesture.current("hop");
         }
+      }}
+      onDoubleClick={(e) => {
+        if (!(e.target as HTMLElement).closest("button"))
+          void op("shell.open", { workspace: "main", target: "P03" });
+      }}
+      onWheel={(e) => {
+        const next = Math.round((character.scale + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10;
+        if (next >= 0.6 && next <= 2) void op("character.set_scale", { scale: next });
       }}
     >
       {tail && (
@@ -71,8 +102,18 @@ export function CharacterWindow() {
           {tail}
         </div>
       )}
-      <div className="character-figure" title="Click to talk, drag to move">
-        <Avatar pack={character.pack} presentation={presentation} />
+      <div className="character-figure" title="Double-click to talk, drag to move, scroll to resize">
+        <Avatar
+          pack={character.pack}
+          presentation={presentation}
+          options={{
+            framing: character.framing,
+            followCursor: character.follow_cursor,
+            fps: character.fps,
+            globalCursor,
+            gestures: (play) => (gesture.current = play),
+          }}
+        />
       </div>
       <div className="character-controls">
         <CharacterExtras />
