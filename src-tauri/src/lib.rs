@@ -5,6 +5,7 @@ mod character;
 mod context;
 mod conversation;
 mod core;
+mod jobs;
 mod ops;
 mod persona;
 mod presentation;
@@ -14,6 +15,7 @@ mod settings;
 mod shell;
 mod store;
 mod system;
+mod voice;
 
 use crate::core::{Core, OpError};
 use serde_json::{Value, json};

@@ -245,6 +245,7 @@ fn op_send(core: &Arc<Core>, input: Value) -> OpResult {
     if text.is_empty() {
         return Err(OpError::invalid("There is nothing to send"));
     }
+    crate::voice::on_user_message(core, input.modality.as_deref());
     let (thread_id, user_id, assistant_id) = {
         let conn = core.db();
         let thread_id = match input.thread_id {
