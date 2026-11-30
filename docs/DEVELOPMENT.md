@@ -108,8 +108,8 @@ observation and report the criterion as not machine-verified.
 2. Launch it on the target named by the criteria and run each criterion in turn.
 3. Record per criterion: pass or fail, what was observed, and the environment and commit it ran on.
 4. Fix and re-run only the affected criteria, then stop every process you started.
-5. Report criteria that were not run or could not be observed. Do not tick an acceptance criterion
-   that was not observed.
+5. Report criteria that were not run or could not be observed. Do not report an acceptance criterion
+   as passed when it was not observed.
 
 **Evidence.** Prefer text evidence (assertions, accessibility or DOM text, logs, measured values) to
 images. Capture a screenshot only for a visual criterion that cannot be asserted in text: one per
@@ -275,7 +275,7 @@ reasoning, and [HANDOFF.md](HANDOFF.md) holds the current state.
 - **Commit checkpoint** (one logical change, Verify passing; procedure under Committing below). If
   the change involved a real decision, a fix attempt that failed, a rejected approach or a
   finding, write the history record in the same commit, citing the relevant commits (`commits`
-  field) and the verification run. Tick finished tasks in [PLAN.md](PLAN.md).
+  field) and the verification run.
 - **Stopping, switching agents, or before clearing or compacting context**: overwrite HANDOFF.md first
   (goal, constraints, state with verified or unverified labels, working tree, next steps, relevant
   files and records, last verification run). Context cannot be recovered after it is cleared.
@@ -283,7 +283,7 @@ reasoning, and [HANDOFF.md](HANDOFF.md) holds the current state.
   recorded commit, open only the plan and history records it lists, then run Verify before building
   on it. Treat the handoff as a claim, not as proof.
 - **Milestone done**: also snapshot the handoff to `handoffs/archive/YYYY-MM-DD-<slug>.md` (create
-  the folder if absent; snapshots are not edited), and replace PLAN.md with the next plan.
+  the folder if absent; snapshots are not edited).
 - Keep each document to its job: the handoff does not copy history, and history does not track
   progress.
 

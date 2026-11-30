@@ -23,7 +23,8 @@ model-run reviewer, before a commit or a merge.
      suggested fix.
    - Acceptance criteria re-verified: criterion id and pass or fail.
    - Verdict: `accept`, `accept with changes`, or `reject`.
-4. **Follow-up**: blockers and majors become tasks in [../PLAN.md](../PLAN.md); resolutions are
-   appended to the report as dated lines, never by deleting findings. A lasting decision that comes
-   out of the review is written as a history record. An acceptance criterion may be ticked in SPEC.md
-   on the strength of a review only if the report shows the check was re-run.
+4. **Follow-up**: blockers and majors become tasks in the affected milestone's plan
+   ([../plans/](../plans/README.md)); resolutions are appended to the report as dated lines, never by
+   deleting findings. A lasting decision that comes out of the review is written as a history record.
+   An acceptance criterion may be reported as passed on the strength of a review only if the report
+   shows the check was re-run.

@@ -1,6 +1,6 @@
 # franziska-studio
 
-Windows-first, local-first desktop app for productivity, time, wellbeing and desktop utilities with an integrated context-aware agent and optional character, personality and voice.
+Windows-first, local-first desktop character: a context-aware agent with personality, presence and voice, extended by productivity, time, wellbeing and desktop utilities.
 
 <!-- Maintainer notes (block comments are not loaded into Claude's context):
      - Always-loaded core budget: 500 estimated tokens (this file, its imports, unconditional
