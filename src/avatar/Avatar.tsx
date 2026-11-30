@@ -7,6 +7,7 @@ import "./avatar.css";
 
 // The 3D renderer is a separate chunk: it is loaded only when a model is in use.
 const VrmAvatar = lazy(() => import("./VrmAvatar"));
+const OrbAvatar = lazy(() => import("./OrbAvatar"));
 
 export interface Presentation {
   mode: "idle" | "listening" | "thinking" | "speaking";
@@ -30,9 +31,46 @@ export interface AvatarOptions {
   /** False while the surface showing this avatar is hidden: the renderer is released. */
   active?: boolean;
   gestures?: (play: (g: Gesture) => void) => void;
+  /** The orb: beside the character ("with"), in its place ("only") or not at all. */
+  orb?: "off" | "with" | "only";
+  orbIntensity?: number;
+  hitTest?: VrmOptions["hitTest"];
 }
 
 export function Avatar(props: {
+  pack: CharacterPack;
+  presentation: Presentation;
+  options?: AvatarOptions;
+  onProblem?: (m: string) => void;
+}) {
+  const orb = props.options?.orb ?? "off";
+  const orbView = (
+    <WhenVisible>
+      <Suspense fallback={null}>
+        <OrbAvatar
+          presentation={props.presentation}
+          intensity={props.options?.orbIntensity ?? 1}
+          fps={props.options?.fps ?? 30}
+        />
+      </Suspense>
+    </WhenVisible>
+  );
+  // The orb as the whole presence: no character is loaded at all.
+  if (orb === "only") return props.options?.active === false ? <div className="avatar-vrm" /> : orbView;
+  const figure = <Figure {...props} />;
+  // A 3D character draws the orb in its own scene; the others get it stacked above them.
+  if (orb === "with" && !(props.pack.kind === "model" && props.pack.model)) {
+    return (
+      <div className="avatar-stack">
+        <div className="avatar-stack-orb">{props.options?.active === false ? null : orbView}</div>
+        <div className="avatar-stack-figure">{figure}</div>
+      </div>
+    );
+  }
+  return figure;
+}
+
+function Figure(props: {
   pack: CharacterPack;
   presentation: Presentation;
   options?: AvatarOptions;
@@ -65,6 +103,9 @@ export function Avatar(props: {
               followCursor: props.options?.followCursor ?? true,
               fps: props.options?.fps ?? 30,
               globalCursor: props.options?.globalCursor,
+              orb: props.options?.orb === "with",
+              orbIntensity: props.options?.orbIntensity,
+              hitTest: props.options?.hitTest,
             }}
             gestures={props.options?.gestures}
             onProblem={fail}

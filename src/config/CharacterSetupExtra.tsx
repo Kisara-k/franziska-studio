@@ -44,6 +44,41 @@ export function CharacterSetupExtra() {
       </section>
 
       <section className="section">
+        <h2>The orb</h2>
+        <p className="hint">
+          A small glowing sphere that shows what the character is doing: quiet while idle, drawn in while
+          listening, lit node by node while thinking, pulsing with the voice, and flaring when the character
+          acts. It follows the system setting for reduced motion.
+        </p>
+        <Setting title="Show the orb">
+          <Segmented
+            label="Show the orb"
+            value={character.orb}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "with", label: "Beside" },
+              { value: "only", label: "Alone" },
+            ]}
+            onChange={(orb) => op("character.set_rendering", { orb })}
+          />
+        </Setting>
+        {character.orb !== "off" && (
+          <Setting title="Brightness">
+            <Segmented
+              label="Orb brightness"
+              value={String(character.orb_intensity)}
+              options={[
+                { value: "0.6", label: "Soft" },
+                { value: "1", label: "Normal" },
+                { value: "1.4", label: "Bright" },
+              ]}
+              onChange={(v) => op("character.set_rendering", { orb_intensity: Number(v) })}
+            />
+          </Setting>
+        )}
+      </section>
+
+      <section className="section">
         <h2>Animation and interaction</h2>
         <p className="hint">
           {isModel

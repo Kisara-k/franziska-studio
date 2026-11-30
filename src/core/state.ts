@@ -32,6 +32,9 @@ export interface CharacterState {
   framing: "upper" | "full";
   follow_cursor: boolean;
   fps: number;
+  /** The orb: beside the character, in its place, or not shown. */
+  orb: "off" | "with" | "only";
+  orb_intensity: number;
   pack: CharacterPack;
   selected: string;
   problem: string | null;
