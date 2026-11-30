@@ -40,6 +40,7 @@
   opacity: 0;
   transition: opacity var(--fast) var(--ease);
 }
+.character-surface.pointer-near .character-controls,
 .character-surface:hover .character-controls,
 .character-controls:focus-within {
   opacity: 1;
@@ -64,4 +65,30 @@
 .character-controls svg {
   width: 15px;
   height: 15px;
+}
+
+/* A full-body or orb layout uses the whole window; words appear low, like subtitles. */
+.character-surface.tall .character-figure {
+  height: 100%;
+}
+.character-surface.tall .bubble {
+  top: auto;
+  bottom: 9%;
+  max-height: 22%;
+}
+/* The orb stacked above the built-in or image character. */
+.character-surface.stacked .character-figure {
+  height: 100%;
+}
+.character-surface.stacked .bubble {
+  top: auto;
+  bottom: 6%;
+  max-height: 22%;
+}
+.character-surface.orb-only .character-figure {
+  height: 100%;
+  filter: none;
+}
+.character-surface.orb-only .bubble {
+  display: none;
 }

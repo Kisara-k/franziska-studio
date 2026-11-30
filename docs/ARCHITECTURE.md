@@ -73,7 +73,7 @@ are fixed at the M1 bootstrap.
 | Context and memory | Selects relevant current state, approved activity, personal facts and conversation history, tracking recency, provenance, inferences and explicit corrections. | `src-tauri/src/` |
 | Events, scheduler and jobs | Dispatches due actions, holds durable schedule and job state, reports status, handles cancellation and recovery. No LLM in the deterministic timer and reminder path. | `src-tauri/src/` |
 | Policy | Enforces action permissions and confirmations and evaluates interruption delivery. Persona preferences may inform it but never override it. | `src-tauri/src/` |
-| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/avatar/` (built-in 2D visual, image folders, three.js VRM renderer) |
+| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/avatar/` (built-in 2D visual, image folders, three.js VRM renderer with generated full-body motion, and the orb in `orb.ts`, drawn in the character's scene or on its own) |
 | Persistence | Versioned schema, transactions, module-scoped queries, local files, backups and recovery. | `src-tauri/src/` |
 
 **Frontend and workspaces.** One frontend codebase serves the primary window and every lightweight
@@ -351,6 +351,9 @@ initial recommendations, not measured results.
 | D5 | One operation registry behind one command; any OpenAI-compatible endpoint as the model provider; agent loop in Rust | accepted | 2026-11-30-operation-registry-and-provider |
 | D6 | Local speech in the core: sherpa-onnx (Moonshine, Kitten TTS) with cpal, models downloaded on request | accepted | 2026-11-30-local-speech-in-core |
 | D7 | Rendered character as a VRM model in three.js with motion generated in code; sample models downloaded, not shipped | accepted | 2026-11-30-vrm-character-renderer |
+| D8 | A module that is off leaves the interface, the tools and the schedule; the core refuses its changes | accepted | 2026-12-01-module-switches |
+| D9 | Chat memory modes enforced in the core; memory layered in SQLite with hybrid search, local embeddings and background learning | accepted | 2026-12-01-chat-memory-modes, 2026-12-01-layered-memory |
+| D10 | Full-body character in a click-through window, and the orb as a code-drawn state effect without a bloom pass | accepted | 2026-12-01-full-body-and-orb |
 ### Changeability without overengineering
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.
 A replacement should be localized where practical, not costless.

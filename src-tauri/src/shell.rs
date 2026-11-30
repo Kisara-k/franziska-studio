@@ -135,16 +135,75 @@ fn apply_character(app: &AppHandle, state: &Value) {
     };
     let scale = state["scale"].as_f64().unwrap_or(1.0);
     let factor = window.scale_factor().unwrap_or(1.0);
+    let logical = character_size(state);
     let size = PhysicalSize::new(
-        (CHARACTER_SIZE.0 * scale * factor) as u32,
-        (CHARACTER_SIZE.1 * scale * factor) as u32,
+        (logical.0 * scale * factor) as u32,
+        (logical.1 * scale * factor) as u32,
     );
+    let before = window.outer_size().ok();
+    let shown = window.is_visible().unwrap_or(false);
     let _ = window.set_size(size);
     if state["visible"].as_bool().unwrap_or(true) {
-        place_character(app, &window, size);
+        match (shown, before, window.outer_position()) {
+            // A size change while it is on screen (full body, the orb, the scale) keeps
+            // the character standing where it stands: the bottom centre stays put.
+            (true, Some(old), Ok(at)) if old != size => {
+                let anchored = PhysicalPosition::new(
+                    at.x + (old.width as i32 - size.width as i32) / 2,
+                    at.y + old.height as i32 - size.height as i32,
+                );
+                let _ = window.set_position(fit_on_screen(&window, anchored, size));
+            }
+            (true, ..) => {}
+            _ => place_character(app, &window, size),
+        }
         let _ = window.show();
     } else {
         let _ = window.hide();
+        // A hidden window must not keep swallowing or passing clicks in a stale state.
+        let _ = window.set_ignore_cursor_events(false);
+    }
+}
+
+/// Size of the character window in logical pixels at scale 1, from what it shows: the orb
+/// alone is small, a full body is tall, and the orb above a character needs headroom.
+fn character_size(state: &Value) -> (f64, f64) {
+    let orb = state["orb"].as_str().unwrap_or("off");
+    let model = state["pack"]["kind"] == "model";
+    let full = model && state["framing"] == "full";
+    match (orb, full) {
+        ("only", _) => (200.0, 230.0),
+        ("with", true) => (300.0, 700.0),
+        (_, true) => (280.0, 580.0),
+        ("with", false) => (CHARACTER_SIZE.0, CHARACTER_SIZE.1 + 110.0),
+        _ => CHARACTER_SIZE,
+    }
+}
+
+/// Where the pointer is relative to the character window, as fractions of its width and
+/// height (0 to 1 inside it, beyond that outside). One call serves both following the
+/// pointer and deciding where clicks belong, so the window asks only once per tick.
+#[tauri::command]
+pub fn character_pointer(app: AppHandle) -> Option<(f64, f64)> {
+    let window = app.get_webview_window(CHARACTER)?;
+    let cursor = app.cursor_position().ok()?;
+    let position = window.outer_position().ok()?;
+    let size = window.outer_size().ok()?;
+    if size.width == 0 || size.height == 0 {
+        return None;
+    }
+    Some((
+        (cursor.x - position.x as f64) / size.width as f64,
+        (cursor.y - position.y as f64) / size.height as f64,
+    ))
+}
+
+/// Lets clicks on the empty parts of the character window reach what is behind it. The
+/// window itself decides where the character is and tells the shell.
+#[tauri::command]
+pub fn character_passthrough(app: AppHandle, ignore: bool) {
+    if let Some(window) = app.get_webview_window(CHARACTER) {
+        let _ = window.set_ignore_cursor_events(ignore);
     }
 }
 
@@ -177,11 +236,44 @@ fn place_character(app: &AppHandle, window: &tauri::WebviewWindow, size: Physica
             area.position.y + area.size.height as i32 - size.height as i32 - 8,
         ))
     });
-    if let Some(position) = position
+    if let Some(position) = position.map(|p| fit_on_screen(window, p, size))
         && window.outer_position().ok() != Some(position)
     {
         let _ = window.set_position(position);
     }
+}
+
+/// Moves a position so that a window of this size lies wholly inside the work area of the
+/// screen it is on. A place remembered for a small character would otherwise leave the
+/// feet of a full-body one below the edge of the screen.
+fn fit_on_screen(
+    window: &tauri::WebviewWindow,
+    position: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> PhysicalPosition<i32> {
+    let monitors = window.available_monitors().unwrap_or_default();
+    let centre = (
+        position.x + size.width as i32 / 2,
+        position.y + size.height as i32 / 2,
+    );
+    let holds = |m: &&tauri::Monitor| {
+        let (p, s) = (m.position(), m.size());
+        centre.0 >= p.x
+            && centre.0 < p.x + s.width as i32
+            && centre.1 >= p.y
+            && centre.1 < p.y + s.height as i32
+    };
+    let Some(monitor) = monitors.iter().find(holds).or(monitors.first()) else {
+        return position;
+    };
+    let area = monitor.work_area();
+    let (left, top) = (area.position.x, area.position.y);
+    let right = left + area.size.width as i32 - size.width as i32;
+    let bottom = top + area.size.height as i32 - size.height as i32;
+    PhysicalPosition::new(
+        position.x.min(right).max(left),
+        position.y.min(bottom).max(top),
+    )
 }
 
 static MOVE_GENERATION: AtomicU64 = AtomicU64::new(0);

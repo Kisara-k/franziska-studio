@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onEvent } from "../core/api";
 import type { Presentation } from "./Avatar";
+import { createOrb, prefersReducedMotion } from "./orb";
 
 export interface VrmOptions {
   /** "upper" frames head to waist, "full" the whole body. */
@@ -17,6 +18,14 @@ export interface VrmOptions {
   fps: number;
   /** Poll the pointer across the whole screen (desktop character only). */
   globalCursor?: () => Promise<{ x: number; y: number } | null>;
+  /** Draw the orb above the character's head. */
+  orb?: boolean;
+  orbIntensity?: number;
+  /**
+   * Receives a test for whether a point of the view (-1 to 1 on both axes, y up) is on the
+   * character or the orb. The desktop window uses it to let clicks elsewhere pass through.
+   */
+  hitTest?: (test: ((x: number, y: number) => boolean) | null) => void;
 }
 
 export type Gesture = "wave" | "nod" | "hop";
@@ -74,6 +83,11 @@ export default function VrmAvatar(props: Props) {
     scene.add(key);
     const lookTarget = new THREE.Object3D();
     scene.add(lookTarget);
+    const orb = createOrb(0.13);
+    orb.group.visible = false;
+    scene.add(orb.group);
+    /** Room kept above the head for the orb, in metres. */
+    const ORB_ROOM = 0.66;
 
     let vrm: VRM | null = null;
     let mixer: THREE.AnimationMixer | null = null;
@@ -81,6 +95,7 @@ export default function VrmAvatar(props: Props) {
     let activeClip: THREE.AnimationAction | null = null;
     let headY = 1.4;
     let height = 1.6;
+    let mirror = 1;
 
     const resize = () => {
       const w = el.clientWidth;
@@ -95,14 +110,21 @@ export default function VrmAvatar(props: Props) {
     const frame = () => {
       // Distance is chosen so the framed span fits the view's height (and width for narrow views).
       const full = live.current.options.framing === "full";
-      const span = full ? height * 1.08 : height * 0.5;
+      const withOrb = !!live.current.options.orb;
+      // From the feet (or the waist) up to the head, or to the orb above it.
+      const top = height + (withOrb ? ORB_ROOM : full ? height * 0.04 : 0.05);
+      const bottom = full ? -height * 0.04 : height + 0.05 - height * 0.5;
+      const span = top - bottom;
       const fov = (camera.fov * Math.PI) / 180;
       let distance = span / 2 / Math.tan(fov / 2);
-      const width = full ? height * 0.62 : height * 0.42;
+      const width = Math.max(full ? height * 0.62 : height * 0.42, withOrb ? orb.extent * 2 : 0);
       distance = Math.max(distance, width / 2 / Math.tan(fov / 2) / Math.max(camera.aspect, 0.1));
-      // Whatever the view ends up showing, the top of the head sits just under its top edge.
+      // Whatever the view ends up showing, the top of the head (or the orb) sits just under
+      // its top edge; a full-body view is centred so the feet are never cut off.
       const visible = 2 * distance * Math.tan(fov / 2);
-      const centerY = full ? height * 0.5 : height + 0.05 - visible / 2;
+      const centerY = full ? (top + bottom) / 2 : top - visible / 2;
+      orb.group.visible = withOrb;
+      orb.group.position.set(0, height + ORB_ROOM * 0.52, 0);
       camera.position.set(0, centerY, distance);
       camera.lookAt(0, centerY, 0);
       camera.updateProjectionMatrix();
@@ -129,6 +151,8 @@ export default function VrmAvatar(props: Props) {
         loaded.scene.traverse((o) => (o.frustumCulled = false));
         scene.add(loaded.scene);
         vrm = loaded;
+        // A VRM 0.x model is turned to face the viewer, which mirrors its bones' x and z.
+        mirror = loaded.meta.metaVersion === "0" ? -1 : 1;
         if (loaded.lookAt) loaded.lookAt.target = lookTarget;
         loaded.scene.updateMatrixWorld(true);
         const head = loaded.humanoid.getNormalizedBoneNode("head");
@@ -202,9 +226,11 @@ export default function VrmAvatar(props: Props) {
     let cursorTimer: number | undefined;
     if (props.options.globalCursor) {
       cursorTimer = window.setInterval(async () => {
-        if (document.hidden || !live.current.options.followCursor) return;
+        if (document.hidden) return;
+        // Asked even when the character does not follow the pointer: the owner of the
+        // window uses the same answer to decide where clicks belong.
         const p = await live.current.options.globalCursor!().catch(() => null);
-        if (p) {
+        if (p && live.current.options.followCursor) {
           const x = Math.max(-3, Math.min(3, p.x));
           const y = Math.max(-3, Math.min(3, p.y));
           if (Math.abs(x - pointer.x) + Math.abs(y - pointer.y) > 0.01) pointerAt = performance.now();
@@ -216,6 +242,70 @@ export default function VrmAvatar(props: Props) {
     }
 
     const bone = (name: VRMHumanBoneName) => vrm?.humanoid.getNormalizedBoneNode(name) ?? null;
+    /** Sets a bone's rotation, written for a model that faces the viewer natively. */
+    const turn = (name: VRMHumanBoneName, x: number, y: number, z: number) =>
+      bone(name)?.rotation.set(x * mirror, y, z * mirror);
+
+    // Whether a point of the view is on the character: discs around the main joints and
+    // the points between them, projected to the view. Cheap, and good enough to decide
+    // where a click belongs.
+    const JOINTS: [VRMHumanBoneName, number][] = [
+      ["head", 0.2],
+      ["neck", 0.14],
+      ["chest", 0.19],
+      ["spine", 0.18],
+      ["hips", 0.19],
+      ["leftUpperLeg", 0.13],
+      ["rightUpperLeg", 0.13],
+      ["leftLowerLeg", 0.11],
+      ["rightLowerLeg", 0.11],
+      ["leftFoot", 0.12],
+      ["rightFoot", 0.12],
+      ["leftUpperArm", 0.1],
+      ["rightUpperArm", 0.1],
+      ["leftLowerArm", 0.09],
+      ["rightLowerArm", 0.09],
+      ["leftHand", 0.1],
+      ["rightHand", 0.1],
+    ];
+    const CHAINS: VRMHumanBoneName[][] = [
+      ["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot"],
+      ["hips", "rightUpperLeg", "rightLowerLeg", "rightFoot"],
+      ["chest", "leftUpperArm", "leftLowerArm", "leftHand"],
+      ["chest", "rightUpperArm", "rightLowerArm", "rightHand"],
+    ];
+    const world = new THREE.Vector3();
+    const hit = (x: number, y: number): boolean => {
+      if (!vrm) return true;
+      const fov = (camera.fov * Math.PI) / 180;
+      const near = (point: THREE.Vector3, radius: number) => {
+        const depth = camera.position.z - point.z;
+        const p = point.clone().project(camera);
+        const r = radius / (depth * Math.tan(fov / 2));
+        return ((x - p.x) * camera.aspect) ** 2 + (y - p.y) ** 2 <= r * r;
+      };
+      if (live.current.options.orb && near(orb.group.position, orb.extent * 0.75)) return true;
+      const at = (name: VRMHumanBoneName) =>
+        vrm!.humanoid.getRawBoneNode(name)?.getWorldPosition(world).clone();
+      for (const [name, radius] of JOINTS) {
+        const p = at(name);
+        if (p && near(p, radius)) return true;
+      }
+      for (const chain of CHAINS) {
+        for (let i = 0; i + 1 < chain.length; i++) {
+          const [a, b] = [at(chain[i]), at(chain[i + 1])];
+          if (a && b && (near(a.clone().lerp(b, 0.33), 0.12) || near(a.clone().lerp(b, 0.66), 0.12)))
+            return true;
+        }
+      }
+      return false;
+    };
+    live.current.options.hitTest?.(hit);
+
+    const offTool = onEvent("agent.tool", (p: { phase: string; ok?: boolean }) => {
+      if (p.phase === "start") orb.burst();
+      else if (p.ok === false) orb.falter();
+    });
 
     function animate(dt: number) {
       if (!vrm) return;
@@ -249,33 +339,46 @@ export default function VrmAvatar(props: Props) {
         const breath = Math.sin(time * 1.7);
         const sway = Math.sin(time * 0.6);
         const talk = mode === "speaking" ? 1 : 0;
-        const spine = bone("spine");
-        const chest = bone("chest");
-        const neck = bone("neck");
-        const head = bone("head");
         const hips = bone("hips");
-        if (spine)
-          spine.rotation.set(0.012 * breath + (mode === "listening" ? 0.05 : 0), sway * 0.012, sway * 0.01);
-        if (chest) chest.rotation.set(0.015 * breath, 0, 0);
+        turn("spine", 0.012 * breath + (mode === "listening" ? 0.05 : 0), sway * 0.012, sway * 0.01);
+        turn("chest", 0.015 * breath, 0, 0);
         const nod =
           gesture?.name === "nod" ? Math.sin(gesture.t * 9) * 0.16 * Math.max(0, 1 - gesture.t / 1.2) : 0;
         const tilt = mode === "thinking" ? 0.13 : mode === "listening" ? -0.08 : 0;
-        if (neck) neck.rotation.set(-look.pitch * 0.25, look.yaw * 0.3, 0);
-        if (head)
-          head.rotation.set(
-            -look.pitch * 0.45 + nod + talk * Math.sin(time * 5.3) * 0.02,
-            look.yaw * 0.5,
-            tilt + talk * Math.sin(time * 2.1) * 0.02,
-          );
+        turn("neck", -look.pitch * 0.25, look.yaw * 0.3, 0);
+        turn(
+          "head",
+          -look.pitch * 0.45 + nod + talk * Math.sin(time * 5.3) * 0.02,
+          look.yaw * 0.5,
+          tilt + talk * Math.sin(time * 2.1) * 0.02,
+        );
         const hop = gesture?.name === "hop" ? Math.sin(Math.min(1, gesture.t / 0.4) * Math.PI) * 0.035 : 0;
-        if (hips) hips.position.y = (hips.userData.restY ??= hips.position.y) + hop + breath * 0.002;
+
+        // Lower body: the weight moves slowly from one leg to the other. The hips slide
+        // and tip toward the standing leg while both legs lean back the other way, so the
+        // feet stay where they are; the free leg's knee softens, and both bend for a hop.
+        const shift = Math.sin(time * 0.42) * (mode === "thinking" ? 0.5 : 1);
+        const legLength = Math.max(0.3, (hips?.userData.restY ?? height * 0.52) as number);
+        const slide = shift * 0.016;
+        const lean = Math.atan2(slide, legLength);
+        const tip = shift * 0.022;
+        const crouch = gesture?.name === "hop" ? Math.sin(Math.min(1, gesture.t / 0.25) * Math.PI) * 0.22 : 0;
+        if (hips) {
+          hips.position.y =
+            (hips.userData.restY ??= hips.position.y) + hop + breath * 0.002 - Math.abs(shift) * 0.003;
+          hips.position.x = (hips.userData.restX ??= hips.position.x) + slide * mirror;
+          turn("hips", 0, sway * 0.015, tip);
+        }
+        const soften = (side: number) => Math.max(0, shift * side) * 0.09 + crouch;
+        (["left", "right"] as const).forEach((name, i) => {
+          const side = i === 0 ? 1 : -1;
+          const knee = soften(side);
+          turn(`${name}UpperLeg`, -knee * 0.5, 0, lean - tip);
+          turn(`${name}LowerLeg`, knee, 0, 0);
+          turn(`${name}Foot`, -knee * 0.5, 0, -lean);
+        });
 
         // Arms: relaxed at the sides, with small state-dependent poses.
-        const lu = bone("leftUpperArm");
-        const ll = bone("leftLowerArm");
-        const ru = bone("rightUpperArm");
-        const rl = bone("rightLowerArm");
-        const rh = bone("rightHand");
         const waving =
           gesture?.name === "wave"
             ? Math.sin(Math.min(1, gesture.t / 0.35) * (Math.PI / 2)) *
@@ -283,18 +386,18 @@ export default function VrmAvatar(props: Props) {
             : 0;
         const think = mode === "thinking" ? 1 : 0;
         const d = armDown.value;
-        if (lu) lu.rotation.set(0, 0, -d + 0.02 * breath + talk * 0.05 * Math.sin(time * 2.3));
-        if (ll) ll.rotation.set(0, -0.12 - talk * 0.25 * (0.5 + 0.5 * Math.sin(time * 2.9)), 0);
+        turn("leftUpperArm", 0, 0, -d + 0.02 * breath + talk * 0.05 * Math.sin(time * 2.3));
+        turn("leftLowerArm", 0, -0.12 - talk * 0.25 * (0.5 + 0.5 * Math.sin(time * 2.9)), 0);
         // Right arm: down at rest, raised to wave, bent toward the chin while thinking.
         const ruZ = d - waving * (d + 0.9) - think * 0.25;
-        if (ru) ru.rotation.set(think * -0.5, 0, ruZ + 0.02 * breath);
-        if (rl)
-          rl.rotation.set(
-            0,
-            0.12 + think * 1.9 + talk * 0.2 * (0.5 + 0.5 * Math.sin(time * 2.5 + 1)),
-            waving * (0.5 + Math.sin(gesture ? gesture.t * 11 : 0) * 0.45),
-          );
-        if (rh) rh.rotation.set(0, 0, waving * 0.2);
+        turn("rightUpperArm", think * -0.5, 0, ruZ + 0.02 * breath);
+        turn(
+          "rightLowerArm",
+          0,
+          0.12 + think * 1.9 + talk * 0.2 * (0.5 + 0.5 * Math.sin(time * 2.5 + 1)),
+          waving * (0.5 + Math.sin(gesture ? gesture.t * 11 : 0) * 0.45),
+        );
+        turn("rightHand", 0, 0, waving * 0.2);
       }
       if (gesture) {
         gesture.t += dt;
@@ -337,6 +440,13 @@ export default function VrmAvatar(props: Props) {
         manager.setValue("oh", hasAudio ? Math.max(0, 0.3 - mouth) * 0.3 * Math.min(1, voiceLevel * 20) : 0);
       }
       vrm.update(dt);
+      if (opts.orb)
+        orb.update(dt, {
+          mode,
+          level: performance.now() - voiceAt < 250 ? voiceLevel : 0,
+          intensity: opts.orbIntensity ?? 1,
+          reduced: prefersReducedMotion(),
+        });
     }
 
     // Render only while visible, at a capped rate.
@@ -367,6 +477,9 @@ export default function VrmAvatar(props: Props) {
       cancelAnimationFrame(raf);
       window.clearInterval(cursorTimer);
       offLevel();
+      offTool();
+      live.current.options.hitTest?.(null);
+      orb.dispose();
       observer.disconnect();
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);

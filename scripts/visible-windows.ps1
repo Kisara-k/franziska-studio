@@ -24,7 +24,7 @@ public static class Win {
                 RECT r; GetWindowRect(h, out r);
                 int w = r.R - r.L, hgt = r.B - r.T;
                 bool through = (GetWindowLong(h, -20) & 0x20) != 0;
-                if (w > 50 && hgt > 50) rows.Add(w + "x" + hgt + " visible=" + IsWindowVisible(h) + " clickthrough=" + through);
+                if (w > 50 && hgt > 50) rows.Add(w + "x" + hgt + " at=" + r.L + "," + r.T + " visible=" + IsWindowVisible(h) + " clickthrough=" + through);
             }
             return true;
         }, IntPtr.Zero);

@@ -106,3 +106,23 @@
   width: 100%;
   height: 100%;
 }
+
+/* The orb */
+.avatar-orb {
+  width: 100%;
+  height: 100%;
+}
+.avatar-stack {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.avatar-stack-orb {
+  flex: 0 0 28%;
+  min-height: 0;
+}
+.avatar-stack-figure {
+  flex: 1;
+  min-height: 0;
+}

@@ -53,7 +53,13 @@ export function CharacterSetup() {
             <Avatar
               pack={shownPack}
               presentation={preview ?? actual}
-              options={{ framing: state.framing, followCursor: state.follow_cursor, fps: state.fps }}
+              options={{
+                framing: state.framing,
+                followCursor: state.follow_cursor,
+                fps: state.fps,
+                orb: state.orb,
+                orbIntensity: state.orb_intensity,
+              }}
               onProblem={setError}
             />
             {pending && <span className="chip warning stage-chip">Preview, not applied</span>}

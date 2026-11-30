@@ -1,6 +1,7 @@
 // U2 Desktop character: a small transparent always-on-top window showing the character,
 // driven by the presentation state. It holds no state of its own.
-import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { EyeOff, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../avatar/Avatar";
@@ -21,20 +22,6 @@ export function CharacterWindow() {
   const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const gesture = useRef<(g: Gesture) => void>(() => {});
   const lastMode = useRef(presentation.mode);
-
-  // The pointer anywhere on the screen, relative to the character's face.
-  const globalCursor = async () => {
-    const win = getCurrentWindow();
-    const [cursor, position, size] = await Promise.all([
-      cursorPosition(),
-      win.outerPosition(),
-      win.outerSize(),
-    ]);
-    return {
-      x: (cursor.x - (position.x + size.width / 2)) / (size.width / 2),
-      y: -(cursor.y - (position.y + size.height * 0.45)) / (size.height / 2),
-    };
-  };
 
   // A small acknowledgement when the character has finished listening.
   useEffect(() => {
@@ -63,13 +50,71 @@ export function CharacterWindow() {
     if (presentation.mode === "thinking") setBubble("");
   }, [presentation.mode]);
 
+  // Clicks on the empty parts of the window go to whatever is behind it. Each time the
+  // pointer is read, it is tested against the character's shape, the controls and the
+  // bubble, and the shell is told whether the window should take the pointer. Only a 3D
+  // character has a shape to test; the other visuals keep the whole window.
+  const hit = useRef<((x: number, y: number) => boolean) | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const ignoring = useRef(false);
+  const shaped = character?.visible === true && character.pack.kind === "model" && character.orb !== "only";
+  const shapedNow = useRef(shaped);
+  shapedNow.current = shaped;
+  const passThrough = (ignore: boolean) => {
+    if (ignore === ignoring.current) return;
+    ignoring.current = ignore;
+    void invoke("character_passthrough", { ignore }).catch(() => {});
+  };
+  useEffect(() => {
+    if (!shaped) passThrough(false);
+    return () => passThrough(false);
+  }, [shaped]);
+
+  /** `fx`, `fy`: the pointer as fractions of the window's width and height. */
+  const decide = (fx: number, fy: number) => {
+    const test = hit.current;
+    const root = surface.current;
+    // Until the model is ready, and while a press or drag is under way, nothing changes.
+    if (!shapedNow.current || !test || !root || press.current) return passThrough(false);
+    const x = fx * window.innerWidth;
+    const y = fy * window.innerHeight;
+    const inside = (rect: DOMRect | undefined, margin: number) =>
+      !!rect &&
+      x >= rect.left - margin &&
+      x <= rect.right + margin &&
+      y >= rect.top - margin &&
+      y <= rect.bottom + margin;
+    const figure = root.querySelector(".character-figure")?.getBoundingClientRect();
+    const onFigure =
+      !!figure &&
+      test(((x - figure.left) / figure.width) * 2 - 1, -(((y - figure.top) / figure.height) * 2 - 1));
+    const onControls = inside(root.querySelector(".character-controls")?.getBoundingClientRect(), 10);
+    const onBubble = inside(root.querySelector(".bubble")?.getBoundingClientRect(), 0);
+    root.classList.toggle("pointer-near", onFigure || onControls);
+    passThrough(!(onFigure || onControls || onBubble));
+  };
+
+  // The pointer anywhere on the screen, relative to the character's face. One question to
+  // the shell per tick answers both where to look and where clicks belong.
+  const globalCursor = async () => {
+    const at = await invoke<[number, number] | null>("character_pointer");
+    if (!at) return null;
+    decide(at[0], at[1]);
+    return { x: at[0] * 2 - 1, y: -(at[1] - 0.45) * 2 };
+  };
+
   if (!character) return null;
   const spoken = plainText(bubble);
   const tail = spoken.length > 170 ? `...${spoken.slice(-170)}` : spoken;
+  // A 3D character in full body, or with the orb above it, uses the whole window.
+  const model = character.pack.kind === "model";
+  const tall = model && (character.framing === "full" || character.orb === "with");
+  const stacked = !model && character.orb === "with";
 
   return (
     <div
-      className="character-surface"
+      ref={surface}
+      className={`character-surface ${tall ? "tall" : ""} ${stacked ? "stacked" : ""} ${character.orb === "only" ? "orb-only" : ""}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
@@ -115,6 +160,9 @@ export function CharacterWindow() {
             globalCursor,
             active: character.visible,
             gestures: (play) => (gesture.current = play),
+            orb: character.orb,
+            orbIntensity: character.orb_intensity,
+            hitTest: (test) => (hit.current = test),
           }}
         />
       </div>

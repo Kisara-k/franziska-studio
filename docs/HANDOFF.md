@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-01
 branch: main
-history: [2026-11-30-vrm-character-renderer, 2026-12-01-interface-text-policy, 2026-12-01-config-window-and-titlebar]
+history: [2026-12-01-module-switches, 2026-12-01-chat-memory-modes, 2026-12-01-layered-memory, 2026-12-01-full-body-and-orb]
 plan: docs/PLAN.md
 ---
 
@@ -11,8 +11,8 @@ Current development state, written so that work can continue from the repository
 at each handoff (git keeps earlier versions). Durable decisions go to `docs/history/`, not here.
 
 ## Goal
-Deliver what [SPEC.md](SPEC.md) specifies. M1 to M7 are built; next is M8 (automations and proactive
-interaction), see [PLAN.md](PLAN.md).
+Deliver what [SPEC.md](SPEC.md) specifies. M1 to M7 and M11 to M13 are built; next is M8
+(automations and proactive interaction), see [PLAN.md](PLAN.md).
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -20,88 +20,102 @@ interaction), see [PLAN.md](PLAN.md).
 - Every state change goes through an operation in the registry (`src-tauri/src/ops.rs`); the
   frontend never touches the database. `src/config/` imports nothing from `src/main/`.
 - The dev and test profiles are the only ones checks may touch.
+- Memory is written by two paths only, both through `memory::add`; anything that reads across
+  chats filters `mode = 'normal'` and never indexes a private chat.
 
 ## State
-- [verified, dev profile, 2026-12-01] Configuration opens in its own non-modal window; links
-  between the windows, close (hides) and Ctrl+, reopen at the same section, maximize and restore;
-  both windows are undecorated with the theme's title bar and keep edge resizing
-  ([record](history/records/2026-12-01-config-window-and-titlebar.md)). Not verified: dragging and
-  resizing with a real mouse. Since then the M1 AC13 check below ("switching to configuration and
-  back") describes the old single-window design and should be rerun as two windows.
-- [verified] `pnpm verify` passes: type-check, ESLint, Prettier, 13 Vitest tests, `cargo fmt`,
-  `cargo clippy -D warnings`, 95 Rust tests (1 ignored: the speech round trip, which needs the
-  models).
-- [verified] `pnpm app:build` produces `src-tauri/target/release/franziska-studio.exe` and an NSIS
-  installer (9.2 MB). The packaged build needs no development server.
-- [verified, live in the dev profile against the owner's local endpoint, model `gpt-6-luna`]
-  - M1: streaming conversation; cancellation; history after restart; a second launch exits and
-    leaves one process; switching to configuration and back during a reply keeps the conversation
-    and the reply (AC13); backup, staged restore with restart, and the review-pending state.
-  - M2: speech models install as a background job; a spoken reply plays and the state goes
-    thinking, speaking, idle; the microphone opens and closes.
-  - M3: both sample VRM models download and render with transparency in the character window and
-    the previews; expression and mouth movement during speech seen on captures.
-  - M4: the character saved a stated fact and an aspiration through its tools, used no tool for
-    small talk, and recalled the fact in a new conversation.
-  - M5: the character created a task and a linked one-minute session; the session completed once
-    with its notification; it answered about the timer and tasks from tool results.
-  - M6: a plan proposal waited for approval and then appeared in the plan; a global key combination
-    registered; the quick surface and widgets opened.
-  - M7: a reported check-in was recorded as a self-report and the plan left unchanged; a journal
-    entry was saved only after approval; a habit was logged; its reminder fired once.
+- [verified, 2026-12-01] `pnpm verify` passes: type-check, ESLint, Prettier, 18 Vitest tests,
+  `cargo fmt`, `cargo clippy -D warnings`, 114 Rust tests (2 ignored: the speech and the embedding
+  round trips, which need their models).
+- [verified, dev profile] **M11 modular interface (S44).** With Tasks off: Tasks and Planner left
+  the navigation, Today kept its other parts, `task.create` was refused with `module_off`, the
+  next-task widget window was hidden and came back with the module; the Companion and Everything
+  presets. In tests: a module that is off dispatches nothing, the scheduler does not spin, and
+  reminders that came due meanwhile are reported in one notification
+  ([record](history/records/2026-12-01-module-switches.md)).
+- [verified, tests and dev profile] **M12 chat memory modes (S45, S46).** All four rows of the
+  mode table hold with a stub model that tries to save anyway. Live: what was said in a chat with
+  memory off was found from another chat by keyword and by meaning; what was said in a private
+  chat was not found by either. The embedding model runs in this binary beside the speech library
+  (load 0.95 s, about 3 ms per text); 34 items were indexed in the dev profile. Background
+  learning with the provider unreachable reported it and waited
+  ([modes](history/records/2026-12-01-chat-memory-modes.md),
+  [memory](history/records/2026-12-01-layered-memory.md)).
+- [verified, dev profile] **M13 full-body character and orb (S47).** Sendagaya Shino (CC0)
+  downloaded and rendered in full body with the orb; thinking pose and weight shift on captures;
+  the orb alone, above the built-in character and with upper-body framing;
+  `scripts/check-clickthrough.ps1` reported click-through beside the character and none on the
+  orb, chest and legs ([record](history/records/2026-12-01-full-body-and-orb.md)). After the
+  pointer was changed to one shared call, that check passed in three runs of four: the first run,
+  seconds after the app started, reported click-through everywhere. The cause was not
+  established (the pointer may have been moved during the run); watch for clicks falling through
+  the character right after start.
 - [verified] Idle resource use (AC10), release build in the test profile, `scripts/measure-idle.ps1`,
-  5 runs of 8 s each, process tree of 8 processes, Windows 11, laptop with an RTX 5060, display
-  scaling 125%: character hidden 0% of one core, 520 MB working set; built-in character visible 0%,
-  526 MB; 3D character visible and idle 11.1% (8.6 to 13.5), 944 MB; 3D selected but hidden 0%,
-  762 MB. The memory figure is the sum of working sets and counts shared pages more than once.
-- [not verified] Recognition of a real voice through the microphone; pointer following, gestures
-  and dragging in motion (only still captures were examined); the shortcut wheel and a launch
-  shortcut opening an external target; system notifications appearing on screen (the request is
-  made and recorded); a real sleep and wake of the computer (covered by tests with an explicit
-  clock); the installer; keyboard-only operation and narrow window sizes.
-- [deferred, not built] S31 to S42 branches that need rules (M8), scheduled memory maintenance
-  (S38), proactive follow-ups (S39), reconciliation of newer execution records on restore.
-  S43 stays deferred until those exist.
+  5 runs of 8 s, Windows 11, laptop with an RTX 5060, display scaling 125%, model
+  `sample-vrm1`, share of one core (median, min to max) and working set: hidden 0% (0 to 0.2),
+  757 MB; upper body 5.9% (2.7 to 8.2) and 8.8% (5.7 to 13.3) on a second pass, 909 to 949 MB; full
+  body 8.4% (6.5 to 8.8), 933 MB; full body with the orb 12.9% (11.9 to 17.0), 905 MB; the orb
+  alone 1.6% (1.4 to 3.3), 740 MB. The M3 figure for upper body was 11.1%. A first version that
+  read the pointer in two separate loops measured 15 to 25%; one shared call fixed it.
+- [not verified] **Anything that needs a live model for M12**: the character's replies in each
+  chat mode, and what background learning extracts. The owner's local endpoint
+  (`127.0.0.1:8317`) was not running. To check: start it, then
+  `node scripts/say.mjs "Please remember that my sister is called Ilse" --memory on` and the same
+  with `--memory off` and `--mode private`; then Personal Memory, "Learn now".
+- [not verified] Motion in motion (only still captures were examined); the orb on a bright
+  wallpaper, where additive light is faint; dragging and resizing with a real mouse; the
+  download job for the search model from the interface (the files were fetched by hand into the
+  dev profile; the job's code path was not run); recognition of a real voice; a real sleep and
+  wake; the installer; keyboard-only operation and narrow window sizes.
+- [deferred, not built] S31 to S42 branches that need rules (M8), proactive follow-ups (S39),
+  reconciliation of newer execution records on restore. S43 stays deferred until those exist.
+  S38 (memory maintenance) exists as background learning; M8 adds its scheduling policy.
 
 ## In progress
 - Nothing.
 
 ## Working tree
-- Branch `main`, clean after the configuration-window commit. `src/design/` is tracked in every
-  commit since M1; only the root `/design/` folder is ignored. Nothing is pushed.
-- The dev profile (`%APPDATA%\studio.franziska.desktop.dev`) holds test conversations, tasks, the
-  speech models and the two sample characters. The test profile holds one sample character. The
-  dev profile's provider key is in the Windows credential store under `franziska-studio.dev`.
+- Branch `main`, clean. Nothing is pushed. The branches `feat/m11-modular-interface`,
+  `feat/m12-chat-memory` and `feat/m13-fullbody-orb` were merged with merge commits and deleted.
+- The dev profile (`%APPDATA%\studio.franziska.desktop.dev`) holds test conversations (among them
+  one private chat and one with memory off, from the M12 check), the speech models, the embedding
+  model with ONNX Runtime 1.24.4 in `models\embedding`, and three characters. Its 16 chats are
+  all waiting for background learning, which runs as soon as the provider answers.
 - A git-ignored shortcut `Franziska Studio.lnk` in the project root points at the release build.
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 
 ## Next steps
-1. Use the packaged build and note what breaks or annoys (the unverified items above first).
-2. Write the detailed plan for M8 in `docs/plans/` before starting it: rules (trigger, conditions,
-   authorized action, delivery), the Automations destination, follow-ups and memory maintenance.
-3. Consider generated TypeScript bindings if hand-written result types cause defects.
+1. With the model endpoint running, do the live M12 checks above and read what background learning
+   saved; tune `INSTRUCTIONS` in `learn.rs` if it saves too much or too little.
+2. Run the search-model download from Configuration, Data in the test profile.
+3. Use the packaged build and note what breaks or annoys.
+4. Write the detailed plan for M8 in `docs/plans/` before starting it.
 
 ## Blockers and open questions
-- None blocking. Open by choice: which voices and languages matter, whether a better character
-  model with authored animations should replace the samples.
+- None blocking. Open by choice: whether the orb needs a variant for bright wallpapers; whether a
+  better model with authored animations should become the suggested character.
 
 ## Relevant files and records
-- Plan: [PLAN.md](PLAN.md), archived [plans/archive/m1-character-core.md](plans/archive/m1-character-core.md).
-  M2 to M7 were built from the gates in PLAN.md without separate detailed plans.
+- Plan: [PLAN.md](PLAN.md); [plans/m11-modules-memory-character.md](plans/m11-modules-memory-character.md)
+  stays active until the live-model checks of M12 are done, then moves to the archive.
 - Decisions: [history/INDEX.md](history/INDEX.md).
 
 ## Run and verify
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (profiles, driving
-the running app, the speech test) are in [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
+the running app, the speech and embedding tests, the scripts) are in
+[DEVELOPMENT.md](DEVELOPMENT.md), "This project".
 Last verification run: 2026-12-01, `pnpm verify`, passed.
 
 ## Gotchas
+- The core's database is one connection behind a mutex that is not re-entrant: read settings
+  before taking `core.db()`, never while holding it.
+- `ort` needs ONNX Runtime 1.24 or newer; the DLL's source is pinned in `embed.rs`. A static
+  ONNX Runtime cannot be linked beside the speech library's.
+- A VRM 0.x model mirrors bone x and z; set generated rotations through `turn` in `VrmAvatar.tsx`.
+- A release build for the test profile (`pnpm tauri build --config src-tauri/tauri.test.conf.json
+  --no-bundle`) overwrites the personal release executable; run `pnpm app:build` afterwards.
 - Vite's watcher sometimes misses a file rewritten by a script followed by Prettier; touch the file
   if a change does not appear in the running dev app.
 - A new window label needs a capability file in `src-tauri/capabilities/`, or it cannot receive
   events or call `op`. `main` and `config` share `default.json`.
-- `nav.openConfig` in the primary window and `nav.openMain` in the configuration window go through
-  `shell.open` to the other window; they do not change local state.
-- The speech library forces the static C runtime (`src-tauri/.cargo/config.toml`); a new native
-  dependency must link with it.
 - Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired.
