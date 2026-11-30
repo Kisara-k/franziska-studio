@@ -1,118 +1,198 @@
----
-status: draft
-updated: 2026-11-30
----
+# Interface specification
 
-# Interface design
+The application's interface architecture and expected user experience: which windows, workspaces and
+surfaces exist, what each is responsible for, what information and functions it offers, how they
+relate and how they behave. Required behavior is in [SPEC.md](SPEC.md) (cited by id), the technical
+design in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-The interface brief and design handoff: which windows, surfaces and pages exist, what each is for,
-what to design first and which flows the design must prove. It describes functional boundaries, not a
-visual style. Required behavior is in [SPEC.md](SPEC.md) (cited by id), the technical design in
-[ARCHITECTURE.md](ARCHITECTURE.md), the milestone that produces the design (M0) in [PLAN.md](PLAN.md).
+This document specifies function, not appearance. Layout, color, typography, component library and
+visual identity are open: they are decided while implementing, may be experimented with and refined
+later, and are bound only by the consistency and usability requirements below. Navigation labels and
+grouping may be refined as long as every responsibility listed here stays represented and reachable.
 
-Status: initial inventory, awaiting the editable OpenPencil design. The 17 proposed pages cover the 18
-requirement domains; logical features need not be top-level navigation entries. Aim for a coherent,
-uncluttered desktop app, not a dashboard for every domain. Design decisions are recorded in this file
-as they are made (section "Design handoff"); lasting choices with real alternatives also get a history
-record.
-
-## Windows and surfaces
-All surfaces belong to the same application and share its services (R18, N10). No widget-hosting
-dashboard; dialogs or contextual panels only when a task benefits (editing an item, confirming an
-action); no separate full window per logical function.
+## Surfaces
+All surfaces belong to one application and share its state, services and agent (R18, N10). There is
+one primary window; the other surfaces are lightweight and independent of it. There is no
+widget-hosting dashboard and no separate full window per logical function. Dialogs and contextual
+panels are used only where a task benefits (editing an item, confirming an action).
 
 | Id | Surface | Form | Purpose and interaction | Requirements |
 |---|---|---|---|---|
-| U1 | Main application | One normal window | All persistent management and agent interaction; shared navigation and search or quick actions as useful. | R18 |
-| U2 | Desktop character | Independent, small character surface | Optional visible presence, expression and interaction. Hide and show without affecting agent or services; opens conversation or quick controls. Rendering approach decided later. | R12 |
-| U3 | Quick interaction | Lightweight summonable surface | Short text or voice commands and responses without the full management UI; same agent and session model as the main window. | R10, R14 |
-| U4 | Shortcut wheel | Transient gesture or shortcut surface | Direct configurable actions or agent entry points; dismisses cleanly. Not a management window. | R14 |
-| U5 | Widgets | Small optional persistent or floating surfaces | Timer, next task or plan, habit progress and other glanceable controls; shared state and deep links to the owning page. | R14 |
-| U6 | Notifications and reminders | Shared main-window panel plus OS or lightweight delivery | Create, edit, cancel reminders; attention, pending, due and completion states, snooze and dismiss, history. Never a new full window for ordinary notification management. | R15 |
-| U7 | Background operations | Shared main-window panel | Status, actionable errors, cancellation, details; linked from the initiating feature. | R18 |
-| U8 | System tray | OS surface | Show or hide, core quick controls, status, quit; the background lifecycle made clear. | R18 |
+| U1 | Primary window | One normal window | Hosts the main workspace and the configuration workspace (below) and the shared panels U6 and U7. All persistent management, agent interaction and configuration happen here. | R18 |
+| U2 | Desktop character | Independent, small character surface | Optional visible presence, expression and interaction. Hide and show without affecting the agent or services; opens conversation or quick controls. | R12 |
+| U3 | Quick interaction | Lightweight summonable surface | Short text or voice commands and responses without the primary window; same agent, conversation and services. Dismissing it loses no unrelated work. | R10, R14 |
+| U4 | Shortcut wheel | Transient gesture or shortcut surface | Direct configurable actions or agent entry points; dismisses cleanly. A denied or unavailable action says why and offers a path to its configuration. Not a management surface. | R14 |
+| U5 | Widgets | Small optional persistent or floating surfaces | Timer, next task or plan, habit progress and other glanceable controls, each shown or hidden individually; shared state and links to the owning destination. | R14 |
+| U6 | Notifications and reminders | Shared panel in the primary window, plus OS or lightweight delivery | Create, edit and cancel reminders; attention, pending, due and completion states; snooze and dismiss; history. Never a new full window for ordinary notification management. | R15 |
+| U7 | Background operations | Shared panel in the primary window | Status, actionable errors, cancellation and details of background jobs; linked from the initiating feature. | R18 |
+| U8 | System tray | OS surface | Show or hide the primary window, core quick controls, status and quit; makes the background lifecycle clear. | R18 |
 
-## Main-window pages
-Suggested navigation groups (may be refined): Home and interaction, Productivity, Personal, System. Do
-not build a 17-item flat sidebar if grouping solves the problem. Keep distinct destinations where their
-management tasks genuinely differ; combining pages requires explaining the fit and keeping access to
-all capabilities. U6 and U7 are reachable from relevant pages and the shell; U3 to U5 and U8 are
-alternative entry paths, not management pages. Exact labels and grouping may change after visual
-validation.
+## Primary window
 
-| Id | Page | Content and primary interactions | Relationship / why distinct | Requirements |
+### Two workspaces
+The primary window presents two workspaces. They are two interfaces of one application, not two
+applications: they share the same state, services, agent and interface vocabulary.
+
+- **Main workspace**: being with and talking to the character, and, through the extensions, managing
+  personal activities and records and using the application's functional capabilities (destinations
+  P01 to P12).
+- **Configuration workspace**: configuring the application, agent, character, desktop utilities and
+  underlying systems (sections C01 to C12).
+
+Each workspace has its own navigation structure, and the window shows one workspace at a time. It
+is always evident which workspace is shown. The shared panels U6 and U7 and the indication of
+running activity (an active timer, pending notifications, running operations) belong to the window,
+not to a workspace, and stay reachable from both.
+
+### Ownership between the workspaces
+Personal records, tasks, habits, goals, memories and automation definitions live in the main
+workspace. The system policies and configuration that govern them live in the configuration
+workspace. A function has one owner; the other workspace links to it instead of repeating it. A
+quick operational control (for example pausing activity capture) may sit beside the records it
+affects, while the policy behind it has a single home in configuration.
+
+| Main workspace owns | Configuration workspace owns |
+|---|---|
+| Conversations, the character's ongoing topics and follow-ups (P02, P03) | Communication style, support and initiative (C03), character appearance and presence (C02), voice (C04), model connection (C05) |
+| Reminders and notification history (U6) | Notification preferences, quiet mode and interruption policy (C06) |
+| Activity records, pausing capture, deleting records (P10) | Whether activity context is observed at all (C10) || Automation rules: triggers, conditions, actions, enablement, results (P12) | Shortcut assignments that invoke a rule (C07), delivery policy (C06), capability availability and scoped permissions (C09) |
+| Timer, next task and habit state shown by widgets (P04 to P06) | Which widgets exist and how they behave (C08) |
+
+### Moving between the workspaces
+- The main workspace always offers a clear way into configuration, and configuration always offers
+  a clear way back. Neither is hidden inside a destination.
+- Entering configuration without a target opens the section last used, or General. A link to a
+  specific section opens that section directly, at the relevant setting where one is named.
+- Returning restores the main workspace as it was left: the same destination and its relevant
+  state (open item, selection, scroll position, filters, subview, the open conversation thread and
+  unsent input). A link from configuration to a specific main destination (for example from a
+  shortcut assignment to its automation rule) opens that destination instead.
+- Switching interrupts nothing: running timers, an agent response in progress, speech, background
+  operations, reminders and schedules continue, and their status stays visible in the window.
+- A changed setting either takes effect when changed or is clearly shown as not yet applied; leaving
+  configuration never silently discards or silently applies a pending change.
+- Direct links into configuration exist wherever a main-workspace interface or desktop surface
+  depends on a setting. At least:
+
+| From | Opens |
+|---|---|
+| Agent unavailable or no model configured (P03, U3) | C05 AI Providers |
+| Voice input or output unavailable (P03, U3) | C04 Voice |
+| Character and conversation behavior (P02, P03); character surface controls (U2) | C03 Personality & Behaviour; C02 Character Setup |
+| Notification and reminder panel (U6) | C06 Notifications & Interruptions |
+| Activity History (P10) | C10 Permissions & Context |
+| Automations (P12): a rule's shortcut, delivery or capability dependency | C07, C06 or C09 |
+| Wheel action denied, unassigned or in conflict (U4) | C07 Shortcuts & Wheel |
+| Widget controls (U5) | C08 Widgets |
+| A tool or capability unavailable or lacking permission (P03, P12, U7) | C09 Modules & Tools |
+| Operation failure that needs system detail (U7) | C12 Diagnostics |
+| Restore review pending (window status) | C11 Data & Backups |
+
+## Main workspace
+Character (P02) and Conversations (P03) are the core of the workspace and are always present. The
+other destinations belong to extensions and appear as those are delivered; the workspace must read
+as complete with only the core. Destinations may be grouped in navigation; a long flat list is not
+required. Keep distinct
+destinations where their management tasks genuinely differ. Combining two requires that all
+capabilities of both stay accessible. U3 to U5 and U8 are alternative entry paths to these
+destinations, not management interfaces of their own.
+
+| Id | Destination | Content and primary interactions | Relationship / why distinct | Requirements |
 |---|---|---|---|---|
 | P01 | Today | Day overview, priorities, schedule, active timer, next task, reminders, quick check-in and quick agent input. Start or resume, inspect details. | Daily action hub, not a second planner or separate task store. | R01 |
-| P02 | Companion | Ongoing topics, follow-ups, shared activities, optional quiet presence, recent personally relevant interactions; enter a conversation. | Continuity and presence, not another chat or settings page. Can be compact. | R11 |
-| P03 | Conversations | Text and voice entry, history, thread, tool results and status, cancellation, context indicators. | General agent workspace; Companion links here and shares history and memory. | R10 |
+| P02 | Character | The character's home: its current state and presence, ongoing topics, follow-ups, shared activities, optional quiet presence, recent personally relevant interactions; enter a conversation; show or hide the desktop character. | Continuity and presence, not another chat or a settings interface; appearance is configured in C02. The destination the window opens on until Today exists. | R11, R12 |
+| P03 | Conversations | Text and voice entry, history, thread, tool results and status, cancellation, context indicators. | General agent workspace; Character links here and shares history and memory. | R10 |
 | P04 | Planner | Schedule, planning and replanning, day and week views, work sessions and timers with controls, available time. | Time allocation and execution; tasks stay owned by P05. Today and widgets may start a timer without opening Planner. | R02 |
 | P05 | Tasks & Projects | Browsing, creation and editing, priorities, status, decomposition, links to plans and goals. | Authoritative task management, not a duplicate calendar. | R03 |
 | P06 | Habits & Routines | Definitions, schedules, completion, intentional pause, routine history. | Repeated behavior is distinct from one-off task completion. | R04 |
-| P07 | Journal & Wellbeing | Journal and reflections and wellbeing check-ins and history as clear subviews, optional helpful activities and outcomes. | Both are personal experience records with different browsing and entry needs. If tabs do not fit coherently, document and propose a split, not a gratuitous window. | R05, R06 |
+| P07 | Journal & Wellbeing | Journal and reflections, and wellbeing check-ins and history, as clear subviews; optional helpful activities and outcomes. | Both are personal experience records with different browsing and entry needs. If they do not fit one destination coherently, split them into two destinations, not a separate window. | R05, R06 |
 | P08 | Goals & Aspirations | Goals and aspirations, milestones, progress, links to plans, tasks and reflections. | Long-horizon intent, not just projects. | R07 |
 | P09 | Reviews & Insights | Periodic reviews, trends, evidence and cross-domain observations; drill into records. | Derived interpretation, not raw activity logging. | R08 |
-| P10 | Activity History | Chronological activity and work sessions, filters, resumption links, optional capture and privacy controls. | Factual history separate from derived reviews; no full screen archive. | R09 |
-| P11 | Personal Memory | Inspect facts, preferences, temporary context and interpretations with sources and freshness; correct or remove derived memories, exclude from personalization or delete sources where supported; explain scope. | Personal understanding is not raw conversation history or task state. | R13 |
-| P12 | Character | Model selection, preview, appearance, expression and animation, desktop presence and placement. | Dedicated avatar management, not a settings subsection. | R12 |
-| P13 | Personality & Behaviour | Communication style, optional character association, support preferences, companion initiative and follow-ups, preview, listening vs advising, presence behavior. | Social and presentation behavior; global interruption and permission policy stays in P17. | R11, R12 |
-| P14 | Voice | Input and output engine and device selection, voice selection, speech parameters and preview, activation and interruption controls. | Dedicated speech experience, independent of character and personality. | R12 |
-| P15 | Automations | Trigger, condition and action editing, enable and pause, recent results and links to jobs; links to shortcut assignments in P17 without duplicating rule editing. | Durable rules, not companion initiative; shared operations. | R16 |
-| P16 | Modules & Tools | Enabled capabilities, integration and provider configuration relevant to tools, health and status, scoped permissions. | Capability management; no speculative marketplace. | R17 |
-| P17 | Application Settings | Lifecycle; shortcut creation, editing, assignment and disabling (internal, desktop, agent and automation actions); wheel and widgets; notifications and interruption policies; privacy and context (collection, retention, retrieval, disclosure); data and backup; global provider settings. Links to P12 to P14 instead of duplicating them. | Operational settings, distinct from the user's relationship with the agent. | R14, R18 |
+| P10 | Activity History | Chronological activity and work sessions, filters, resumption links; capture status with pause and resume; deletion of records. | Factual history separate from derived reviews; no full screen archive. The opt-in for observing activity is in C10. | R09 |
+| P11 | Personal Memory | Inspect facts, preferences, temporary context and interpretations with sources and freshness; correct or remove derived memories, exclude from personalization or delete sources where supported; explain the scope of each choice. | Personal understanding is not raw conversation history or task state. | R13 |
+| P12 | Automations | Trigger, condition and action editing, enable and pause, authorized scope, recent results and links to their jobs in U7. | Durable rules, not character initiative. Shortcut assignment is in C07 and links here; rule editing is not repeated there. | R16 |
 
-## Design priorities
-**High fidelity:** shell and navigation, P01 Today, P04 Planner including the timer, P05 Tasks &
-Projects (list and edit), P03 Conversations (normal response, tool progress and error), P12 Character,
-P13 Personality & Behaviour, P14 Voice, the shared compact surfaces (U3 to U5) and the initial U6
-Notifications & Reminders panel (create, edit, cancel, due, snooze, dismiss, history). Use a small
-reusable component vocabulary, common spacing, typography and color tokens, fields, lists, panels,
-statuses, focus states and clear destructive and confirmation treatments. Establish a credible visual
-identity without assuming a character asset.
+## Configuration workspace
+The sections below are functional responsibilities. Closely related ones may share a navigation
+destination (for example as subviews) when each stays directly reachable, linkable and separately
+understandable. Character Setup, Personality & Behaviour and Voice are always dedicated destinations that
+can be configured independently of one another: changing one never changes another.
 
-**Sufficient lower fidelity:** P02, P06 to P11, P15 to P17 and the shared panels not already high
-fidelity. Each needs a clear purpose, real representative contents and entry and exit paths; blank
-placeholders do not count as coverage. Refine them when their milestone approaches.
+| Id | Section | Content and primary interactions | Boundaries | Requirements |
+|---|---|---|---|---|
+| C01 | General | General application behavior and lifecycle: startup, what closing the window does, tray and background behavior, quit. | Operational behavior only; nothing about the user's relationship with the agent. | R18 |
+| C02 | Character Setup | Model selection, preview, appearance, expression and animation, desktop presence and placement, showing and hiding the character. | Avatar only. Independent of personality and voice; the application is fully usable with no character. | R12 |
+| C03 | Personality & Behaviour | Communication style, optional character association, support preferences, listening versus advising, character initiative and follow-ups, presence behavior, preview. | Social and presentation behavior. Never grants or changes permissions; interruption policy is in C06 and permission policy in C10. | R11, R12 |
+| C04 | Voice | Input and output engine and device selection, voice selection, speech parameters and preview, activation and interruption controls. | Speech experience only, independent of character and personality; text remains available without it. | R12 |
+| C05 | AI Providers | Model provider selection and connection, credentials, availability and status; connections needed by speech engines that use an external service. | Credentials are entered here and never shown back in full. | R17, R18 |
+| C06 | Notifications & Interruptions | Notification preferences per kind, quiet mode and its schedule, interruption policy for unsolicited output, the policy for reminders missed while the application was not running. | Governs delivery, never whether an authorized operation or state change happens (N4). Reminders themselves are managed in U6. | R15, R18, N4 |
+| C07 | Shortcuts & Wheel | Create, edit, assign and disable shortcuts for internal operations, scoped desktop actions, agent invocation and automation sequences; hotkeys; wheel contents; conflict and permission feedback. | Links to automation rules in P12 instead of editing them. Deterministic shortcuts need no model. | R14 |
+| C08 | Widgets | Which widgets are enabled, shown or hidden individually, and their placement and behavior. | Widgets show shared state; they hold no settings of the features they display. | R14 |
+| C09 | Modules & Tools | Enabled capability modules, tool and integration configuration, health and status, scoped permissions per capability. | Capability management; no marketplace. A disabled capability is no longer available to the agent or to rules. | R17 |
+| C10 | Permissions & Context | Activity context opt-in; global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
+| C11 | Data & Backups | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
+| C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. Shows no more private content than the logs hold. | R18, N9 |
 
-**State variants:** empty, populated, editing, running, paused and completed timer, agent streaming,
-tool executing, success and failure, no model, permission required, character hidden, voice
-unavailable, notification and operations status. Represent typical desktop resizing and keyboard
-access; do not draw every theoretical permutation. Reserve a natural agent entry point in the initial
-shell (clearly unavailable until M2); present actual operation status separately from generated text,
-and distinguish foreground progress, background jobs and speech interruption (N2).
+## Shared panels and desktop surfaces
+- **U6 Notifications and reminders.** Distinguishes items needing attention now, scheduled
+  reminders and history. A scheduled reminder is edited or cancelled from its own entry; a due
+  occurrence offers snooze or dismiss; dismissing a reminder never deletes the item it refers to.
+  Entries link to the related task, habit, session or rule.
+- **U7 Background operations.** Shows actual pending, running, completed, failed, partial and
+  cancelled status with a separate cancel action per cancellable request or job, and says which
+  effects were already committed. Reachable from the window and from the interface that started
+  the work.
+- **U2 to U5, U8.** Each acts on the same state as the primary window and links to the owning
+  destination or configuration section instead of holding a copy. Showing, hiding or closing any
+  of them, or the primary window itself, stops no background work while the application runs.
 
-## Cross-interface flows to validate
-| Id | Flow | Navigation and shared-state proof | Requirements |
+## Interaction behavior and states
+- **Authoritative results.** The actual status and result of an operation are shown separately from
+  generated text and stay visible if the model, voice or character fails. Foreground progress,
+  background jobs and speech are distinguishable and can be stopped separately (N2).
+- **Agent entry.** The main workspace offers a natural, consistently placed way to address the
+  agent. When no model is reachable it is shown as unavailable, with a link to C05; direct
+  functions keep working (N1).
+- **States every interface accounts for**, where they apply: empty, populated, editing; timer
+  running, paused and completed; agent streaming, tool executing, success, failure and partial
+  completion; no model available; permission or confirmation required; character hidden; voice
+  unavailable; notification and operation status; planned-but-unavailable capability, shown as
+  such and never simulated.
+- **Confirmation.** Consequential and destructive actions name the specific operation and target
+  and state what cannot be undone. Declining leaves state unchanged.
+- **Preview before apply.** Character, personality and voice changes can be previewed, and applying
+  one leaves the others, the conversation and all task and timer state unchanged.
+- **Correction and deletion state their scope**: what is paused, corrected, excluded or deleted,
+  and what remains (sources, backups).
+
+## Consistency and usability
+- One interface vocabulary across both workspaces and all surfaces: the same kind of record,
+  control, status and confirmation looks and behaves the same wherever it appears.
+- The same item shows the same state on every surface; no surface shows a stale or separate copy
+  (N10).
+- Usable across typical desktop window sizes and display scaling. Navigation may condense, but
+  every destination and section stays reachable, and the active timer and notification entry stay
+  visible.
+- Fully operable by keyboard with visible focus and a predictable order. Dismissing a transient
+  panel, dialog or surface returns focus to what opened it; returning from a link restores focus
+  where the user left.
+- Status is never conveyed by color alone; shortened or icon-only controls carry complete
+  accessible names.
+- Motion is never required to understand a state change and respects the system's reduced-motion
+  preference.
+
+## Cross-interface flows
+Each flow must work end to end with shared state.
+
+| Id | Flow | Navigation and shared-state expectation | Requirements |
 |---|---|---|---|
-| F1 | Create task, then focus | P05, start focus from P04, P01 or a widget, timer notification, history. | R02, R03, R15 |
-| F2 | Manage reminder | U6, create, edit or cancel, due notification, snooze or dismiss, history and linked item. | R15 |
-| F3 | Configure shortcut | P17, select a scoped internal, desktop, agent or automation action, assign or disable, invoke via wheel or hotkey; permission or conflict feedback. | R14 |
+| F1 | Create task, then focus | P05, start focus from P04, P01 or a widget, timer notification, session history. | R02, R03, R15 |
+| F2 | Manage reminder | U6: create, edit or cancel, due notification, snooze or dismiss, history and the linked item. | R15 |
+| F3 | Configure shortcut | C07: select a scoped internal, desktop, agent or automation action, assign or disable, invoke via wheel or hotkey; permission or conflict feedback. | R14 |
 | F4 | Agent plans the day | P03 or U3, proposed plan, user approves, P04 and P01 show the saved changes. | R02, R10 |
-| F5 | Companion follow-up | P02 topic, P03, optionally save a journal or wellbeing record or memory, inspect or edit in the owning page. | R06, R11, R13 |
-| F6 | Adjust personality | P13 preview, same conversation and operations in the new style; avatar and voice unchanged. | R12 |
-| F7 | Change character or voice | P12 or P14, preview and apply, desktop surface or speech changes without changing task state. | R12 |
-| F8 | Automated reminder | P15 rule, execution status in U7, notification, relevant task or habit. | R16 |
-| F9 | Privacy correction | P10, P11 or P17, pause, correct, exclude or delete with clear scope; the agent uses only the revised permitted context; local use does not imply external disclosure. | R09, R13, N3 |
-
-## Design handoff
-Fill during M0. The editable design is the reference; this file records the decisions and is updated
-rather than replaced by screenshots.
-
-- Native editable design location: **pending**. Design files (`.fig`, mockup exports, reference
-  images) are not committed; record their local location and keep them in the git-ignored `design/`.
-  OpenPencil MCP exports only into its own configured root folder; export there, then copy the
-  files into `design/`.
-- Implementation-accessible visual references for the first workflow: **pending**. Record an
-  inspection method the implementation agent can use (for example the design tool's MCP and the
-  frame ids) and verify it works. Include enough component, layout and styling detail here to
-  implement without guessing the visual direction. Screenshots of the running application, once it
-  exists, are committed under `docs/screenshots/`.
-- Visual tokens and reusable components: **pending**.
-- Frame or page names or ids mapped to U1 to U8 and P01 to P17: **pending**.
-- UX decisions (grouping, navigation, content hierarchy, typical sizes): **pending**.
-- First-milestone frames and interaction states: **pending**.
-- Deviations from this brief, reasons, unresolved details and whether they block: **pending**.
-
-Implementation may adjust the design for real constraints while keeping the functionality. Localized
-changes prompted by real interaction or rendering constraints are allowed: record the reason here and
-update the affected OpenPencil frames or references in the next design iteration. No forced pixel
-fidelity, no silent redesign of unrelated flows, and no pixel-perfection gate for secondary pages.
+| F5 | Character follow-up | P02 topic, P03, optionally save a journal or wellbeing record or a memory, inspect or edit it in the owning destination. | R06, R11, R13 |
+| F6 | Adjust personality | C03 preview and apply, return to the same conversation; same operations in the new style; character and voice unchanged. | R12 |
+| F7 | Change character or voice | C02 or C04, preview and apply; the desktop surface or speech changes without changing task state. | R12 |
+| F8 | Automated reminder | P12 rule, execution status in U7, notification, the relevant task or habit. | R16 |
+| F9 | Correct personal context | P10 or P11: pause, correct, exclude or delete with clear scope; the agent then uses only the revised context. | R09, R13 |
+| F10 | Configure and return | From a main destination with an item open and a timer running, open configuration (directly or through a link to a section), change a setting, return: same destination and item, timer and any agent response or job uninterrupted. | R18 |

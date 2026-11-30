@@ -23,9 +23,8 @@ that several contracts M2 relies on are still prose rather than data shapes.
 | F7 | minor | Timer invariants are undefined (concurrent focus sessions; start while one is active), which S30 needs. | Decide before M1. |
 | F8 | minor | Rust types, TypeScript bindings and tool schemas could drift. | Generate bindings and schemas from the Rust types; route UI commands and agent tools through one `execute(op, origin, approval?)`. |
 | F9 | minor | P1 labels on R01, R02, R18 conflicted with their delivery in M5. | Resolved 2026-11-30: SPEC.md now defines priority as the milestone of first partial delivery. |
-| F10 | minor | The M1 gate needs the M0 design handoff, which is all pending. | Finish M0 first, or explicitly allow an unstyled M1 shell. |
 | F11 | nit | AC2 wording said direct work showed an unavailable state. | Resolved 2026-11-30: AC2 reworded. |
-| F12 | nit | Dangling references (history records D1 to D4, `REQUIREMENTS.md`, `prompts/*.md`). | Resolved 2026-11-30 for history records and `REQUIREMENTS.md`; `prompts/*.md` is an open question in SPEC.md. |
+| F12 | nit | Dangling references (history records D1 to D4, `REQUIREMENTS.md`). | Resolved 2026-11-30. |
 
 **Strongest simpler alternative** (implementation level): for M1 and M2 merge the capability interface,
 policy and interaction controller into one operations registry (name, typed input and output, risk
@@ -39,5 +38,5 @@ provider-specific streaming or tool features.
 reminders need recurrence; which provider M2 targets and whether a local model counts as external.
 
 ## Follow-up
-F1 to F8 and F10 are design choices for the M1 and M2 plans; they are listed in ARCHITECTURE.md "Risks
+F1 to F8 are design choices for the M1 and M2 plans; they are listed in ARCHITECTURE.md "Risks
 and open questions" and are to be decided with the user when those plans are written.

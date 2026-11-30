@@ -23,7 +23,7 @@ originals are not kept as files; they remain in commit `faa65a9`.
   unchanged, priority and scenario columns added), cross-cutting behavior as N1 to N10, constraints,
   out of scope, acceptance criteria AC1 to AC12 referring to SCENARIOS.md.
 - ARCHITECTURE.md: template sections; decision log moved into history records.
-- PLAN.md: milestone table, sequencing rules, gates, M0 tasks; the progress ledger is replaced by the
+- PLAN.md: milestone table, sequencing rules and gates; the progress ledger is replaced by the
   milestone status column, HANDOFF.md and history.
 - DESIGN.md: kept as a project-specific interface brief (the template has none), with ids U1 to U8,
   P01 to P17 and F1 to F9 and requirement links.
@@ -31,8 +31,8 @@ VISION.md and SCENARIOS.md stay unchanged as project-specific documents.
 
 ## Alternatives considered
 - Keep the original documents as they were: rejected by the user's request.
-- Fold DESIGN.md into ARCHITECTURE.md: rejected; the interface brief and OpenPencil handoff serve a
-  different reader (the M0 designer) than the technical architecture.
+- Fold DESIGN.md into ARCHITECTURE.md: rejected; the interface description serves a different
+  purpose than the technical architecture.
 
 ## Evidence
 - Verified: `init_project.py --adopt` reported "KEEP existing" for SPEC, ARCHITECTURE and PLAN and wrote
