@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { initialState, openConfig, openMain, patchView, returnToMain } from "./nav";
 
 describe("navigation between the workspaces", () => {
-  it("opens on the Character destination and General", () => {
+  it("opens on Today and General", () => {
     const s = initialState();
     expect(s.workspace).toBe("main");
-    expect(s.destination).toBe("P02");
+    expect(s.destination).toBe("P01");
     expect(s.section).toBe("C01");
   });
 

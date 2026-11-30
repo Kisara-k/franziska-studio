@@ -1,0 +1,368 @@
+// C07 Shortcuts & Wheel and C08 Widgets.
+import { Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { errorText, op, useEvent, useQuery } from "../core/api";
+import { useSetting } from "../core/state";
+import { Dialog, Field, Notice, Segmented, Setting, Toggle } from "../design/ui";
+
+interface Shortcut {
+  id: string;
+  name: string;
+  kind: "internal" | "launch" | "agent";
+  payload: { action?: string; target?: string; prompt?: string };
+  hotkey: string | null;
+  hotkey_error: string | null;
+  in_wheel: boolean;
+  enabled: boolean;
+}
+
+const KIND_LABEL = {
+  internal: "Application action",
+  launch: "Open on this computer",
+  agent: "Ask the character",
+};
+
+export function Shortcuts() {
+  const shortcuts = useQuery<Shortcut[]>("shortcut.list", null, ["shortcuts.changed", "hotkeys.changed"]);
+  const [builtIn, setBuiltIn] = useSetting<{ wheel_hotkey: string; quick_hotkey: string }>("shortcuts");
+  const [editing, setEditing] = useState<Shortcut | "new" | null>(null);
+  const [result, setResult] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
+  const [keys, setKeys] = useState<{ wheel_hotkey: string; quick_hotkey: string } | null>(null);
+  useEvent("shell.launch_failed", (p: { target: string; message: string }) =>
+    setResult({ tone: "danger", text: `Could not open ${p.target}: ${p.message}` }),
+  );
+  if (!builtIn) return null;
+  const shown = keys ?? builtIn;
+  const keysDirty =
+    keys !== null &&
+    (keys.wheel_hotkey !== builtIn.wheel_hotkey || keys.quick_hotkey !== builtIn.quick_hotkey);
+
+  const run = async (s: Shortcut) => {
+    try {
+      await op("shortcut.run", { id: s.id });
+      setResult({ tone: "ok", text: `Ran "${s.name}".` });
+    } catch (e) {
+      setResult({ tone: "danger", text: errorText(e) });
+    }
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Shortcuts & Wheel</h1>
+          <p>
+            Direct actions for a key combination or the wheel. Application actions and things to open run
+            without a model.
+          </p>
+        </div>
+        <button className="btn primary" onClick={() => setEditing("new")}>
+          <Plus aria-hidden /> New shortcut
+        </button>
+      </div>
+      {result && <Notice tone={result.tone}>{result.text}</Notice>}
+
+      <section className="section">
+        <h2>Shortcuts</h2>
+        {(shortcuts.data ?? []).length === 0 && <p className="hint">No shortcuts yet.</p>}
+        {(shortcuts.data ?? []).map((s) => (
+          <div className="setting" key={s.id}>
+            <div className="label">
+              <div>{s.name}</div>
+              <div className="hint">
+                {KIND_LABEL[s.kind]}
+                {s.kind === "launch"
+                  ? `: ${s.payload.target}`
+                  : s.kind === "agent"
+                    ? `: "${s.payload.prompt}"`
+                    : ""}
+                {s.hotkey ? `. Key: ${s.hotkey}` : ""}
+                {s.in_wheel ? ". In the wheel" : ""}
+              </div>
+              {s.hotkey_error && s.enabled && (
+                <div className="hint" style={{ color: "var(--danger)" }}>
+                  {s.hotkey_error}. Choose another combination.
+                </div>
+              )}
+            </div>
+            <div className="control">
+              <Toggle
+                label={`${s.name} enabled`}
+                checked={s.enabled}
+                onChange={(enabled) =>
+                  op("shortcut.save", { ...s, enabled }).catch((e) =>
+                    setResult({ tone: "danger", text: errorText(e) }),
+                  )
+                }
+              />
+              <button
+                className="btn small icon"
+                aria-label={`Run ${s.name} now`}
+                title="Run now"
+                onClick={() => run(s)}
+              >
+                <Play aria-hidden />
+              </button>
+              <button
+                className="btn small icon"
+                aria-label={`Edit ${s.name}`}
+                title="Edit"
+                onClick={() => setEditing(s)}
+              >
+                <Pencil aria-hidden />
+              </button>
+              <button
+                className="btn small icon"
+                aria-label={`Delete ${s.name}`}
+                title="Delete"
+                onClick={() => op("shortcut.delete", { id: s.id })}
+              >
+                <Trash2 aria-hidden />
+              </button>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="section" id="surface-keys">
+        <h2>Wheel and quick interaction</h2>
+        <p className="hint">Global key combinations, written like Ctrl+Alt+Space. Leave empty for none.</p>
+        <Setting
+          title="Open the shortcut wheel"
+          hint="Shows the shortcuts marked for the wheel around the pointer."
+        >
+          <input
+            className="input"
+            aria-label="Wheel key combination"
+            style={{ width: 170 }}
+            value={shown.wheel_hotkey}
+            onChange={(e) => setKeys({ ...shown, wheel_hotkey: e.target.value })}
+          />
+          <button
+            className="btn small"
+            onClick={() => op("surface.show", { surface: "wheel", visible: true })}
+          >
+            Open now
+          </button>
+        </Setting>
+        <Setting
+          title="Open quick interaction"
+          hint="A small surface for a short question or command to the character."
+        >
+          <input
+            className="input"
+            aria-label="Quick interaction key combination"
+            style={{ width: 170 }}
+            value={shown.quick_hotkey}
+            onChange={(e) => setKeys({ ...shown, quick_hotkey: e.target.value })}
+          />
+          <button
+            className="btn small"
+            onClick={() => op("surface.show", { surface: "quick", visible: true })}
+          >
+            Open now
+          </button>
+        </Setting>
+        <div className="row">
+          <button
+            className="btn primary"
+            disabled={!keysDirty}
+            onClick={async () => {
+              await setBuiltIn(shown);
+              setKeys(null);
+            }}
+          >
+            Apply
+          </button>
+          {keysDirty && <span className="chip warning">Not applied</span>}
+        </div>
+      </section>
+      {editing && (
+        <ShortcutEditor shortcut={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+      )}
+    </>
+  );
+}
+
+function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onClose: () => void }) {
+  const actions = useQuery<{ id: string; label: string }[]>("shortcut.actions", null, []).data ?? [];
+  const [form, setForm] = useState({
+    name: shortcut?.name ?? "",
+    kind: shortcut?.kind ?? ("internal" as Shortcut["kind"]),
+    action: shortcut?.payload.action ?? "focus.start25",
+    target: shortcut?.payload.target ?? "",
+    prompt: shortcut?.payload.prompt ?? "",
+    hotkey: shortcut?.hotkey ?? "",
+    in_wheel: shortcut?.in_wheel ?? true,
+  });
+  const [error, setError] = useState<string | null>(null);
+  const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
+  const save = () => {
+    const payload =
+      form.kind === "internal"
+        ? { action: form.action }
+        : form.kind === "launch"
+          ? { target: form.target }
+          : { prompt: form.prompt };
+    const name =
+      form.name.trim() ||
+      (form.kind === "internal" ? (actions.find((a) => a.id === form.action)?.label ?? "") : "");
+    op("shortcut.save", {
+      id: shortcut?.id,
+      name,
+      kind: form.kind,
+      payload,
+      hotkey: form.hotkey,
+      in_wheel: form.in_wheel,
+      enabled: shortcut?.enabled ?? true,
+    }).then(onClose, (e) => setError(errorText(e)));
+  };
+  return (
+    <Dialog
+      title={shortcut ? "Edit shortcut" : "New shortcut"}
+      onClose={onClose}
+      actions={
+        <>
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn primary" onClick={save}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <Field label="What it does">
+        {() => (
+          <Segmented
+            label="Kind"
+            value={form.kind}
+            options={[
+              { value: "internal", label: "App action" },
+              { value: "launch", label: "Open" },
+              { value: "agent", label: "Ask character" },
+            ]}
+            onChange={(kind) => set({ kind })}
+          />
+        )}
+      </Field>
+      {form.kind === "internal" && (
+        <Field label="Action">
+          {(id) => (
+            <select
+              id={id}
+              className="select"
+              value={form.action}
+              onChange={(e) => set({ action: e.target.value })}
+            >
+              {actions.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
+      {form.kind === "launch" && (
+        <Field
+          label="Application, file, folder or address"
+          hint="Exactly this is opened, with the program Windows uses for it. For example C:\Projects, notepad.exe or https://example.org."
+        >
+          {(id) => (
+            <input
+              id={id}
+              className="input"
+              value={form.target}
+              onChange={(e) => set({ target: e.target.value })}
+            />
+          )}
+        </Field>
+      )}
+      {form.kind === "agent" && (
+        <Field
+          label="What to say to the character"
+          hint="Sent to the latest conversation. Needs a model; what the character may do is unchanged."
+        >
+          {(id) => (
+            <input
+              id={id}
+              className="input"
+              value={form.prompt}
+              onChange={(e) => set({ prompt: e.target.value })}
+            />
+          )}
+        </Field>
+      )}
+      <Field label="Name">
+        {(id) => (
+          <input
+            id={id}
+            className="input"
+            placeholder="Shown in the wheel"
+            value={form.name}
+            onChange={(e) => set({ name: e.target.value })}
+          />
+        )}
+      </Field>
+      <Field label="Key combination (optional)" hint="For example Ctrl+Alt+F. Works anywhere in Windows.">
+        {(id) => (
+          <input
+            id={id}
+            className="input"
+            value={form.hotkey}
+            onChange={(e) => set({ hotkey: e.target.value })}
+          />
+        )}
+      </Field>
+      <Setting title="Show in the wheel">
+        <Toggle
+          label="Show in the wheel"
+          checked={form.in_wheel}
+          onChange={(in_wheel) => set({ in_wheel })}
+        />
+      </Setting>
+      {error && <Notice tone="danger">{error}</Notice>}
+    </Dialog>
+  );
+}
+
+const WIDGETS: [string, string, string][] = [
+  ["timer", "Focus timer", "The running session with pause, resume and stop, or a quick start."],
+  ["next", "Next task", "What the plan suggests next, with complete and focus."],
+  ["habits", "Habits today", "Today's habits with a check for each."],
+];
+
+export function Widgets() {
+  const [widgets] = useSetting<Record<string, boolean>>("widgets");
+  if (!widgets) return null;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Widgets</h1>
+          <p>
+            Small always-on-top surfaces on the desktop. Each shows the same state as the window and can be
+            dragged anywhere; its place is remembered.
+          </p>
+        </div>
+      </div>
+      <section className="section">
+        <h2>Shown on the desktop</h2>
+        {WIDGETS.map(([key, title, hint]) => (
+          <Setting key={key} title={title} hint={hint}>
+            <Toggle
+              label={title}
+              checked={!!widgets[key]}
+              onChange={(visible) => op("surface.show", { surface: `widget-${key}`, visible })}
+            />
+          </Setting>
+        ))}
+      </section>
+      <Notice>
+        What a widget displays is configured where that feature lives, for example habits in Habits &
+        Routines.
+      </Notice>
+    </>
+  );
+}

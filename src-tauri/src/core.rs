@@ -72,6 +72,8 @@ pub struct Core {
     pub jobs: Mutex<Vec<crate::jobs::Job>>,
     pub voice: crate::voice::VoiceState,
     pub scheduler_wake: tokio::sync::Notify,
+    /// Why a shortcut's key combination could not be registered, by shortcut id.
+    pub hotkey_errors: Mutex<HashMap<String, String>>,
     /// Extra instruction for the next reply in a conversation, set by a triggered interaction.
     pub turn_notes: Mutex<HashMap<String, String>>,
 }
@@ -95,6 +97,7 @@ impl Core {
             jobs: Mutex::new(Vec::new()),
             voice: Default::default(),
             scheduler_wake: tokio::sync::Notify::new(),
+            hotkey_errors: Mutex::new(HashMap::new()),
             turn_notes: Mutex::new(HashMap::new()),
         })
     }

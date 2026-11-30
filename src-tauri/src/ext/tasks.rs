@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-const COLUMNS: &str = "id, title, notes, status, priority, due_date, planned_date, estimate_minutes, project, goal_id, parent_id, created_at, updated_at, completed_at";
+const COLUMNS: &str = "id, title, notes, status, priority, due_date, planned_date, estimate_minutes, project, goal_id, parent_id, created_at, updated_at, completed_at, planned_time";
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     Ok(json!({
@@ -19,6 +19,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         "goal_id": r.get::<_, Option<String>>(9)?, "parent_id": r.get::<_, Option<String>>(10)?,
         "created_at": r.get::<_, String>(11)?, "updated_at": r.get::<_, String>(12)?,
         "completed_at": r.get::<_, Option<String>>(13)?,
+        "planned_time": r.get::<_, Option<String>>(14)?,
     }))
 }
 
@@ -154,6 +155,7 @@ struct UpdateInput {
     /// An empty string clears the date.
     due_date: Option<String>,
     planned_date: Option<String>,
+    planned_time: Option<String>,
     estimate_minutes: Option<i64>,
     project: Option<String>,
     goal_id: Option<String>,
@@ -182,7 +184,7 @@ fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
         };
         conn.execute(
             "UPDATE tasks SET title = ?2, notes = ?3, priority = ?4, due_date = ?5, planned_date = ?6,
-                              estimate_minutes = ?7, project = ?8, goal_id = ?9, updated_at = ?10 WHERE id = ?1",
+                              estimate_minutes = ?7, project = ?8, goal_id = ?9, updated_at = ?10, planned_time = ?11 WHERE id = ?1",
             (
                 &input.id,
                 title,
@@ -194,6 +196,7 @@ fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
                 input.project.unwrap_or_else(|| current["project"].as_str().unwrap_or("").to_string()),
                 keep(input.goal_id, "goal_id"),
                 now(),
+                keep(input.planned_time, "planned_time"),
             ),
         )?;
     }

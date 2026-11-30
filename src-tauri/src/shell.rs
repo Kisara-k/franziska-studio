@@ -44,6 +44,29 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
                 .show();
         }
         "character.changed" => apply_character(app, payload),
+        "surface.changed" => apply_surface(
+            app,
+            payload["surface"].as_str().unwrap_or(""),
+            payload["visible"].as_bool().unwrap_or(false),
+        ),
+        "shortcuts.changed" => apply_hotkeys(app),
+        "settings.changed" if payload["key"] == "shortcuts" => apply_hotkeys(app),
+        "shell.launch" => {
+            use tauri_plugin_opener::OpenerExt;
+            let target = payload["target"].as_str().unwrap_or("");
+            // Addresses open in the browser; anything else is a path on this computer.
+            let result = if target.contains("://") {
+                app.opener().open_url(target, None::<&str>)
+            } else {
+                app.opener().open_path(target, None::<&str>)
+            };
+            if let Err(e) = result {
+                let _ = app.emit(
+                    "core",
+                    json!({ "topic": "shell.launch_failed", "payload": { "target": target, "message": e.to_string() } }),
+                );
+            }
+        }
         _ => {}
     }
 }
@@ -146,6 +169,25 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
             }
         }
         (CHARACTER, WindowEvent::Moved(position)) => remember_position(app, *position),
+        (label, WindowEvent::Moved(position))
+            if label.starts_with("widget-") || label == "quick" =>
+        {
+            remember_surface_position(app, label, *position)
+        }
+        // The wheel is transient: it closes as soon as attention leaves it.
+        ("wheel", WindowEvent::Focused(false)) => {
+            let _ = window.hide();
+        }
+        (label, WindowEvent::CloseRequested { api, .. })
+            if label.starts_with("widget-") || label == "quick" || label == "wheel" =>
+        {
+            api.prevent_close();
+            run_op(
+                app,
+                "surface.show",
+                json!({ "surface": label, "visible": false }),
+            );
+        }
         (CHARACTER, WindowEvent::CloseRequested { api, .. }) => {
             api.prevent_close();
             if let Some(core) = app.try_state::<Arc<Core>>() {
@@ -242,5 +284,180 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>) -> tauri::Result<()> {
     if let Ok(state) = character::state(core) {
         apply_character(&handle, &state);
     }
+    // Widgets that were shown stay shown across restarts.
+    if let Ok(Value::Object(widgets)) = settings::get(core, "widgets") {
+        for (name, shown) in widgets {
+            if shown.as_bool().unwrap_or(false) {
+                apply_surface(&handle, &format!("widget-{name}"), true);
+            }
+        }
+    }
+    apply_hotkeys(&handle);
     Ok(())
+}
+
+// ---- lightweight surfaces: quick interaction, the wheel and widgets -----------------
+
+/// Size in logical pixels of each lightweight surface.
+fn surface_size(label: &str) -> (f64, f64) {
+    match label {
+        "quick" => (460.0, 300.0),
+        "wheel" => (360.0, 360.0),
+        "widget-timer" => (230.0, 96.0),
+        "widget-next" => (280.0, 110.0),
+        _ => (260.0, 170.0),
+    }
+}
+
+fn surface_window(app: &AppHandle, label: &str) -> Option<tauri::WebviewWindow> {
+    if let Some(window) = app.get_webview_window(label) {
+        return Some(window);
+    }
+    let (width, height) = surface_size(label);
+    tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("index.html".into()))
+        .title("Franziska Studio")
+        .inner_size(width, height)
+        .transparent(true)
+        .decorations(false)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .visible(false)
+        .build()
+        .map_err(|e| eprintln!("could not create the {label} surface: {e}"))
+        .ok()
+}
+
+fn apply_surface(app: &AppHandle, label: &str, visible: bool) {
+    if !visible {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.hide();
+        }
+        return;
+    }
+    let Some(window) = surface_window(app, label) else {
+        return;
+    };
+    if label == "wheel" {
+        // The wheel opens around the pointer.
+        if let (Ok(cursor), Ok(size)) = (app.cursor_position(), window.outer_size()) {
+            let _ = window.set_position(PhysicalPosition::new(
+                cursor.x as i32 - size.width as i32 / 2,
+                cursor.y as i32 - size.height as i32 / 2,
+            ));
+        }
+    } else if let Some(core) = app.try_state::<Arc<Core>>() {
+        let remembered = settings::get(&core, "surfaces").ok().and_then(|s| {
+            let p = &s["positions"][label];
+            Some(PhysicalPosition::new(
+                p[0].as_i64()? as i32,
+                p[1].as_i64()? as i32,
+            ))
+        });
+        match remembered {
+            Some(position) => {
+                let _ = window.set_position(position);
+            }
+            None if label == "quick" => {
+                let _ = window.center();
+            }
+            None => {}
+        }
+    }
+    let _ = window.show();
+    if label == "quick" || label == "wheel" {
+        let _ = window.set_focus();
+    }
+}
+
+fn remember_surface_position(app: &AppHandle, label: &str, position: PhysicalPosition<i32>) {
+    let generation = MOVE_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    let (app, label) = (app.clone(), label.to_string());
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        if MOVE_GENERATION.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        if let Some(core) = app.try_state::<Arc<Core>>() {
+            let core = core.inner().clone();
+            let _ = tauri::async_runtime::spawn_blocking(move || {
+                let mut positions = settings::get(&core, "surfaces")
+                    .map(|s| s["positions"].clone())
+                    .unwrap_or(json!({}));
+                positions[label.as_str()] = json!([position.x, position.y]);
+                settings::patch(&core, "surfaces", &json!({ "positions": positions }))
+            })
+            .await;
+        }
+    });
+}
+
+/// Registers the global key combinations: the wheel, quick interaction and every enabled
+/// shortcut that has one. A combination that cannot be registered (taken by another
+/// program, or not a valid combination) is reported on its shortcut instead of failing
+/// silently.
+fn apply_hotkeys(app: &AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+    let Some(core) = app.try_state::<Arc<Core>>() else {
+        return;
+    };
+    let core = core.inner().clone();
+    let shortcuts = app.global_shortcut();
+    let _ = shortcuts.unregister_all();
+    let mut errors = std::collections::HashMap::new();
+
+    let built_in = settings::get(&core, "shortcuts").unwrap_or(Value::Null);
+    for (key, surface) in [("wheel_hotkey", "wheel"), ("quick_hotkey", "quick")] {
+        let Some(combo) = built_in[key].as_str().filter(|c| !c.trim().is_empty()) else {
+            continue;
+        };
+        let result = shortcuts.on_shortcut(combo, move |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                let shown = app
+                    .get_webview_window(surface)
+                    .and_then(|w| w.is_visible().ok())
+                    .unwrap_or(false);
+                run_op(
+                    app,
+                    "surface.show",
+                    json!({ "surface": surface, "visible": !shown }),
+                );
+            }
+        });
+        if let Err(e) = result {
+            errors.insert(
+                key.to_string(),
+                format!("{combo} could not be registered: {e}"),
+            );
+        }
+    }
+
+    let configured = crate::ext::shortcuts::list(&core.db()).unwrap_or_default();
+    for shortcut in configured {
+        let (Some(id), Some(combo)) = (shortcut["id"].as_str(), shortcut["hotkey"].as_str()) else {
+            continue;
+        };
+        if !shortcut["enabled"].as_bool().unwrap_or(false) {
+            continue;
+        }
+        let run_id = id.to_string();
+        let result = shortcuts.on_shortcut(combo, move |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                run_op_owned(app, "shortcut.run", json!({ "id": run_id }));
+            }
+        });
+        if let Err(e) = result {
+            errors.insert(
+                id.to_string(),
+                format!("{combo} could not be registered: {e}"),
+            );
+        }
+    }
+    *core.hotkey_errors.lock().unwrap() = errors;
+    let _ = app.emit("core", json!({ "topic": "hotkeys.changed", "payload": {} }));
+}
+
+fn run_op_owned(app: &AppHandle, name: &'static str, input: Value) {
+    run_op(app, name, input);
 }

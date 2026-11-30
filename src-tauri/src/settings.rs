@@ -54,6 +54,19 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
             json!({ "agent_actions": "ask_consequential", "activity_context": false }),
         ),
         (
+            "planner",
+            json!({ "day_start": "09:00", "day_end": "18:00" }),
+        ),
+        (
+            "widgets",
+            json!({ "timer": false, "next": false, "habits": false }),
+        ),
+        (
+            "shortcuts",
+            json!({ "wheel_hotkey": "Ctrl+Alt+Space", "quick_hotkey": "Ctrl+Shift+Space" }),
+        ),
+        ("surfaces", json!({ "positions": {} })),
+        (
             "voice",
             json!({
                 "input_enabled": true, "output_enabled": true, "speak": "voice",

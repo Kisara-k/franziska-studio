@@ -10,6 +10,7 @@ export interface Task {
   priority: number;
   due_date: string | null;
   planned_date: string | null;
+  planned_time: string | null;
   estimate_minutes: number | null;
   project: string;
   goal_id: string | null;
