@@ -96,7 +96,10 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
         .filter(|o| o["date"].as_str().is_some_and(|d| d >= since_date.as_str()))
         .collect();
 
-    let mut caveats = vec!["Completed tasks and focus time measure what was recorded in this application, not everything that was done, and say nothing about a person's worth.".to_string()];
+    let mut caveats = vec![
+        "Completed tasks and focus time count only what was recorded in this application."
+            .to_string(),
+    ];
     if checkins.len() < 5 {
         caveats.push(format!(
             "Wellbeing check-ins in this period: {}. Averages from so few are not a trend.",
@@ -106,7 +109,8 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
     if !checkins.is_empty() {
         caveats.push("Check-in values are how it felt at the moment of each report.".to_string());
     }
-    caveats.push("A relation between two numbers here would be a guess, not a finding. Nothing here is a medical assessment.".to_string());
+    caveats
+        .push("A relation between two numbers here would be a guess, not a finding.".to_string());
 
     Ok(json!({
         "period": { "days": days, "from": since_date, "to": today.format("%Y-%m-%d").to_string() },
@@ -174,7 +178,8 @@ mod tests {
         let caveats = review["caveats"].to_string();
         assert!(
             caveats.contains("Wellbeing check-ins in this period: 2")
-                && caveats.contains("medical assessment")
+                && caveats.contains("a guess, not a finding")
+                && !caveats.contains("medical")
         );
     }
 }

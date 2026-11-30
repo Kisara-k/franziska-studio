@@ -1097,8 +1097,7 @@ export function ActivityPage() {
               <div className="label">
                 <div>{status.paused ? "Capture is paused" : "The active application is being recorded"}</div>
                 <div className="hint">
-                  {status.records} records stored, kept for {status.retention_days} days. Only the application
-                  name and window title, never the screen.
+                  {status.records} records stored, kept for {status.retention_days} days.
                 </div>
               </div>
               <div className="control">

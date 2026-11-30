@@ -111,7 +111,7 @@ function WindowActivity() {
         <button
           className="activity-item live"
           onClick={() => op("voice.stop_speaking")}
-          title="Speaking. Click to stop the speech only."
+          title="Speaking. Click to stop."
         >
           <Volume2 aria-hidden />
           Speaking

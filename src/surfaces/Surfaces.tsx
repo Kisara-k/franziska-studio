@@ -110,12 +110,7 @@ export function QuickSurface() {
         >
           <ExternalLink aria-hidden />
         </button>
-        <button
-          className="surface-icon"
-          aria-label="Close"
-          title="Close (Esc). Nothing is stopped."
-          onClick={() => hide("quick")}
-        >
+        <button className="surface-icon" aria-label="Close" title="Close (Esc)" onClick={() => hide("quick")}>
           <X aria-hidden />
         </button>
       </div>

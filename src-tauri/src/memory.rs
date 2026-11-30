@@ -369,7 +369,7 @@ fn op_delete_source(core: &Arc<Core>, input: Value) -> OpResult {
         json!({ "thread_id": thread, "deleted": true }),
     );
     Ok(
-        json!({ "deleted": true, "scope": "The source conversation and every item remembered from it were deleted here. Earlier backups still contain them, and the model provider that processed the conversation is not reached by this." }),
+        json!({ "deleted": true, "scope": "The source conversation and every item remembered from it were deleted." }),
     )
 }
 
