@@ -1,13 +1,18 @@
 // The main workspace: being with and talking to the character, and the extensions as they
 // are delivered. It owns its own navigation.
 import {
+  Activity,
+  BarChart3,
+  BookHeart,
   Brain,
   CalendarDays,
   ListTodo,
   MessagesSquare,
+  Repeat,
   Settings,
   Sparkles,
   Sun,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -15,6 +20,7 @@ import { nav } from "../app/nav";
 import { CharacterHome } from "./CharacterHome";
 import { Conversations } from "./Conversations";
 import { MemoryPage } from "./Memory";
+import { ActivityPage, GoalsPage, HabitsPage, JournalWellbeingPage, ReviewsPage } from "./Personal";
 import { PlannerPage, TodayPage } from "./Planner";
 import { TasksPage } from "./Tasks";
 
@@ -33,6 +39,17 @@ export const destinations: Destination[] = [
   { id: "P01", label: "Today", icon: Sun, group: "Day", component: TodayPage },
   { id: "P04", label: "Planner", icon: CalendarDays, group: "Day", component: PlannerPage },
   { id: "P05", label: "Tasks & Projects", icon: ListTodo, group: "Day", component: TasksPage },
+  { id: "P06", label: "Habits & Routines", icon: Repeat, group: "Personal", component: HabitsPage },
+  {
+    id: "P07",
+    label: "Journal & Wellbeing",
+    icon: BookHeart,
+    group: "Personal",
+    component: JournalWellbeingPage,
+  },
+  { id: "P08", label: "Goals & Aspirations", icon: Target, group: "Personal", component: GoalsPage },
+  { id: "P09", label: "Reviews & Insights", icon: BarChart3, group: "Personal", component: ReviewsPage },
+  { id: "P10", label: "Activity History", icon: Activity, group: "Personal", component: ActivityPage },
 ];
 
 export function destinationLabel(id: string): string {
@@ -41,7 +58,7 @@ export function destinationLabel(id: string): string {
 
 export function MainWorkspace(props: { hidden: boolean; destination: string }) {
   const current = destinations.find((d) => d.id === props.destination) ?? destinations[0];
-  const groups = [...new Set(destinations.map((d) => d.group))];
+  const groups = ["Day", "Character", "Personal"].filter((g) => destinations.some((d) => d.group === g));
   return (
     <div className="workspace" hidden={props.hidden}>
       <nav className="sidenav" aria-label="Main workspace">

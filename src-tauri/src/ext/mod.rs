@@ -1,10 +1,13 @@
 //! The extensions: capabilities added on the character core. Each owns its state and
 //! registers operations; direct controls and the character use the same ones.
 
+pub mod activity;
 pub mod focus;
 pub mod notifications;
+pub mod personal;
 pub mod planner;
 pub mod reminders;
+pub mod review;
 pub mod scheduler;
 pub mod shortcuts;
 pub mod tasks;
@@ -21,6 +24,9 @@ pub fn ops() -> Vec<OpDef> {
     all.extend(notifications::ops());
     all.extend(planner::ops());
     all.extend(shortcuts::ops());
+    all.extend(personal::ops());
+    all.extend(review::ops());
+    all.extend(activity::ops());
     all
 }
 
@@ -36,6 +42,11 @@ pub fn context(core: &Core) -> Vec<String> {
     }
     if crate::capability::module_enabled(core, "planner") {
         parts.push(planner::summary_for_prompt(core));
+    }
+    if crate::capability::module_enabled(core, "habits")
+        || crate::capability::module_enabled(core, "wellbeing")
+    {
+        parts.push(personal::summary_for_prompt(core));
     }
     if crate::capability::module_enabled(core, "reminders") {
         parts.push(reminders::summary_for_prompt(core));
@@ -65,7 +76,21 @@ pub fn comment_on_completion(core: &std::sync::Arc<Core>, at: DateTime<Utc>) {
     );
 }
 
-/// Further time-driven work added by later extensions.
-pub fn tick_more(_core: &Core, _at: DateTime<Utc>) -> usize {
-    0
+/// Further time-driven work: habit reminders, and the activity sample when the user
+/// opted in. The sample rides on the scheduler's wake-ups, so it adds no timer of its own.
+pub fn tick_more(core: &Core, at: DateTime<Utc>) -> usize {
+    let mut delivered = 0;
+    match personal::fire_habit_reminders(core, at) {
+        Ok(notices) => {
+            for id in notices {
+                notifications::deliver(core, &id, at, None);
+                delivered += 1;
+            }
+        }
+        Err(e) => eprintln!("scheduler: habits: {}", e.message),
+    }
+    if activity::enabled(core) {
+        let _ = activity::sample(core, at, activity::foreground());
+    }
+    delivered
 }

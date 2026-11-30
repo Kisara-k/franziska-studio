@@ -39,6 +39,9 @@ fn describe(op: &OpDef, input: &Value, target: &Option<Value>) -> String {
     } else if let Some(items) = input["tasks"].as_array() {
         let titles: Vec<&str> = items.iter().filter_map(|t| t["title"].as_str()).collect();
         text = format!("Save {} tasks: {}", titles.len(), titles.join("; "));
+    } else if let Some(body) = input["body"].as_str() {
+        let excerpt: String = body.chars().take(140).collect();
+        text.push_str(&format!(": \"{excerpt}\""));
     } else if input.as_object().is_some_and(|o| !o.is_empty()) {
         text.push_str(&format!(" ({input})"));
     }
