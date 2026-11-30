@@ -31,6 +31,13 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
         ),
         ("provider", json!({ "base_url": "", "model": "" })),
         (
+            "voice",
+            json!({
+                "input_enabled": true, "output_enabled": true, "speak": "voice",
+                "voice": 1, "speed": 1.0, "auto_stop": true
+            }),
+        ),
+        (
             "restore",
             json!({ "review_pending": false, "kept_file": null }),
         ),

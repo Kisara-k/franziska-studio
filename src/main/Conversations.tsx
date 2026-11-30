@@ -24,7 +24,7 @@ import {
   useProviderStatus,
 } from "../core/state";
 import { Confirm, Dialog, Empty, Notice, formatTime } from "../design/ui";
-import { ComposerExtras } from "./ComposerExtras";
+import { ComposerExtras, VoiceNotice } from "./ComposerExtras";
 import "./main.css";
 
 interface View extends Record<string, unknown> {
@@ -70,6 +70,15 @@ export function Conversations() {
   const draft = view.drafts[draftKey] ?? "";
   const setDraft = (text: string) => setView({ drafts: { ...view.drafts, [draftKey]: text } });
   const busy = !!view.item && turns.some((t) => t.thread_id === view.item);
+
+  // Something said by voice into a new conversation opens that conversation here.
+  useEvent("voice.transcript", () => {
+    if (view.item) return;
+    window.setTimeout(async () => {
+      const list = await op<ThreadSummary[]>("thread.list").catch(() => []);
+      if (list[0] && !nav.get().views.P03?.item) setView({ item: list[0].id });
+    }, 200);
+  });
 
   async function send(text: string, modality?: string) {
     if (!text.trim() || busy) return;
@@ -187,6 +196,7 @@ export function Conversations() {
               </Notice>
             )}
             {error && <Notice tone="danger">{error}</Notice>}
+            <VoiceNotice />
             <Composer
               value={draft}
               onChange={setDraft}
@@ -194,12 +204,7 @@ export function Conversations() {
               disabled={!provider?.configured}
               onSend={() => send(draft)}
               onStop={() => view.item && op("conversation.cancel", { thread_id: view.item })}
-              extras={
-                <ComposerExtras
-                  onTranscript={(text) => send(text, "voice")}
-                  disabled={!provider?.configured || busy}
-                />
-              }
+              extras={<ComposerExtras disabled={!provider?.configured || busy} />}
             />
           </div>
         </div>

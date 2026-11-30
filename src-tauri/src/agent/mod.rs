@@ -234,7 +234,10 @@ pub async fn run_turn(core: &Arc<Core>, thread_id: &str, turn: ActiveTurn) {
         eprintln!("could not store the reply: {}", e.message);
     }
     core.turns.lock().unwrap().remove(thread_id);
-    presentation::set(core, Some("idle"), None);
+    // A reply that is spoken keeps the speaking state until the speech worker ends it.
+    if !crate::voice::on_reply_end(core) {
+        presentation::set(core, Some("idle"), None);
+    }
     core.emit(
         "agent.finished",
         json!({ "thread_id": thread_id, "message_id": turn.message_id, "status": status, "text": text.trim_end() }),
@@ -266,6 +269,7 @@ async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(
                 if !shown.is_empty() {
                     presentation::set(core, Some("speaking"), None);
                     turn.text.lock().unwrap().push_str(&shown);
+                    crate::voice::on_reply_text(core, &shown);
                     core.emit(
                         "agent.delta",
                         json!({ "thread_id": thread_id, "message_id": turn.message_id, "text": shown }),

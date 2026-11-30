@@ -19,6 +19,7 @@ import {
 import { type ComponentType, createContext, useContext, useEffect, useRef } from "react";
 import { CharacterSetup, Personality, Providers } from "./CharacterSections";
 import { DataBackups, Diagnostics, General } from "./CoreSections";
+import { Voice } from "./VoiceSection";
 import { Empty } from "../design/ui";
 
 interface Section {
@@ -41,13 +42,7 @@ export const sections: Section[] = [
     group: "Character",
     component: Personality,
   },
-  {
-    id: "C04",
-    label: "Voice",
-    icon: Mic,
-    group: "Character",
-    planned: "Speech input and output arrive with the voice milestone.",
-  },
+  { id: "C04", label: "Voice", icon: Mic, group: "Character", component: Voice },
   { id: "C05", label: "AI Providers", icon: Bot, group: "Character", component: Providers },
   {
     id: "C06",

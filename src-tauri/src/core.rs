@@ -69,6 +69,8 @@ pub struct Core {
     /// Replaces the configured provider; used by tests only.
     pub provider_override: Mutex<Option<Arc<dyn ChatProvider>>>,
     pub approvals: Mutex<HashMap<String, tokio::sync::oneshot::Sender<bool>>>,
+    pub jobs: Mutex<Vec<crate::jobs::Job>>,
+    pub voice: crate::voice::VoiceState,
 }
 
 impl Core {
@@ -87,6 +89,8 @@ impl Core {
             presentation: Mutex::new(crate::presentation::State::default()),
             provider_override: Mutex::new(None),
             approvals: Mutex::new(HashMap::new()),
+            jobs: Mutex::new(Vec::new()),
+            voice: Default::default(),
         })
     }
 

@@ -94,3 +94,46 @@ export function useProviderStatus() {
 export function useActiveTurns() {
   return useQuery<ActiveTurn[]>("agent.status", null, ["conversation.changed", "agent.finished"]);
 }
+
+export interface VoiceStatus {
+  stt_installed: boolean;
+  tts_installed: boolean;
+  installing: boolean;
+  listening: boolean;
+  speaking: boolean;
+  input_device: string | null;
+  output_device: string | null;
+  voices: string[];
+  error: string | null;
+  models_dir: string;
+  download_size_mb: number;
+}
+
+export interface VoiceSetting {
+  input_enabled: boolean;
+  output_enabled: boolean;
+  speak: "always" | "voice" | "never";
+  voice: number;
+  speed: number;
+  auto_stop: boolean;
+}
+
+export function useVoiceStatus() {
+  return useQuery<VoiceStatus>("voice.status", null, ["voice.changed", "voice.error", "settings.changed"]);
+}
+
+export interface Job {
+  id: string;
+  kind: string;
+  title: string;
+  status: "pending" | "running" | "completed" | "failed" | "partial" | "cancelled";
+  progress: number | null;
+  detail: string;
+  started_at: string;
+  finished_at: string | null;
+  origin: string | null;
+}
+
+export function useJobs() {
+  return useQuery<Job[]>("job.list", null, ["job.changed"]);
+}

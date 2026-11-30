@@ -59,6 +59,8 @@ pub fn registry() -> &'static [OpDef] {
         all.extend(crate::presentation::ops());
         all.extend(crate::character::ops());
         all.extend(crate::system::ops());
+        all.extend(crate::jobs::ops());
+        all.extend(crate::voice::ops());
         all
     })
 }
