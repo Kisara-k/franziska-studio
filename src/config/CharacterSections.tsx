@@ -417,8 +417,8 @@ export function Providers() {
       <section className="section" id="api-key">
         <h2>Key</h2>
         <p className="hint">
-          Stored in the Windows credential store, never in the database or in backups, and never shown again
-          after saving. Leave it out for a local endpoint that needs none.
+          Stored in the Windows credential store and not shown again after saving. Leave it out for a local
+          endpoint that needs none.
         </p>
         <Setting title={status.data.has_key ? "A key is stored" : "No key stored"}>
           <input

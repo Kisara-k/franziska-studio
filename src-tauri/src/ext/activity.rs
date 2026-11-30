@@ -210,9 +210,7 @@ fn op_delete(core: &Arc<Core>, input: Value) -> OpResult {
         [input.id],
     )?;
     core.emit("activity.changed", json!({}));
-    Ok(
-        json!({ "deleted": removed, "scope": "The records were deleted here. Backups made earlier still contain them." }),
-    )
+    Ok(json!({ "deleted": removed, "scope": "The records were deleted. Focus sessions are kept." }))
 }
 
 /// What was in front recently, for the character. Without the opt-in it says so plainly

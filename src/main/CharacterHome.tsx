@@ -67,7 +67,6 @@ export function CharacterHome() {
             <button
               className="btn"
               onClick={() => op("character.set_visible", { visible: !character?.visible })}
-              title="Only the desktop character's visibility changes"
             >
               {character?.visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
               {character?.visible ? "Hide from desktop" : "Show on desktop"}

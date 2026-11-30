@@ -19,7 +19,7 @@ export function CharacterSetupExtra() {
       <section className="section" id="samples">
         <h2>Sample 3D characters</h2>
         {(samples.data ?? []).map((s) => (
-          <Setting key={s.id} title={s.name} hint={`${s.credit}. ${s.license}. About ${s.size_mb} MB.`}>
+          <Setting key={s.id} title={s.name} hint={`${s.credit}. About ${s.size_mb} MB.`}>
             {s.installed ? (
               <span className="chip ok">Downloaded</span>
             ) : (
@@ -41,11 +41,6 @@ export function CharacterSetupExtra() {
           </Setting>
         ))}
         {error && <Notice tone="danger">{error}</Notice>}
-        {character.pack.license && (
-          <p className="hint selectable" style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>
-            In use: {character.pack.license.trim()}
-          </p>
-        )}
       </section>
 
       <section className="section">

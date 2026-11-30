@@ -25,8 +25,10 @@ only description of a feature and text that DESIGN.md and SPEC.md require.
   the medical disclaimer) are not repeated on pages or in confirmations. They stay once in the
   collapsed Notes and limits block at the end of Diagnostics. This is the owner's choice and
   narrows DESIGN.md's "what remains (sources, backups)" for confirmations: backups are covered by
-  the Notes block, not by each dialog. Post-action scope messages returned by the core are shown
-  as they are and may still mention backups.
+  the Notes block, not by each dialog. The same applies to messages from the core (deletion
+  scopes, review caveats), to privacy reassurances ("never the screen", "never in backups") and to
+  license text: sample characters show only their credit, and each downloaded model keeps its
+  license file on disk.
 
 ## Alternatives considered
 - All interface text in one strings file: no gain without localization or non-developer copy

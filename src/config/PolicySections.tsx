@@ -227,7 +227,7 @@ export function Permissions() {
         <h2>Activity context</h2>
         <Setting
           title="Observe which application is in front"
-          hint="Off by default. When on, the name of the active application and window title is recorded at intervals so the character can help you resume work. No screen content is captured. Pause and delete records in Activity History."
+          hint="Off by default. When on, the name of the active application and window title is recorded at intervals so the character can help you resume work. Pause and delete records in Activity History."
         >
           <Toggle
             label="Observe the active application"

@@ -86,7 +86,7 @@ export function StopSpeakingButton(props: { className?: string; label?: boolean 
       type="button"
       className={props.className ?? "btn"}
       aria-label="Stop speaking"
-      title="Stop the speech. The reply text and everything else continue."
+      title="Stop the speech"
       onClick={voice.stopSpeaking}
     >
       <VolumeX aria-hidden />
