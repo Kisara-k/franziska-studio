@@ -5,6 +5,7 @@ import {
   Check,
   CircleAlert,
   Hourglass,
+  Lock,
   MessageSquarePlus,
   MessagesSquare,
   Pencil,
@@ -23,7 +24,8 @@ import {
   useActiveTurns,
   useProviderStatus,
 } from "../core/state";
-import { Confirm, Dialog, Empty, Notice, formatTime } from "../design/ui";
+import { useModule } from "../core/modules";
+import { Confirm, Dialog, Empty, Notice, Toggle, formatTime } from "../design/ui";
 import { Markdown } from "../design/Markdown";
 import { plainText } from "../design/mdparse";
 import { ComposerExtras, VoiceNotice } from "./ComposerExtras";
@@ -47,6 +49,9 @@ export function Conversations() {
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ThreadSummary | null>(null);
   const [deleting, setDeleting] = useState<ThreadSummary | null>(null);
+  const newChatsUpdate =
+    useQuery<{ new_chats_update: boolean }>("settings.get", { key: "memory" }, ["settings.changed"]).data
+      ?.new_chats_update ?? true;
 
   // Text of replies in progress: seeded from the core, then fed by deltas.
   useEffect(() => {
@@ -100,18 +105,52 @@ export function Conversations() {
   }
 
   const current = view.item ? thread.data : undefined;
+  const memoryOn = useModule("memory");
+  const isPrivate = current?.mode === "private";
+  // The one memory switch of the chat in view. Before the first message there is no chat
+  // yet, so switching creates it.
+  const memoryChecked = current ? (isPrivate ? current.use_memory : current.memory_writes) : newChatsUpdate;
+  async function setMemory(on: boolean) {
+    setError(null);
+    try {
+      const id = view.item ?? (await op<Thread>("thread.create", { mode: "normal" })).id;
+      await op("thread.set_memory", { id, on });
+      if (!view.item) setView({ item: id });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function newPrivate() {
+    setError(null);
+    try {
+      const created = await op<Thread>("thread.create", { mode: "private" });
+      setView({ item: created.id, showList: false });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
   return (
     <div className={`conv ${view.showList ? "show-list" : ""}`}>
       <aside className="conv-list" aria-label="Conversations">
         <div className="head">
           <h3>Conversations</h3>
-          <button
-            className="btn small"
-            onClick={() => setView({ item: null, showList: false })}
-            title="Start a new conversation"
-          >
-            <MessageSquarePlus aria-hidden /> New
-          </button>
+          <span className="row" style={{ gap: 4 }}>
+            <button
+              className="btn quiet small icon"
+              onClick={newPrivate}
+              aria-label="New private chat"
+              title="New private chat: not saved to memory, not found from other chats"
+            >
+              <Lock aria-hidden />
+            </button>
+            <button
+              className="btn small"
+              onClick={() => setView({ item: null, showList: false })}
+              title="Start a new conversation"
+            >
+              <MessageSquarePlus aria-hidden /> New
+            </button>
+          </span>
         </div>
         <div className="items">
           {(threads.data ?? []).map((t) => (
@@ -121,7 +160,10 @@ export function Conversations() {
                 aria-current={t.id === view.item ? "true" : undefined}
                 onClick={() => setView({ item: t.id, showList: false })}
               >
-                <span className="title truncate">{t.title}</span>
+                <span className="title truncate">
+                  {t.mode === "private" && <Lock className="thread-lock" aria-label="Private chat" />}
+                  {t.title}
+                </span>
                 <span className="preview truncate">
                   {t.preview ? plainText(t.preview) : "No messages yet"}
                 </span>
@@ -163,7 +205,30 @@ export function Conversations() {
           >
             <ArrowLeft aria-hidden />
           </button>
-          <span className="title truncate grow">{current?.title ?? "New conversation"}</span>
+          <span className="title truncate">{current?.title ?? "New conversation"}</span>
+          {isPrivate && (
+            <span className="chip info">
+              <Lock aria-hidden /> Private
+            </span>
+          )}
+          <span className="grow" />
+          {memoryOn && (
+            <label
+              className="memory-switch"
+              title={
+                isPrivate
+                  ? "On: this chat can use what is remembered and refer to other chats. It never adds to memory."
+                  : "On: this chat can add to long-term memory. Off: nothing from it is remembered. Other chats can still refer to it either way."
+              }
+            >
+              <span>{isPrivate ? "Use memory" : "Memory"}</span>
+              <Toggle
+                label={isPrivate ? "Use memory in this chat" : "Update memory from this chat"}
+                checked={memoryChecked}
+                onChange={setMemory}
+              />
+            </label>
+          )}
           {provider && (
             <button
               className="btn quiet small"
@@ -183,6 +248,15 @@ export function Conversations() {
           </button>
         </div>
 
+        {isPrivate && (
+          <div className="private-banner" role="note">
+            <Lock aria-hidden />
+            <span>
+              Private chat. Nothing here is added to memory and no other chat can refer to it. It stays in
+              this list until you delete it.
+            </span>
+          </div>
+        )}
         <ThreadItems thread={current} live={live} />
 
         <div className="composer">
