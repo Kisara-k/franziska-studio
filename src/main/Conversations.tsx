@@ -1,0 +1,447 @@
+// P03 Conversations: the general agent workspace. Threads, the open thread with tool
+// results and status, and the composer.
+import {
+  ArrowLeft,
+  Check,
+  CircleAlert,
+  Hourglass,
+  MessageSquarePlus,
+  MessagesSquare,
+  Pencil,
+  SendHorizontal,
+  SlidersHorizontal,
+  Square,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { nav, useView } from "../app/nav";
+import { errorText, op, useEvent, useQuery } from "../core/api";
+import {
+  type Message,
+  type Thread,
+  type ThreadSummary,
+  useActiveTurns,
+  useProviderStatus,
+} from "../core/state";
+import { Confirm, Dialog, Empty, Notice, formatTime } from "../design/ui";
+import { ComposerExtras } from "./ComposerExtras";
+import "./main.css";
+
+interface View extends Record<string, unknown> {
+  item: string | null;
+  drafts: Record<string, string>;
+  showList: boolean;
+}
+
+export function Conversations() {
+  const [view, setView] = useView<View>("P03", { item: null, drafts: {}, showList: false });
+  const threads = useQuery<ThreadSummary[]>("thread.list", null, ["conversation.changed"]);
+  const thread = useQuery<Thread>(view.item ? "thread.get" : null, { id: view.item }, [
+    "conversation.changed",
+  ]);
+  const turns = useActiveTurns().data ?? [];
+  const provider = useProviderStatus().data;
+  const [live, setLive] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<ThreadSummary | null>(null);
+  const [deleting, setDeleting] = useState<ThreadSummary | null>(null);
+
+  // Text of replies in progress: seeded from the core, then fed by deltas.
+  useEffect(() => {
+    setLive((prev) => {
+      const next: Record<string, string> = {};
+      for (const t of turns)
+        next[t.message_id] = (prev[t.message_id]?.length ?? 0) > t.text.length ? prev[t.message_id] : t.text;
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(turns.map((t) => t.message_id))]);
+  useEvent("agent.delta", (p: { message_id: string; text: string }) =>
+    setLive((prev) => ({ ...prev, [p.message_id]: (prev[p.message_id] ?? "") + p.text })),
+  );
+
+  // An open thread that was deleted elsewhere is closed here.
+  useEffect(() => {
+    if (view.item && thread.error) setView({ item: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread.error]);
+
+  const draftKey = view.item ?? "new";
+  const draft = view.drafts[draftKey] ?? "";
+  const setDraft = (text: string) => setView({ drafts: { ...view.drafts, [draftKey]: text } });
+  const busy = !!view.item && turns.some((t) => t.thread_id === view.item);
+
+  async function send(text: string, modality?: string) {
+    if (!text.trim() || busy) return;
+    setError(null);
+    try {
+      const result = await op<{ thread_id: string }>("conversation.send", {
+        thread_id: view.item,
+        text,
+        modality,
+      });
+      const drafts = { ...view.drafts };
+      delete drafts[draftKey];
+      setView({ item: result.thread_id, drafts, showList: false });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  const current = view.item ? thread.data : undefined;
+  return (
+    <div className={`conv ${view.showList ? "show-list" : ""}`}>
+      <aside className="conv-list" aria-label="Conversations">
+        <div className="head">
+          <h3>Conversations</h3>
+          <button
+            className="btn small"
+            onClick={() => setView({ item: null, showList: false })}
+            title="Start a new conversation"
+          >
+            <MessageSquarePlus aria-hidden /> New
+          </button>
+        </div>
+        <div className="items">
+          {(threads.data ?? []).map((t) => (
+            <div key={t.id} className="thread-row" data-current={t.id === view.item}>
+              <button
+                className="open"
+                aria-current={t.id === view.item ? "true" : undefined}
+                onClick={() => setView({ item: t.id, showList: false })}
+              >
+                <span className="title truncate">{t.title}</span>
+                <span className="preview truncate">{t.preview || "No messages yet"}</span>
+              </button>
+              <span className="row-actions">
+                <button
+                  className="btn quiet small icon"
+                  aria-label={`Rename ${t.title}`}
+                  title="Rename"
+                  onClick={() => setRenaming(t)}
+                >
+                  <Pencil aria-hidden />
+                </button>
+                <button
+                  className="btn quiet small icon"
+                  aria-label={`Delete ${t.title}`}
+                  title="Delete"
+                  onClick={() => setDeleting(t)}
+                >
+                  <Trash2 aria-hidden />
+                </button>
+              </span>
+            </div>
+          ))}
+          {threads.data?.length === 0 && (
+            <div className="hint" style={{ padding: 8 }}>
+              Nothing yet. Say hello.
+            </div>
+          )}
+        </div>
+      </aside>
+
+      <section className="thread" aria-label="Conversation">
+        <div className="thread-head">
+          <button
+            className="btn quiet small icon only-narrow"
+            aria-label="Show conversations"
+            onClick={() => setView({ showList: true })}
+          >
+            <ArrowLeft aria-hidden />
+          </button>
+          <span className="title truncate grow">{current?.title ?? "New conversation"}</span>
+          {provider && (
+            <button
+              className="btn quiet small"
+              onClick={() => nav.openConfig("C05")}
+              title="Model connection"
+            >
+              {provider.configured ? provider.model : "No model"}
+            </button>
+          )}
+          <button
+            className="btn quiet small icon"
+            aria-label="Personality and behaviour"
+            title="Personality and behaviour"
+            onClick={() => nav.openConfig("C03")}
+          >
+            <SlidersHorizontal aria-hidden />
+          </button>
+        </div>
+
+        <ThreadItems thread={current} live={live} />
+
+        <div className="composer">
+          <div className="composer-inner">
+            {provider && !provider.configured && (
+              <Notice
+                tone="warning"
+                action={
+                  <button className="btn small" onClick={() => nav.openConfig("C05")}>
+                    Open AI Providers
+                  </button>
+                }
+              >
+                The character is unavailable: no model is configured. Everything else keeps working.
+              </Notice>
+            )}
+            {error && <Notice tone="danger">{error}</Notice>}
+            <Composer
+              value={draft}
+              onChange={setDraft}
+              busy={busy}
+              disabled={!provider?.configured}
+              onSend={() => send(draft)}
+              onStop={() => view.item && op("conversation.cancel", { thread_id: view.item })}
+              extras={
+                <ComposerExtras
+                  onTranscript={(text) => send(text, "voice")}
+                  disabled={!provider?.configured || busy}
+                />
+              }
+            />
+          </div>
+        </div>
+      </section>
+
+      {renaming && <RenameDialog thread={renaming} onClose={() => setRenaming(null)} />}
+      {deleting && (
+        <Confirm
+          title="Delete this conversation?"
+          confirmLabel="Delete"
+          danger
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            const id = deleting.id;
+            setDeleting(null);
+            try {
+              await op("thread.delete", { id });
+              if (view.item === id) setView({ item: null });
+            } catch (e) {
+              setError(errorText(e));
+            }
+          }}
+        >
+          "{deleting.title}" and all of its messages are removed. This cannot be undone. Backups made earlier
+          still contain it.
+        </Confirm>
+      )}
+    </div>
+  );
+}
+
+function RenameDialog(props: { thread: ThreadSummary; onClose: () => void }) {
+  const [title, setTitle] = useState(props.thread.title);
+  const save = async () => {
+    if (title.trim()) await op("thread.rename", { id: props.thread.id, title });
+    props.onClose();
+  };
+  return (
+    <Dialog
+      title="Rename conversation"
+      onClose={props.onClose}
+      actions={
+        <>
+          <button className="btn" onClick={props.onClose}>
+            Cancel
+          </button>
+          <button className="btn primary" onClick={save} disabled={!title.trim()}>
+            Rename
+          </button>
+        </>
+      }
+    >
+      <input
+        className="input"
+        aria-label="Title"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && save()}
+      />
+    </Dialog>
+  );
+}
+
+function ThreadItems({ thread, live }: { thread: Thread | undefined; live: Record<string, string> }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const liveSize = Object.values(live).reduce((n, t) => n + t.length, 0);
+  // Follow new text only while the reader is at the bottom.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [thread?.messages.length, liveSize, thread?.id]);
+  useEffect(() => {
+    pinned.current = true;
+  }, [thread?.id]);
+
+  return (
+    <div
+      className="thread-scroll"
+      ref={scroller}
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      }}
+    >
+      {!thread || thread.messages.length === 0 ? (
+        <Empty icon={<MessagesSquare aria-hidden />} title="Start a conversation">
+          Talk about anything. Nothing is changed by ordinary conversation.
+        </Empty>
+      ) : (
+        <div className="thread-items" aria-live="polite">
+          {thread.messages.map((m) => (
+            <Item key={m.id} message={m} liveText={live[m.id]} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Item({ message: m, liveText }: { message: Message; liveText: string | undefined }) {
+  if (m.role === "user") {
+    return <div className="msg user selectable">{m.content}</div>;
+  }
+  if (m.role === "tool") return <ToolRow message={m} />;
+  const streaming = m.status === "streaming";
+  const text = streaming ? (liveText ?? "") : m.content;
+  const error = m.meta?.error as { code: string; message: string } | undefined;
+  return (
+    <div className="msg assistant">
+      {text && <span className="selectable">{text}</span>}
+      {streaming &&
+        (text ? <span className="cursor" aria-hidden /> : <span className="hint">Thinking...</span>)}
+      {m.status === "cancelled" && (
+        <div className="msg-meta">
+          <span className="chip">Stopped</span>
+          {error?.code === "interrupted" && <span>{error.message}</span>}
+        </div>
+      )}
+      {m.status === "failed" && (
+        <Notice
+          tone="danger"
+          action={
+            error?.code === "provider_unavailable" ? (
+              <button className="btn small" onClick={() => nav.openConfig("C05")}>
+                Open AI Providers
+              </button>
+            ) : undefined
+          }
+        >
+          No reply: {error?.message ?? "the request failed."}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
+/** The actual result of an operation the character ran, shown apart from what it says. */
+function ToolRow({ message: m }: { message: Message }) {
+  const meta = m.meta ?? {};
+  const pending = m.status === "pending";
+  const awaiting = pending && !!meta.approval_id;
+  const ok = meta.ok === true;
+  let detail = "";
+  try {
+    const parsed = m.content ? JSON.parse(m.content) : null;
+    if (parsed && !parsed.ok) detail = parsed.error ?? "";
+  } catch {
+    detail = "";
+  }
+  const label = String(meta.label ?? meta.op ?? meta.tool ?? "operation");
+  const Icon = pending ? Hourglass : ok ? Check : CircleAlert;
+  return (
+    <div className={`toolrow ${pending ? "pending" : ok ? "ok" : "fail"}`}>
+      <Icon aria-hidden />
+      <div className="grow">
+        <div>
+          <span className="what">{label}</span>{" "}
+          <span>
+            {awaiting
+              ? "needs your approval"
+              : pending
+                ? "running"
+                : ok
+                  ? "done"
+                  : meta.declined
+                    ? "not done"
+                    : "failed"}
+          </span>
+        </div>
+        {awaiting && <div className="detail selectable">{String(meta.summary ?? "")}</div>}
+        {detail && <div className="detail selectable">{detail}</div>}
+        {awaiting && (
+          <div className="row" style={{ marginTop: 6 }}>
+            <button
+              className="btn small primary"
+              onClick={() => op("approval.decide", { id: meta.approval_id, approve: true }).catch(() => {})}
+            >
+              Approve
+            </button>
+            <button
+              className="btn small"
+              onClick={() => op("approval.decide", { id: meta.approval_id, approve: false }).catch(() => {})}
+            >
+              Decline
+            </button>
+          </div>
+        )}
+      </div>
+      <span className="hint">{formatTime(m.created_at)}</span>
+    </div>
+  );
+}
+
+export function Composer(props: {
+  value: string;
+  onChange: (text: string) => void;
+  onSend: () => void;
+  onStop: () => void;
+  busy: boolean;
+  disabled: boolean;
+  extras?: React.ReactNode;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+  }, [props.value]);
+  return (
+    <div className="composer-bar">
+      <textarea
+        ref={ref}
+        rows={1}
+        aria-label="Message to the character"
+        placeholder="Say something..."
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            if (!props.disabled) props.onSend();
+          }
+        }}
+      />
+      {props.extras}
+      {props.busy ? (
+        <button className="btn" onClick={props.onStop} title="Stop this reply">
+          <Square aria-hidden /> Stop
+        </button>
+      ) : (
+        <button
+          className="btn primary icon"
+          aria-label="Send"
+          title="Send (Enter)"
+          disabled={props.disabled || !props.value.trim()}
+          onClick={props.onSend}
+        >
+          <SendHorizontal aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}

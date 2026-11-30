@@ -1,0 +1,96 @@
+// Typed readers of core state shared by several surfaces.
+import { useCallback } from "react";
+import { op, useQuery } from "./api";
+
+export interface Presentation {
+  mode: "idle" | "listening" | "thinking" | "speaking";
+  expression: "neutral" | "happy" | "sad" | "surprised" | "angry" | "relaxed";
+}
+
+export interface CharacterPack {
+  id: string;
+  name: string;
+  kind: "builtin" | "images" | "model";
+  images?: Record<string, string>;
+  model?: string | null;
+}
+
+export interface CharacterState {
+  visible: boolean;
+  scale: number;
+  pack: CharacterPack;
+  selected: string;
+  problem: string | null;
+  folder: string;
+}
+
+export interface Persona {
+  name: string;
+  style: string;
+  custom_style: string;
+  support: string;
+  initiative: string;
+  plain: boolean;
+}
+
+export interface Message {
+  id: string;
+  thread_id: string;
+  role: "user" | "assistant" | "tool";
+  content: string;
+  status: "complete" | "streaming" | "pending" | "cancelled" | "failed";
+  meta: Record<string, any> | null;
+  created_at: string;
+}
+
+export interface ThreadSummary {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  preview: string | null;
+}
+
+export interface Thread extends ThreadSummary {
+  messages: Message[];
+}
+
+export interface ActiveTurn {
+  thread_id: string;
+  message_id: string;
+  text: string;
+}
+
+export interface ProviderStatus {
+  configured: boolean;
+  base_url: string;
+  model: string;
+  has_key: boolean;
+}
+
+const IDLE: Presentation = { mode: "idle", expression: "neutral" };
+
+export function usePresentation(): Presentation {
+  return useQuery<Presentation>("presentation.get", null, ["presentation.changed"]).data ?? IDLE;
+}
+
+export function useCharacter() {
+  return useQuery<CharacterState>("character.state", null, ["character.changed"]);
+}
+
+/** One setting with a function that changes fields of it. Changes apply at once. */
+export function useSetting<T extends object>(
+  key: string,
+): [T | undefined, (patch: Partial<T>) => Promise<unknown>] {
+  const q = useQuery<T>("settings.get", { key }, ["settings.changed"]);
+  const set = useCallback((patch: Partial<T>) => op("settings.set", { key, value: patch }), [key]);
+  return [q.data, set];
+}
+
+export function useProviderStatus() {
+  return useQuery<ProviderStatus>("provider.status", null, ["provider.changed", "settings.changed"]);
+}
+
+export function useActiveTurns() {
+  return useQuery<ActiveTurn[]>("agent.status", null, ["conversation.changed", "agent.finished"]);
+}

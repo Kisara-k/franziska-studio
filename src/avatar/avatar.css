@@ -1,0 +1,103 @@
+.avatar-builtin,
+.avatar-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.avatar-builtin .av-float {
+  animation: av-float 4.2s ease-in-out infinite;
+  transform-origin: 100px 240px;
+}
+.avatar-builtin .av-head {
+  transform-origin: 100px 170px;
+  transition: transform var(--slow) var(--ease);
+}
+.avatar-builtin.mode-thinking .av-head {
+  transform: rotate(-5deg);
+}
+.avatar-builtin.mode-listening .av-head {
+  transform: rotate(4deg);
+}
+.avatar-builtin .av-eyes {
+  transform-origin: 100px 121px;
+  animation: av-blink 5.2s infinite;
+}
+.avatar-builtin.mode-thinking .av-eyes {
+  transform: translate(3px, -4px);
+  animation: none;
+}
+.avatar-builtin .av-blush {
+  opacity: 0.25;
+  transition: opacity var(--slow) var(--ease);
+}
+.avatar-builtin.expr-happy .av-blush,
+.avatar-builtin.expr-relaxed .av-blush {
+  opacity: 0.7;
+}
+.avatar-builtin .av-talk {
+  transform-origin: 100px 152px;
+  animation: av-talk 0.34s ease-in-out infinite alternate;
+}
+.avatar-builtin .av-dots circle {
+  animation: av-dot 1.2s ease-in-out infinite;
+}
+.avatar-builtin .av-dots circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.avatar-builtin .av-dots circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.avatar-builtin .av-listen path {
+  animation: av-dot 1.4s ease-in-out infinite;
+}
+.avatar-image.mode-speaking {
+  animation: av-float 1.2s ease-in-out infinite;
+}
+
+@keyframes av-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes av-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes av-talk {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+@keyframes av-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* The state is still shown without motion: mouth shape, dots and head tilt remain. */
+@media (prefers-reduced-motion: reduce) {
+  .avatar-builtin *,
+  .avatar-image {
+    animation: none !important;
+  }
+}

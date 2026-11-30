@@ -1,0 +1,97 @@
+//! The one operation path. Every state change and query, from any window, the tray, a
+//! shortcut or the agent, is a named operation in this registry.
+
+use crate::core::{Core, OpError, OpResult};
+use serde::Serialize;
+use serde_json::Value;
+use std::sync::{Arc, OnceLock};
+
+/// Static risk class of an operation. It decides what the agent may do unasked.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Risk {
+    /// Reads state only.
+    Read,
+    /// Changes state in a way the user can see and reverse.
+    Write,
+    /// Consequential or destructive: the agent needs an approval bound to the exact call.
+    Confirm,
+}
+
+pub struct OpDef {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub risk: Risk,
+    /// JSON schema of the input when the operation is offered to the agent as a tool.
+    pub tool: Option<fn() -> Value>,
+    pub handler: fn(&Arc<Core>, Value) -> OpResult,
+}
+
+impl OpDef {
+    pub const fn new(
+        name: &'static str,
+        description: &'static str,
+        risk: Risk,
+        handler: fn(&Arc<Core>, Value) -> OpResult,
+    ) -> Self {
+        OpDef {
+            name,
+            description,
+            risk,
+            tool: None,
+            handler,
+        }
+    }
+    #[allow(dead_code)]
+    pub const fn tool(mut self, schema: fn() -> Value) -> Self {
+        self.tool = Some(schema);
+        self
+    }
+}
+
+pub fn registry() -> &'static [OpDef] {
+    static REGISTRY: OnceLock<Vec<OpDef>> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let mut all = Vec::new();
+        all.extend(crate::settings::ops());
+        all.extend(crate::conversation::ops());
+        all.extend(crate::agent::ops());
+        all.extend(crate::presentation::ops());
+        all.extend(crate::character::ops());
+        all.extend(crate::system::ops());
+        all
+    })
+}
+
+pub fn find(name: &str) -> Option<&'static OpDef> {
+    registry().iter().find(|op| op.name == name)
+}
+
+pub fn execute(core: &Arc<Core>, name: &str, input: Value) -> OpResult {
+    let op = find(name).ok_or_else(|| OpError::new("unknown_operation", name.to_string()))?;
+    (op.handler)(core, input)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn operation_names_are_unique_and_tools_have_object_schemas() {
+        let mut seen = HashSet::new();
+        for op in registry() {
+            assert!(seen.insert(op.name), "duplicate operation {}", op.name);
+            if let Some(schema) = op.tool {
+                assert_eq!(schema()["type"], "object", "{} schema", op.name);
+            }
+        }
+    }
+
+    #[test]
+    fn unknown_operation_is_an_error() {
+        let (core, _, _dir) = crate::core::testing::core();
+        let err = execute(&core, "no.such", Value::Null).unwrap_err();
+        assert_eq!(err.code, "unknown_operation");
+    }
+}

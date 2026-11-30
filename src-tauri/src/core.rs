@@ -1,0 +1,140 @@
+//! The application core: the one authority over state. Everything reaches it through `ops`.
+
+use crate::agent::provider::ChatProvider;
+use crate::profile::Profile;
+use crate::secrets::SecretStore;
+use rusqlite::Connection;
+use serde::Serialize;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, MutexGuard};
+use tokio_util::sync::CancellationToken;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct OpError {
+    pub code: String,
+    pub message: String,
+}
+
+impl OpError {
+    pub fn new(code: &str, message: impl Into<String>) -> Self {
+        OpError {
+            code: code.to_string(),
+            message: message.into(),
+        }
+    }
+    pub fn invalid(message: impl Into<String>) -> Self {
+        Self::new("invalid_input", message)
+    }
+    pub fn not_found(what: &str) -> Self {
+        Self::new("not_found", format!("{what} was not found"))
+    }
+    pub fn conflict(message: impl Into<String>) -> Self {
+        Self::new("conflict", message)
+    }
+    pub fn internal(message: impl Into<String>) -> Self {
+        Self::new("internal", message)
+    }
+}
+
+impl From<rusqlite::Error> for OpError {
+    fn from(e: rusqlite::Error) -> Self {
+        match e {
+            rusqlite::Error::QueryReturnedNoRows => OpError::not_found("The record"),
+            other => OpError::internal(other.to_string()),
+        }
+    }
+}
+
+pub type OpResult = Result<Value, OpError>;
+
+/// A response the agent is producing right now. Owned by the core so that no view can stop
+/// it by closing; views read it through `agent.status` and the delta events.
+#[derive(Clone)]
+pub struct ActiveTurn {
+    pub message_id: String,
+    pub text: Arc<Mutex<String>>,
+    pub cancel: CancellationToken,
+}
+
+type Emitter = Box<dyn Fn(&str, &Value) + Send + Sync>;
+
+pub struct Core {
+    pub profile: Profile,
+    db: Mutex<Connection>,
+    emitter: Emitter,
+    pub secrets: Box<dyn SecretStore>,
+    pub turns: Mutex<HashMap<String, ActiveTurn>>,
+    pub presentation: Mutex<crate::presentation::State>,
+    /// Replaces the configured provider; used by tests only.
+    pub provider_override: Mutex<Option<Arc<dyn ChatProvider>>>,
+    pub approvals: Mutex<HashMap<String, tokio::sync::oneshot::Sender<bool>>>,
+}
+
+impl Core {
+    pub fn new(
+        profile: Profile,
+        db: Connection,
+        secrets: Box<dyn SecretStore>,
+        emitter: Emitter,
+    ) -> Arc<Core> {
+        Arc::new(Core {
+            profile,
+            db: Mutex::new(db),
+            emitter,
+            secrets,
+            turns: Mutex::new(HashMap::new()),
+            presentation: Mutex::new(crate::presentation::State::default()),
+            provider_override: Mutex::new(None),
+            approvals: Mutex::new(HashMap::new()),
+        })
+    }
+
+    pub fn db(&self) -> MutexGuard<'_, Connection> {
+        self.db.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// Publishes a state-change event. Call only after the change is committed.
+    pub fn emit(&self, topic: &str, payload: Value) {
+        (self.emitter)(topic, &payload);
+    }
+}
+
+pub fn now() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+pub fn new_id() -> String {
+    uuid::Uuid::new_v4().simple().to_string()
+}
+
+pub fn parse<T: serde::de::DeserializeOwned>(input: Value) -> Result<T, OpError> {
+    serde_json::from_value(input).map_err(|e| OpError::invalid(e.to_string()))
+}
+
+#[cfg(test)]
+pub mod testing {
+    use super::*;
+    use crate::secrets::MemoryStore;
+
+    pub type Events = Arc<Mutex<Vec<(String, Value)>>>;
+
+    /// A core on an in-memory database in a temporary profile, recording its events.
+    pub fn core() -> (Arc<Core>, Events, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let profile = Profile::open("test", dir.path()).unwrap();
+        let events: Events = Arc::new(Mutex::new(Vec::new()));
+        let sink = events.clone();
+        let core = Core::new(
+            profile,
+            crate::store::open_in_memory(),
+            Box::new(MemoryStore::default()),
+            Box::new(move |topic, payload| {
+                sink.lock()
+                    .unwrap()
+                    .push((topic.to_string(), payload.clone()));
+            }),
+        );
+        (core, events, dir)
+    }
+}
