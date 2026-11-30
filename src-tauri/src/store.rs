@@ -7,7 +7,10 @@ use std::path::{Path, PathBuf};
 
 /// Ordered migrations. The schema version is the number of entries applied; never edit an
 /// entry that has shipped, append a new one.
-pub const MIGRATIONS: &[&str] = &[include_str!("../migrations/001_core.sql")];
+pub const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001_core.sql"),
+    include_str!("../migrations/002_memory.sql"),
+];
 
 pub fn open(path: &Path) -> Result<Connection, String> {
     let conn = Connection::open(path).map_err(|e| format!("cannot open database: {e}"))?;
