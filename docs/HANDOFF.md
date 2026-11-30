@@ -1,7 +1,6 @@
 ---
 updated: 2026-11-30
 branch: main
-commit: 20d3bf5
 history: [2026-11-30-operation-registry-and-provider, 2026-11-30-local-speech-in-core, 2026-11-30-vrm-character-renderer]
 plan: docs/PLAN.md
 ---

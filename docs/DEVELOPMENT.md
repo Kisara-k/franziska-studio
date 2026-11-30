@@ -279,8 +279,8 @@ reasoning, and [HANDOFF.md](HANDOFF.md) holds the current state.
 - **Stopping, switching agents, or before clearing or compacting context**: overwrite HANDOFF.md first
   (goal, constraints, state with verified or unverified labels, working tree, next steps, relevant
   files and records, last verification run). Context cannot be recovered after it is cleared.
-- **Resuming**: read HANDOFF.md, confirm real state with `git status` and `git log` since its
-  recorded commit, open only the plan and history records it lists, then run Verify before building
+- **Resuming**: read HANDOFF.md, confirm real state with `git status` and `git log` since the
+  commit that last changed it (`git log -1 -- docs/HANDOFF.md`), open only the plan and history records it lists, then run Verify before building
   on it. Treat the handoff as a claim, not as proof.
 - **Milestone done**: also snapshot the handoff to `handoffs/archive/YYYY-MM-DD-<slug>.md` (create
   the folder if absent; snapshots are not edited).
@@ -318,9 +318,10 @@ user said not to commit.
 5. **Commit.** `git commit` (repeat `-m` for paragraphs). Let hooks run: do not use `--no-verify`
    unless the user says to; fix the cause of a hook failure instead.
 6. **Reference, don't copy.** Take the hash from `git log -1 --format=%h`. Cite it where it helps a
-   reader: the `commits` field of a history record about the work, and the handoff's `commit` field
-   and Done list. Never paste a diff into either; git has it. A record committed together with the
-   work cannot name its own commit; it cites earlier commits or is read via `git log -- <path>`.
+   reader: the `commits` field of a history record about the work, and the handoff's Done list.
+   Never paste a diff into either; git has it. A file cannot name the commit it is saved in, so a
+   record or handoff committed together with the work cites only earlier commits; its own commit
+   is found with `git log -1 -- <path>`. Commit the handoff with the work it describes.
 7. **Local only.** A commit is local. Pushing (force-push and remote branch deletion included),
    opening a pull request, publishing and anything else that changes external state need the user's
    explicit authorization each time. Rewriting local history (`--amend`, `rebase`, `reset --hard`,
