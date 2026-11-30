@@ -79,6 +79,8 @@ pub fn state(core: &Core) -> Result<Value, OpError> {
         "framing": setting["framing"],
         "follow_cursor": setting["follow_cursor"],
         "fps": setting["fps"],
+        "orb": setting["orb"],
+        "orb_intensity": setting["orb_intensity"],
         "pack": found.unwrap_or_else(|| all[0].clone()),
         "selected": wanted,
         "problem": problem,
@@ -153,6 +155,9 @@ struct RenderInput {
     framing: Option<String>,
     follow_cursor: Option<bool>,
     fps: Option<u32>,
+    /// "off", "with" (beside the character) or "only" (in its place).
+    orb: Option<String>,
+    orb_intensity: Option<f64>,
 }
 
 fn op_set_rendering(core: &Arc<Core>, input: Value) -> OpResult {
@@ -170,6 +175,15 @@ fn op_set_rendering(core: &Arc<Core>, input: Value) -> OpResult {
     if let Some(fps) = input.fps {
         patch.insert("fps".into(), json!(fps.clamp(10, 60)));
     }
+    if let Some(orb) = input.orb {
+        if !["off", "with", "only"].contains(&orb.as_str()) {
+            return Err(OpError::invalid("The orb is off, with or only"));
+        }
+        patch.insert("orb".into(), json!(orb));
+    }
+    if let Some(intensity) = input.orb_intensity {
+        patch.insert("orb_intensity".into(), json!(intensity.clamp(0.3, 1.5)));
+    }
     settings::patch(core, "character", &Value::Object(patch))?;
     changed(core)
 }
@@ -186,6 +200,14 @@ struct Sample {
 }
 
 const SAMPLES: &[Sample] = &[
+    Sample {
+        id: "sendagaya-shino",
+        name: "Sendagaya Shino",
+        url: "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shino.vrm",
+        license: "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); stated by pixiv at https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino and in the file's own metadata",
+        credit: "Sendagaya Shino, a VRoid Studio sample model by pixiv Inc., who waived all rights to it. Downloaded from the mirror github.com/madjin/vrm-samples",
+        size_mb: 15,
+    },
     Sample {
         id: "sample-vrm1",
         name: "VRM 1.0 sample",

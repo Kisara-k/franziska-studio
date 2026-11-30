@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: active
 milestone: M11, M12, M13
 updated: 2026-12-01
 ---

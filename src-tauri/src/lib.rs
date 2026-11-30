@@ -91,7 +91,12 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![op, app_restart])
+        .invoke_handler(tauri::generate_handler![
+            op,
+            app_restart,
+            shell::character_passthrough,
+            shell::character_pointer
+        ])
         .setup(|app| {
             if let Err(e) = start(app) {
                 eprintln!("Franziska Studio could not start: {e}");
