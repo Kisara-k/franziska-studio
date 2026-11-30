@@ -97,11 +97,15 @@ and distinguish foreground progress, background jobs and speech interruption (N2
 Fill during M0. The editable design is the reference; this file records the decisions and is updated
 rather than replaced by screenshots.
 
-- Native editable design location: **pending**.
-- Implementation-accessible visual references for the first workflow: **pending**. Place them under
-  `design/` (local-only screenshots of other products go in the git-ignored `design/references/`) or
-  record an inspection method the implementation agent can use; verify the references open. Include
-  enough component, layout and styling detail to implement without guessing the visual direction.
+- Native editable design location: **pending**. Design files (`.fig`, mockup exports, reference
+  images) are not committed; record their local location and keep them in the git-ignored `design/`.
+  OpenPencil MCP exports only into its own configured root folder; export there, then copy the
+  files into `design/`.
+- Implementation-accessible visual references for the first workflow: **pending**. Record an
+  inspection method the implementation agent can use (for example the design tool's MCP and the
+  frame ids) and verify it works. Include enough component, layout and styling detail here to
+  implement without guessing the visual direction. Screenshots of the running application, once it
+  exists, are committed under `docs/screenshots/`.
 - Visual tokens and reusable components: **pending**.
 - Frame or page names or ids mapped to U1 to U8 and P01 to P17: **pending**.
 - UX decisions (grouping, navigation, content hierarchy, typical sizes): **pending**.

@@ -86,6 +86,23 @@ A hash that git no longer has (rebase, squash) is a warning, not an error.
 `docs/HANDOFF.md` records current state. Write a record when a decision, failure or finding would
 otherwise be lost.
 
+**What belongs here and what does not.** Write a record only when a choice is hard to undo or
+replaces an earlier choice, and someone could later undo it by mistake without knowing why.
+- During setup (before the first commit that adds application code), record only the main technical
+  choices: language and framework, overall structure, and major options rejected. Templates,
+  document layout, tooling, conventions and design details made during setup are not recorded; the
+  documents and commit messages hold them.
+- One decision per record. If parts of a choice could change separately, write separate records.
+- Interface decisions: record structure (windows, navigation, which page owns what, alternatives
+  rejected). Visual values (colors, sizes, spacing, fonts) go in `docs/DESIGN.md`, not here.
+- Names: do not record renames; the commit message covers them. Record a name only when it marks a
+  real difference between two things, and state the old and new names.
+- Standing rules and conventions (what to commit, where files go) go in `AGENTS.md`, `.gitignore`
+  or the document that owns them, with the reason in a few words. Record one here only when it
+  replaces an earlier rule.
+- Tool quirks and gotchas go in the document where the tool is used. Record a `finding` here only
+  when it changed a decision or made an approach fail.
+
 ## Rules that preserve the history
 
 1. **Records are append-only.** Never delete a record and never rewrite its substance. Typo and
