@@ -163,7 +163,9 @@ can be configured independently of one another: changing one never changes anoth
 - **Preview before apply.** Character, personality and voice changes can be previewed, and applying
   one leaves the others, the conversation and all task and timer state unchanged.
 - **Correction and deletion state their scope**: what is paused, corrected, excluded or deleted,
-  and what remains (sources, backups).
+  and what remains in the application (sources, linked records). What earlier backups and model
+  providers keep is stated once, in the Notes and limits block of Diagnostics (C12), not in each
+  dialog.
 
 ## Consistency and usability
 - One interface vocabulary across both workspaces and all surfaces: the same kind of record,
