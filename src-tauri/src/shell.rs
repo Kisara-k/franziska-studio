@@ -104,6 +104,11 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
         ),
         "shortcuts.changed" => apply_hotkeys(app),
         "settings.changed" if payload["key"] == "shortcuts" => apply_hotkeys(app),
+        // A module that is switched off takes its widgets and key combinations with it.
+        "settings.changed" if payload["key"] == "modules" => {
+            apply_widgets(app);
+            apply_hotkeys(app);
+        }
         "shell.launch" => {
             use tauri_plugin_opener::OpenerExt;
             let target = payload["target"].as_str().unwrap_or("");
@@ -338,13 +343,7 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>) -> tauri::Result<()> {
         apply_character(&handle, &state);
     }
     // Widgets that were shown stay shown across restarts.
-    if let Ok(Value::Object(widgets)) = settings::get(core, "widgets") {
-        for (name, shown) in widgets {
-            if shown.as_bool().unwrap_or(false) {
-                apply_surface(&handle, &format!("widget-{name}"), true);
-            }
-        }
-    }
+    apply_widgets(&handle);
     apply_hotkeys(&handle);
     Ok(())
 }
@@ -382,7 +381,43 @@ fn surface_window(app: &AppHandle, label: &str) -> Option<tauri::WebviewWindow> 
         .ok()
 }
 
+/// The module a lightweight surface belongs to; quick interaction belongs to none.
+fn surface_module(label: &str) -> Option<&'static str> {
+    match label {
+        "widget-timer" => Some("focus"),
+        "widget-next" => Some("tasks"),
+        "widget-habits" => Some("habits"),
+        "wheel" => Some("shortcuts"),
+        _ => None,
+    }
+}
+
+fn surface_allowed(app: &AppHandle, label: &str) -> bool {
+    match (surface_module(label), app.try_state::<Arc<Core>>()) {
+        (Some(module), Some(core)) => crate::capability::module_enabled(&core, module),
+        _ => true,
+    }
+}
+
+/// Shows each widget the user chose to show whose module is on, and hides the others. The
+/// choice itself is kept, so a widget returns with its module.
+fn apply_widgets(app: &AppHandle) {
+    let Some(core) = app.try_state::<Arc<Core>>() else {
+        return;
+    };
+    if let Ok(Value::Object(widgets)) = settings::get(&core, "widgets") {
+        for (name, shown) in widgets {
+            let label = format!("widget-{name}");
+            let visible = shown.as_bool().unwrap_or(false) && surface_allowed(app, &label);
+            if visible || app.get_webview_window(&label).is_some() {
+                apply_surface(app, &label, visible);
+            }
+        }
+    }
+}
+
 fn apply_surface(app: &AppHandle, label: &str, visible: bool) {
+    let visible = visible && surface_allowed(app, label);
     if !visible {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.hide();
@@ -460,8 +495,12 @@ fn apply_hotkeys(app: &AppHandle) {
     let _ = shortcuts.unregister_all();
     let mut errors = std::collections::HashMap::new();
 
+    let shortcuts_on = crate::capability::module_enabled(&core, "shortcuts");
     let built_in = settings::get(&core, "shortcuts").unwrap_or(Value::Null);
     for (key, surface) in [("wheel_hotkey", "wheel"), ("quick_hotkey", "quick")] {
+        if surface == "wheel" && !shortcuts_on {
+            continue;
+        }
         let Some(combo) = built_in[key].as_str().filter(|c| !c.trim().is_empty()) else {
             continue;
         };
@@ -486,7 +525,11 @@ fn apply_hotkeys(app: &AppHandle) {
         }
     }
 
-    let configured = crate::ext::shortcuts::list(&core.db()).unwrap_or_default();
+    let configured = if shortcuts_on {
+        crate::ext::shortcuts::list(&core.db()).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     for shortcut in configured {
         let (Some(id), Some(combo)) = (shortcut["id"].as_str(), shortcut["hotkey"].as_str()) else {
             continue;

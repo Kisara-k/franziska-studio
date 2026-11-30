@@ -4,6 +4,7 @@
 //! from the database, which makes sleep, restart and late wake-ups the same case.
 
 use super::{focus, notifications, reminders};
+use crate::capability::module_enabled;
 use crate::core::Core;
 use crate::settings;
 use chrono::{DateTime, Utc};
@@ -21,24 +22,29 @@ pub fn tick(core: &Arc<Core>, at: DateTime<Utc>) -> usize {
         return 0;
     }
     let mut delivered = 0;
-    match focus::complete_due(core, at) {
-        Ok(notices) => {
-            for id in notices {
-                notifications::deliver(core, &id, at, None);
-                delivered += 1;
-                super::comment_on_completion(core, at);
+    // A module that is switched off dispatches nothing; its records wait unchanged.
+    if module_enabled(core, "focus") {
+        match focus::complete_due(core, at) {
+            Ok(notices) => {
+                for id in notices {
+                    notifications::deliver(core, &id, at, None);
+                    delivered += 1;
+                    super::comment_on_completion(core, at);
+                }
             }
+            Err(e) => eprintln!("scheduler: focus: {}", e.message),
         }
-        Err(e) => eprintln!("scheduler: focus: {}", e.message),
     }
-    match reminders::fire_due(core, at) {
-        Ok(notices) => {
-            for (id, forced) in notices {
-                notifications::deliver(core, &id, at, forced);
-                delivered += 1;
+    if module_enabled(core, "reminders") {
+        match reminders::fire_due(core, at) {
+            Ok(notices) => {
+                for (id, forced) in notices {
+                    notifications::deliver(core, &id, at, forced);
+                    delivered += 1;
+                }
             }
+            Err(e) => eprintln!("scheduler: reminders: {}", e.message),
         }
-        Err(e) => eprintln!("scheduler: reminders: {}", e.message),
     }
     delivered += super::tick_more(core, at);
     delivered
@@ -50,12 +56,23 @@ pub fn suspended(core: &Core) -> bool {
         .unwrap_or(false)
 }
 
-fn next_deadline(core: &Core) -> Option<DateTime<Utc>> {
+/// The next instant something comes due. Modules that are off are left out, or an overdue
+/// record nobody finalizes would keep the loop awake.
+pub fn next_deadline(core: &Core) -> Option<DateTime<Utc>> {
+    let (focus_on, reminders_on) = (
+        module_enabled(core, "focus"),
+        module_enabled(core, "reminders"),
+    );
     let conn = core.db();
-    [focus::next_deadline(&conn), reminders::next_deadline(&conn)]
-        .into_iter()
-        .flatten()
-        .min()
+    [
+        focus_on.then(|| focus::next_deadline(&conn)).flatten(),
+        reminders_on
+            .then(|| reminders::next_deadline(&conn))
+            .flatten(),
+    ]
+    .into_iter()
+    .flatten()
+    .min()
 }
 
 /// Starts the loop. The first tick is the reconciliation after a start: whatever came due
@@ -115,6 +132,96 @@ mod tests {
                 .count(),
             1
         );
+    }
+
+    #[test]
+    fn a_module_that_is_off_dispatches_nothing_and_reports_once_when_turned_on() {
+        let (core, events, _dir) = core();
+        for text in ["Tea", "Call"] {
+            execute(
+                &core,
+                "reminder.create",
+                json!({ "text": text, "in_minutes": 1 }),
+            )
+            .unwrap();
+        }
+        execute(&core, "focus.start", json!({ "minutes": 1 })).unwrap();
+        // Turning Focus off stops the running session; Reminders keeps its records.
+        for module in ["reminders", "focus"] {
+            execute(
+                &core,
+                "modules.set",
+                json!({ "module": module, "enabled": false }),
+            )
+            .unwrap();
+        }
+        assert!(
+            execute(&core, "focus.current", Value::Null)
+                .unwrap()
+                .is_null()
+        );
+        let later = Utc::now() + chrono::Duration::minutes(5);
+        assert_eq!(tick(&core, later), 0);
+        // Nothing overdue keeps the loop awake while the module is off.
+        assert_eq!(next_deadline(&core), None);
+        assert_eq!(
+            execute(&core, "reminder.list", Value::Null).unwrap()[0]["status"],
+            "scheduled"
+        );
+        let err = execute(
+            &core,
+            "reminder.create",
+            json!({ "text": "x", "in_minutes": 1 }),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "module_off");
+
+        let before = events.lock().unwrap().len();
+        // Both came due "meanwhile": make them overdue, then turn the module on.
+        core.db()
+            .execute(
+                "UPDATE reminders SET due_at = '2020-01-01T00:00:00.000Z'",
+                [],
+            )
+            .unwrap();
+        execute(
+            &core,
+            "modules.set",
+            json!({ "module": "reminders", "enabled": true }),
+        )
+        .unwrap();
+        let list = execute(&core, "reminder.list", Value::Null).unwrap();
+        assert!(
+            list.as_array()
+                .unwrap()
+                .iter()
+                .all(|r| r["status"] == "due")
+        );
+        let os: Vec<_> = events.lock().unwrap()[before..]
+            .iter()
+            .filter(|e| e.0 == "notify.os")
+            .cloned()
+            .collect();
+        assert_eq!(os.len(), 1, "one summary, not one per reminder");
+        assert!(os[0].1["title"].as_str().unwrap().contains("2 reminders"));
+        assert_eq!(tick(&core, Utc::now()), 0);
+    }
+
+    #[test]
+    fn a_module_brings_along_what_it_needs_and_takes_along_what_needs_it() {
+        let (core, _, _dir) = core();
+        let set = |module: &str, enabled: bool| {
+            execute(
+                &core,
+                "modules.set",
+                json!({ "module": module, "enabled": enabled }),
+            )
+            .unwrap()["changed"]
+                .clone()
+        };
+        assert_eq!(set("tasks", false), json!(["tasks", "planner"]));
+        assert_eq!(set("planner", true), json!(["planner", "tasks"]));
+        assert_eq!(set("planner", true), json!([]));
     }
 
     #[test]
