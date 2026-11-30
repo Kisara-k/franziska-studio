@@ -4,6 +4,7 @@ import { useState } from "react";
 import { errorText, op, useQuery } from "../core/api";
 import { useSetting } from "../core/state";
 import { Confirm, Notice, Setting, Toggle, formatTime } from "../design/ui";
+import { MemorySettings } from "./MemorySettings";
 
 interface GeneralSetting {
   close_to_tray: boolean;
@@ -164,6 +165,8 @@ export function DataBackups() {
           <span className="mono selectable">{diag?.data_dir}</span>
         </Setting>
       </section>
+
+      <MemorySettings />
 
       <section className="section">
         <h2>Create a backup</h2>

@@ -63,6 +63,12 @@ export interface ThreadSummary {
   created_at: string;
   updated_at: string;
   preview: string | null;
+  /** A private chat never updates memory and is never found from other chats. */
+  mode: "normal" | "private";
+  /** Normal chats: whether the chat updates long-term memory. */
+  memory_writes: boolean;
+  /** Private chats: whether the chat may read memory and other chats. */
+  use_memory: boolean;
 }
 
 export interface Thread extends ThreadSummary {
@@ -150,4 +156,33 @@ export interface Job {
 
 export function useJobs() {
   return useQuery<Job[]>("job.list", null, ["job.changed"]);
+}
+
+/** Background learning from conversations (path 2 of memory) and the search model. */
+export interface LearningStatus {
+  enabled: boolean;
+  running: boolean;
+  stopped: boolean;
+  failures: number;
+  last_run_at: string | null;
+  last_result: string | null;
+  waiting: number;
+  idle_minutes: number;
+  search_model: {
+    installed: boolean;
+    installing: boolean;
+    name: string;
+    download_mb: number;
+    indexed: number;
+  };
+}
+
+export function useLearningStatus() {
+  return useQuery<LearningStatus>("memory.learning_status", null, [
+    "memory.learning",
+    "memory.changed",
+    "settings.changed",
+    "job.changed",
+    "conversation.changed",
+  ]);
 }

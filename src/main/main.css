@@ -370,3 +370,35 @@
 .msg.assistant .md + .cursor {
   margin-top: -1.2em;
 }
+
+/* Chat memory modes */
+.thread-lock {
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  color: var(--info);
+}
+.memory-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  cursor: default;
+}
+.private-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 6px var(--s4);
+  background: var(--info-quiet);
+  color: var(--info);
+  font-size: var(--text-sm);
+  flex: none;
+}
+.private-banner svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}

@@ -65,6 +65,10 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
             "shortcuts",
             json!({ "wheel_hotkey": "Ctrl+Alt+Space", "quick_hotkey": "Ctrl+Shift+Space" }),
         ),
+        (
+            "memory",
+            json!({ "new_chats_update": true, "background_learning": true }),
+        ),
         ("surfaces", json!({ "positions": {} })),
         ("activity", json!({ "paused": false })),
         (
