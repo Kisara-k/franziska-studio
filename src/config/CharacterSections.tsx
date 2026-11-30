@@ -12,6 +12,7 @@ import {
   useProviderStatus,
   useSetting,
 } from "../core/state";
+import { Markdown } from "../design/Markdown";
 import { Field, Notice, Segmented, Setting, Toggle } from "../design/ui";
 import { CharacterSetupExtra } from "./CharacterSetupExtra";
 import "./config.css";
@@ -333,7 +334,7 @@ export function Personality() {
             {preview.busy ? "Asking..." : "Preview"}
           </button>
         </div>
-        {preview.text && <div className="preview-reply selectable">{preview.text}</div>}
+        {preview.text && <Markdown text={preview.text} className="preview-reply" />}
         {preview.error && <Notice tone="danger">{preview.error}</Notice>}
       </section>
     </>

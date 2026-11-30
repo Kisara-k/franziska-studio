@@ -56,7 +56,11 @@ impl MoodFilter {
         if let Some(end) = trimmed.find(']') {
             self.decided = true;
             let tag = &trimmed[1..end];
-            if let Some(mood) = tag.strip_prefix("mood:") {
+            // Models sometimes shorten the tag to the bare mood, as in "[happy]".
+            let bare = presentation::EXPRESSIONS
+                .contains(&tag.trim().to_lowercase().as_str())
+                .then_some(tag);
+            if let Some(mood) = tag.strip_prefix("mood:").or(bare) {
                 self.mood = Some(mood.trim().to_lowercase());
                 let rest = trimmed[end + 1..].trim_start().to_string();
                 self.skip_space = rest.is_empty();
@@ -740,6 +744,9 @@ mod tests {
         assert_eq!(plain.push("Hello"), "Hello");
         let mut other = MoodFilter::default();
         assert_eq!(other.push("[1] first"), "[1] first");
+        let mut short = MoodFilter::default();
+        assert_eq!(short.push("[happy] Added it."), "Added it.");
+        assert_eq!(short.mood.as_deref(), Some("happy"));
     }
 
     #[test]
