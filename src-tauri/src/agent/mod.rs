@@ -409,9 +409,12 @@ async fn run_tool_call(
     let core2 = core.clone();
     let name = op.name;
     let input2 = input.clone();
-    let outcome = tauri::async_runtime::spawn_blocking(move || ops::execute(&core2, name, input2))
-        .await
-        .unwrap_or_else(|e| Err(OpError::internal(e.to_string())));
+    let thread2 = thread_id.to_string();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        ops::execute_for_thread(&core2, &thread2, name, input2)
+    })
+    .await
+    .unwrap_or_else(|e| Err(OpError::internal(e.to_string())));
     let (result, ok) = match outcome {
         Ok(value) => (json!({ "ok": true, "result": value }), true),
         Err(e) => (

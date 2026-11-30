@@ -42,7 +42,6 @@ impl OpDef {
             handler,
         }
     }
-    #[allow(dead_code)]
     pub const fn tool(mut self, schema: fn() -> Value) -> Self {
         self.tool = Some(schema);
         self
@@ -61,8 +60,28 @@ pub fn registry() -> &'static [OpDef] {
         all.extend(crate::system::ops());
         all.extend(crate::jobs::ops());
         all.extend(crate::voice::ops());
+        all.extend(crate::memory::ops());
+        all.extend(crate::extensions::ops());
         all
     })
+}
+
+thread_local! {
+    /// The conversation an agent-initiated operation belongs to, set while it executes.
+    static CALLER_THREAD: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The conversation the running operation was proposed in, when the agent proposed it.
+pub fn caller_thread() -> Option<String> {
+    CALLER_THREAD.with(|c| c.borrow().clone())
+}
+
+/// Executes an operation on behalf of the agent, recording which conversation asked.
+pub fn execute_for_thread(core: &Arc<Core>, thread_id: &str, name: &str, input: Value) -> OpResult {
+    CALLER_THREAD.with(|c| *c.borrow_mut() = Some(thread_id.to_string()));
+    let result = execute(core, name, input);
+    CALLER_THREAD.with(|c| *c.borrow_mut() = None);
+    result
 }
 
 pub fn find(name: &str) -> Option<&'static OpDef> {

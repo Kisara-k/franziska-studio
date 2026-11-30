@@ -5,7 +5,9 @@ mod character;
 mod context;
 mod conversation;
 mod core;
+mod extensions;
 mod jobs;
+mod memory;
 mod ops;
 mod persona;
 mod presentation;
@@ -69,6 +71,7 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .map_err(|e| e.message)?;
     }
     app.manage(core.clone());
+    extensions::start(&core);
     shell::setup(app, &core)?;
     Ok(())
 }
