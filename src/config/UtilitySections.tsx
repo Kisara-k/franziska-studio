@@ -1,4 +1,4 @@
-// C07 Shortcuts & Wheel and C08 Widgets.
+// C07 Shortcuts and C08 Widgets.
 import { Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { errorText, op, useEvent, useQuery } from "../core/api";
@@ -50,7 +50,7 @@ export function Shortcuts() {
     <>
       <div className="page-head">
         <div>
-          <h1>Shortcuts & Wheel</h1>
+          <h1>Shortcuts</h1>
         </div>
         <button className="btn primary" onClick={() => setEditing("new")}>
           <Plus aria-hidden /> New shortcut

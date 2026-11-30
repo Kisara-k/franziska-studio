@@ -1,4 +1,4 @@
-// C02 Character Setup, C03 Personality & Behaviour, C05 AI Providers. Each is configured
+// C02 Character Setup, C03 Personality, C05 AI Providers. Each is configured
 // independently: changing one never changes another.
 import { useEffect, useState } from "react";
 import { Avatar } from "../avatar/Avatar";
@@ -211,7 +211,7 @@ export function Personality() {
     <>
       <div className="page-head">
         <div>
-          <h1>Personality & Behaviour</h1>
+          <h1>Personality</h1>
         </div>
         <div className="row">
           {dirty && <span className="chip warning">Not applied</span>}

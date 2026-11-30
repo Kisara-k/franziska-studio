@@ -1,4 +1,4 @@
-// P05 Tasks & Projects: the authoritative task list.
+// P05 Tasks: the authoritative task list.
 import { Check, ListTodo, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useView } from "../app/nav";
@@ -259,7 +259,7 @@ export function TasksPage() {
       <div className="page-inner">
         <div className="page-head">
           <div>
-            <h1>Tasks & Projects</h1>
+            <h1>Tasks</h1>
             <p>{openCount === 0 ? "Nothing open." : `${openCount} open.`}</p>
           </div>
           <button className="btn" onClick={() => setEditing("new")}>

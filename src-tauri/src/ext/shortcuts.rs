@@ -258,7 +258,7 @@ fn op_run(core: &Arc<Core>, input: Value) -> OpResult {
     if !shortcut["enabled"].as_bool().unwrap_or(false) {
         return Err(OpError::new(
             "disabled",
-            format!("The shortcut \"{name}\" is turned off. Turn it on in Shortcuts & Wheel."),
+            format!("The shortcut \"{name}\" is turned off. Turn it on in Shortcuts."),
         ));
     }
     let payload = &shortcut["payload"];

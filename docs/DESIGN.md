@@ -82,15 +82,15 @@ affects, while the policy behind it has a single home in configuration.
 |---|---|
 | Agent unavailable or no model configured (P03, U3) | C05 AI Providers |
 | Voice input or output unavailable (P03, U3) | C04 Voice |
-| Character and conversation behavior (P02, P03); character surface controls (U2) | C03 Personality & Behaviour; C02 Character Setup |
-| Notification and reminder panel (U6) | C06 Notifications & Interruptions |
-| Activity History (P10) | C10 Permissions & Context |
+| Character and conversation behavior (P02, P03); character surface controls (U2) | C03 Personality; C02 Character Setup |
+| Notification and reminder panel (U6) | C06 Notifications |
+| Activity History (P10) | C10 Permissions |
 | Automations (P12): a rule's shortcut, delivery or capability dependency | C07, C06 or C09 |
-| Wheel action denied, unassigned or in conflict (U4) | C07 Shortcuts & Wheel |
+| Wheel action denied, unassigned or in conflict (U4) | C07 Shortcuts |
 | Widget controls (U5) | C08 Widgets |
-| A tool or capability unavailable or lacking permission (P03, P12, U7) | C09 Modules & Tools |
+| A tool or capability unavailable or lacking permission (P03, P12, U7) | C09 Modules |
 | Operation failure that needs system detail (U7) | C12 Diagnostics |
-| Restore review pending (window status) | C11 Data & Backups |
+| Restore review pending (window status) | C11 Data |
 
 ## Main workspace
 Character (P02) and Conversations (P03) are the core of the workspace and are always present. The
@@ -107,11 +107,11 @@ destinations, not management interfaces of their own.
 | P02 | Character | The character's home: its current state and presence, ongoing topics, follow-ups, shared activities, optional quiet presence, recent personally relevant interactions; enter a conversation; show or hide the desktop character. | Continuity and presence, not another chat or a settings interface; appearance is configured in C02. The destination the window opens on until Today exists. | R11, R12 |
 | P03 | Conversations | Text and voice entry, history, thread, tool results and status, cancellation, context indicators. | General agent workspace; Character links here and shares history and memory. | R10 |
 | P04 | Planner | Schedule, planning and replanning, day and week views, work sessions and timers with controls, available time. | Time allocation and execution; tasks stay owned by P05. Today and widgets may start a timer without opening Planner. | R02 |
-| P05 | Tasks & Projects | Browsing, creation and editing, priorities, status, decomposition, links to plans and goals. | Authoritative task management, not a duplicate calendar. | R03 |
-| P06 | Habits & Routines | Definitions, schedules, completion, intentional pause, routine history. | Repeated behavior is distinct from one-off task completion. | R04 |
-| P07 | Journal & Wellbeing | Journal and reflections, and wellbeing check-ins and history, as clear subviews; optional helpful activities and outcomes. | Both are personal experience records with different browsing and entry needs. If they do not fit one destination coherently, split them into two destinations, not a separate window. | R05, R06 |
-| P08 | Goals & Aspirations | Goals and aspirations, milestones, progress, links to plans, tasks and reflections. | Long-horizon intent, not just projects. | R07 |
-| P09 | Reviews & Insights | Periodic reviews, trends, evidence and cross-domain observations; drill into records. | Derived interpretation, not raw activity logging. | R08 |
+| P05 | Tasks | Browsing, creation and editing, priorities, status, decomposition, links to plans and goals. | Authoritative task management, not a duplicate calendar. | R03 |
+| P06 | Habits | Definitions, schedules, completion, intentional pause, routine history. | Repeated behavior is distinct from one-off task completion. | R04 |
+| P07 | Reflection | Journal and reflections, and wellbeing check-ins and history, as clear subviews; optional helpful activities and outcomes. | Both are personal experience records with different browsing and entry needs. If they do not fit one destination coherently, split them into two destinations, not a separate window. | R05, R06 |
+| P08 | Goals | Goals and aspirations, milestones, progress, links to plans, tasks and reflections. | Long-horizon intent, not just projects. | R07 |
+| P09 | Reviews | Periodic reviews, trends, evidence and cross-domain observations; drill into records. | Derived interpretation, not raw activity logging. | R08 |
 | P10 | Activity History | Chronological activity and work sessions, filters, resumption links; capture status with pause and resume; deletion of records. | Factual history separate from derived reviews; no full screen archive. The opt-in for observing activity is in C10. | R09 |
 | P11 | Personal Memory | Inspect facts, preferences, temporary context and interpretations with sources and freshness; correct or remove derived memories, exclude from personalization or delete sources where supported; explain the scope of each choice. | Personal understanding is not raw conversation history or task state. | R13 |
 | P12 | Automations | Trigger, condition and action editing, enable and pause, authorized scope, recent results and links to their jobs in U7. | Durable rules, not character initiative. Shortcut assignment is in C07 and links here; rule editing is not repeated there. | R16 |
@@ -119,22 +119,22 @@ destinations, not management interfaces of their own.
 ## Configuration workspace
 The sections below are functional responsibilities. Closely related ones may share a navigation
 destination (for example as subviews) when each stays directly reachable, linkable and separately
-understandable. Character Setup, Personality & Behaviour and Voice are always dedicated destinations that
+understandable. Character Setup, Personality and Voice are always dedicated destinations that
 can be configured independently of one another: changing one never changes another.
 
 | Id | Section | Content and primary interactions | Boundaries | Requirements |
 |---|---|---|---|---|
 | C01 | General | General application behavior and lifecycle: startup, what closing the window does, tray and background behavior, quit. | Operational behavior only; nothing about the user's relationship with the agent. | R18 |
 | C02 | Character Setup | Model selection, preview, appearance, expression and animation, desktop presence and placement, showing and hiding the character. | Avatar only. Independent of personality and voice; the application is fully usable with no character. | R12 |
-| C03 | Personality & Behaviour | Communication style, optional character association, support preferences, listening versus advising, character initiative and follow-ups, presence behavior, preview. | Social and presentation behavior. Never grants or changes permissions; interruption policy is in C06 and permission policy in C10. | R11, R12 |
+| C03 | Personality | Communication style, optional character association, support preferences, listening versus advising, character initiative and follow-ups, presence behavior, preview. | Social and presentation behavior. Never grants or changes permissions; interruption policy is in C06 and permission policy in C10. | R11, R12 |
 | C04 | Voice | Input and output engine and device selection, voice selection, speech parameters and preview, activation and interruption controls. | Speech experience only, independent of character and personality; text remains available without it. | R12 |
 | C05 | AI Providers | Model provider selection and connection, credentials, availability and status; connections needed by speech engines that use an external service. | Credentials are entered here and never shown back in full. | R17, R18 |
-| C06 | Notifications & Interruptions | Notification preferences per kind, quiet mode and its schedule, interruption policy for unsolicited output, the policy for reminders missed while the application was not running. | Governs delivery, never whether an authorized operation or state change happens (N4). Reminders themselves are managed in U6. | R15, R18, N4 |
-| C07 | Shortcuts & Wheel | Create, edit, assign and disable shortcuts for internal operations, scoped desktop actions, agent invocation and automation sequences; hotkeys; wheel contents; conflict and permission feedback. | Links to automation rules in P12 instead of editing them. Deterministic shortcuts need no model. | R14 |
+| C06 | Notifications | Notification preferences per kind, quiet mode and its schedule, interruption policy for unsolicited output, the policy for reminders missed while the application was not running. | Governs delivery, never whether an authorized operation or state change happens (N4). Reminders themselves are managed in U6. | R15, R18, N4 |
+| C07 | Shortcuts | Create, edit, assign and disable shortcuts for internal operations, scoped desktop actions, agent invocation and automation sequences; hotkeys; wheel contents; conflict and permission feedback. | Links to automation rules in P12 instead of editing them. Deterministic shortcuts need no model. | R14 |
 | C08 | Widgets | Which widgets are enabled, shown or hidden individually, and their placement and behavior. | Widgets show shared state; they hold no settings of the features they display. | R14 |
-| C09 | Modules & Tools | Enabled capability modules, tool and integration configuration, health and status, scoped permissions per capability. | Capability management; no marketplace. A disabled capability is no longer available to the agent or to rules. | R17 |
-| C10 | Permissions & Context | Activity context opt-in; global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
-| C11 | Data & Backups | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
+| C09 | Modules | Enabled capability modules, tool and integration configuration, health and status, scoped permissions per capability. | Capability management; no marketplace. A disabled capability is no longer available to the agent or to rules. | R17 |
+| C10 | Permissions | Activity context opt-in; global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
+| C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
 | C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. Shows no more private content than the logs hold. | R18, N9 |
 
 ## Shared panels and desktop surfaces
