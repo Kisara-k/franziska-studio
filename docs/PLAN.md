@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Plan
@@ -32,6 +32,9 @@ new milestone takes the next unused number.
 | M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | |
 | M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | |
 | M10 | Evolve through use | all | a usable baseline | |
+| M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | [m11-modules-memory-character](plans/m11-modules-memory-character.md) |
+| M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | same plan |
+| M13 | Full-body character and the orb | R12, N9 | M3 | same plan |
 
 Each milestone leaves the repository working and demonstrable.
 
@@ -120,6 +123,11 @@ running timer. Scenarios: S02, S07 (decomposition), S10 to S12, S27 to S32, S42.
 Keep a working release in regular use. Classify issues as blocking (wrong behavior, data or
 security), important (repeated friction) or refinement; fix blockers at once. Measure before large
 rewrites and change the design where use contradicts it.
+
+### M11 to M13: modules, memory modes, full-body character
+Requested on 2026-12-01 ahead of M8. Gates: S44 (M11), S45 and S46 (M12), S47 with a repeated idle
+measurement (M13). M12 delivers the memory maintenance job of S38 as a bounded job; M8 adds only
+its scheduling policy.
 
 ### Personal-use readiness
 Not a milestone. Before relying on a build with real personal data (normally right after M1): a

@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Observable acceptance scenarios S01 to S43. Each states a situation and the result a person or a test
+Observable acceptance scenarios S01 to S47. Each states a situation and the result a person or a test
 must be able to observe. They are expected behavior, not test results. Which scenarios a milestone
 must pass is set by the gates in [PLAN.md](PLAN.md); which requirement each one represents is in the
 Scenario column of [SPEC.md](SPEC.md). How the application produces these results is in
@@ -74,6 +74,15 @@ character fails.
 | S40 | Quiet mode, or an unsuitable moment for interruption | Unsolicited output is suppressed or deferred as configured while timers and reminders still update, and is not released in a flood afterwards. High initiative never overrides a disabled rule or a denied permission. A delivery restriction never cancels an authorized operation. |
 | S41 | An automation conflicts or a tool or job fails | An explicit failed, partial or cancelled status with an actionable error in Background Operations, notified according to policy. No blind retry of an uncertain effect. A rule changed, disabled or revoked before dispatch runs nothing new, and effects already made are reported. |
 | S42 | Sleep, restart or a missed due time | On resume, an overdue running timer is finalized once, a paused timer stays paused and the missed-reminder policy is applied once, without claiming delivery that did not happen. A second launch in the same profile dispatches nothing; a dev or test profile dispatches nothing for the personal profile. Restoring an older backup in isolation recovers the records, keeps background execution suspended until review, preserves newer exclusions and execution records where available, replays no unknown earlier effect, and says so where newer records are missing. |
+
+## Modules, memory modes and the character (S44 to S47)
+
+| Id | Situation | Expected result |
+|---|---|---|
+| S44 | Turn modules off and on again | With Tasks, Focus and Reminders off, conversation and the remaining modules stay usable; the disabled modules' destinations, widgets, wheel entries and tools are gone and a due reminder does not fire. Turning them on restores their data, and what fell due meanwhile is reported once. |
+| S45 | Chat with the memory switch off, then on | With the switch off nothing is added to long-term memory, during the chat or afterwards, and another chat can still find what was said. With it on, a stated fact is saved during the chat and background learning, when allowed, may add what was not saved. |
+| S46 | Use a private chat | Nothing from it reaches long-term memory and no other chat can find or reference it. It stays listed after a restart like any chat. With its memory use on it recalls remembered facts and other normal chats; with it off it recalls neither. |
+| S47 | Show the character in full body with the orb | The full-body character and the orb follow idle, listening, thinking and speaking; the orb alone works without a 3D model; replacing the model changes nothing else; reduced motion is respected. |
 
 ## S43: a complete day
 
