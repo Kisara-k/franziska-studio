@@ -9,6 +9,7 @@ mod embed;
 mod ext;
 mod extensions;
 mod jobs;
+mod learn;
 mod memory;
 mod ops;
 mod persona;
@@ -75,6 +76,7 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
     app.manage(core.clone());
     extensions::start(&core);
+    learn::start(&core);
     shell::setup(app, &core)?;
     Ok(())
 }

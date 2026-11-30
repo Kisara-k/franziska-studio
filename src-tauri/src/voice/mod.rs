@@ -10,7 +10,6 @@ use crate::ops::{OpDef, Risk};
 use crate::settings;
 use engine::Cmd;
 use futures_util::StreamExt;
-use rusqlite::OptionalExtension;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};

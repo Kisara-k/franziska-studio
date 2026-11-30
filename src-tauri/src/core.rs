@@ -78,6 +78,9 @@ pub struct Core {
     pub turn_notes: Mutex<HashMap<String, String>>,
     /// The embedding model, loaded on first use when it is installed.
     pub embedder: Mutex<Option<Arc<dyn crate::embed::Embedder>>>,
+    pub embed_installing: std::sync::atomic::AtomicBool,
+    /// Background learning from conversations: whether it runs, and how it last went.
+    pub learning: crate::learn::State,
 }
 
 impl Core {
@@ -102,6 +105,8 @@ impl Core {
             hotkey_errors: Mutex::new(HashMap::new()),
             turn_notes: Mutex::new(HashMap::new()),
             embedder: Mutex::new(None),
+            embed_installing: Default::default(),
+            learning: Default::default(),
         })
     }
 
