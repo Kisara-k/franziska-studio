@@ -8,7 +8,11 @@ import { clock, useFocus, type Task } from "../core/ext";
 export function FocusControls(props: { compact?: boolean }) {
   const { session, remainingMs } = useFocus();
   const [error, setError] = useState<string | null>(null);
-  const run = (name: string) => op(name).then(() => setError(null), (e) => setError(errorText(e)));
+  const run = (name: string) =>
+    op(name).then(
+      () => setError(null),
+      (e) => setError(errorText(e)),
+    );
   if (!session) return null;
   const paused = session.status === "paused";
   return (
@@ -32,7 +36,11 @@ export function FocusControls(props: { compact?: boolean }) {
             <Pause aria-hidden /> {!props.compact && "Pause"}
           </button>
         )}
-        <button className="btn" onClick={() => run("focus.stop")} title="Stop the session now. The time focused so far is recorded.">
+        <button
+          className="btn"
+          onClick={() => run("focus.stop")}
+          title="Stop the session now. The time focused so far is recorded."
+        >
           <Square aria-hidden /> {!props.compact && "Stop"}
         </button>
       </div>
@@ -51,7 +59,10 @@ export function FocusCard(props: { tasks?: Task[]; defaultTaskId?: string | null
   const [error, setError] = useState<string | null>(null);
   if (session) return <FocusControls />;
   const start = (m: number) =>
-    op("focus.start", { minutes: m, task_id: taskId || null }).then(() => setError(null), (e) => setError(errorText(e)));
+    op("focus.start", { minutes: m, task_id: taskId || null }).then(
+      () => setError(null),
+      (e) => setError(errorText(e)),
+    );
   return (
     <div className="focus-start">
       <div className="row" style={{ flexWrap: "wrap" }}>
@@ -73,7 +84,13 @@ export function FocusCard(props: { tasks?: Task[]; defaultTaskId?: string | null
           onChange={(e) => setMinutes(Number(e.target.value))}
         />
         {props.tasks && (
-          <select className="select" aria-label="Task to focus on" style={{ height: 24, maxWidth: 220 }} value={taskId} onChange={(e) => setTaskId(e.target.value)}>
+          <select
+            className="select"
+            aria-label="Task to focus on"
+            style={{ height: 24, maxWidth: 220 }}
+            value={taskId}
+            onChange={(e) => setTaskId(e.target.value)}
+          >
             <option value="">No task</option>
             {props.tasks
               .filter((t) => t.status === "open")

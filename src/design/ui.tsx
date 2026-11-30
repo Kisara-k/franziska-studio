@@ -96,7 +96,12 @@ export function Empty(props: { icon?: ReactNode; title: string; children?: React
 }
 
 /** A modal dialog: focus moves in, Escape closes, focus returns to the opener. */
-export function Dialog(props: { title: string; onClose: () => void; children: ReactNode; actions: ReactNode }) {
+export function Dialog(props: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => {
