@@ -47,6 +47,9 @@ pub trait Embedder: Send + Sync {
     /// One unit-length vector per text. `query` marks a search query as opposed to stored
     /// text; this model was trained with a different prefix for each.
     fn embed(&self, texts: &[String], query: bool) -> Result<Vec<Vec<f32>>, String>;
+    /// Cosine similarity that counts as related, and the higher bar for a confident match.
+    /// These depend on the model: each spreads its scores differently.
+    fn thresholds(&self) -> (f32, f32);
 }
 
 pub fn dir(core: &Core) -> PathBuf {
@@ -113,6 +116,12 @@ impl Embedder for LocalEmbedder {
         }
         Ok(vectors)
     }
+
+    /// Measured with this model on short texts: related pairs score about 0.80 to 0.82,
+    /// unrelated ones 0.72 to 0.76.
+    fn thresholds(&self) -> (f32, f32) {
+        (0.79, 0.84)
+    }
 }
 
 pub fn normalize(v: &mut [f32]) {
@@ -168,6 +177,9 @@ pub mod testing {
     impl Embedder for FakeEmbedder {
         fn id(&self) -> &str {
             "fake"
+        }
+        fn thresholds(&self) -> (f32, f32) {
+            (0.3, 0.6)
         }
         fn embed(&self, texts: &[String], _query: bool) -> Result<Vec<Vec<f32>>, String> {
             Ok(texts

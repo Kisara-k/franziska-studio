@@ -93,6 +93,44 @@ fn exclusions(conn: &Connection) -> Result<Vec<Value>, OpError> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+/// Keeps the keyword index in step with one item: only an active item can be found.
+fn reindex(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM memory_fts WHERE memory_id = ?1", [id])?;
+    conn.execute(
+        "INSERT INTO memory_fts(content, memory_id) SELECT content, id FROM memories WHERE id = ?1 AND status = 'active'",
+        [id],
+    )?;
+    // The vector belongs to the old wording, or to an item that is gone.
+    conn.execute(
+        "DELETE FROM embeddings WHERE owner_kind = 'memory' AND owner_id = ?1",
+        [id],
+    )?;
+    Ok(())
+}
+
+/// Path 1, saving during a chat: refuses when the chat the character is in may not update
+/// memory. Enforced here, in the core, so that it holds whatever the model tries. A call
+/// that comes from no chat (the user's own entry) passes.
+pub fn guard(conn: &Connection, thread: Option<&str>) -> Result<(), OpError> {
+    let Some(thread) = thread else {
+        return Ok(());
+    };
+    let flags = crate::conversation::flags(conn, thread)?;
+    if flags.private {
+        return Err(OpError::new(
+            "private_chat",
+            "This is a private chat: nothing from it is remembered.",
+        ));
+    }
+    if !flags.memory_writes {
+        return Err(OpError::new(
+            "memory_off",
+            "Memory is off for this chat: nothing from it is remembered.",
+        ));
+    }
+    Ok(())
+}
+
 /// Why a proposed memory may not be stored, if it may not.
 fn blocked(conn: &Connection, content: &str) -> Result<Option<&'static str>, OpError> {
     for exclusion in exclusions(conn)? {
@@ -109,21 +147,31 @@ fn blocked(conn: &Connection, content: &str) -> Result<Option<&'static str>, OpE
             ));
         }
     }
+    // What a newer item replaced is out of date and must not be learned again.
+    for old in list(conn, "superseded")? {
+        if similarity(content, old["content"].as_str().unwrap_or("")) >= 0.9 {
+            return Ok(Some(
+                "A newer memory replaced this one. It was not saved again.",
+            ));
+        }
+    }
     Ok(None)
 }
 
 #[derive(Deserialize)]
-struct AddInput {
-    kind: String,
-    content: String,
+pub struct AddInput {
+    pub kind: String,
+    pub content: String,
     /// True when this is the character's inference and not something the user stated.
     #[serde(default)]
-    tentative: bool,
+    pub tentative: bool,
     /// What the user said that this is based on.
-    source_excerpt: Option<String>,
+    pub source_excerpt: Option<String>,
 }
 
-fn add(core: &Arc<Core>, input: AddInput, origin: &str, thread: Option<String>) -> OpResult {
+/// The one way a memory is stored, for both write paths and the user's own entry: the
+/// exclusion, removal and duplicate checks all happen here.
+pub fn add(core: &Arc<Core>, input: AddInput, origin: &str, thread: Option<String>) -> OpResult {
     let content = input.content.trim();
     if content.is_empty() {
         return Err(OpError::invalid("There is nothing to remember"));
@@ -157,15 +205,17 @@ fn add(core: &Arc<Core>, input: AddInput, origin: &str, thread: Option<String>) 
                     "UPDATE memories SET content = ?2, certainty = ?3, updated_at = ?4 WHERE id = ?1",
                     (&id, content, if keep_confirmed { "confirmed" } else { certainty }, now()),
                 )?;
+                reindex(&conn, &id)?;
                 id
             }
             None => {
                 let id = new_id();
                 conn.execute(
-                    "INSERT INTO memories(id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6, ?7, ?8, ?8)",
+                    "INSERT INTO memories(id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at, valid_from)
+                     VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6, ?7, ?8, ?8, ?8)",
                     (&id, &input.kind, content, certainty, origin, thread, input.source_excerpt, now()),
                 )?;
+                reindex(&conn, &id)?;
                 id
             }
         }
@@ -181,7 +231,9 @@ fn op_add(core: &Arc<Core>, input: Value) -> OpResult {
 /// The same operation as offered to the character: the item records the conversation it
 /// came from, and exclusions apply.
 fn op_remember(core: &Arc<Core>, input: Value) -> OpResult {
-    add(core, parse(input)?, "conversation", ops::caller_thread())
+    let thread = ops::caller_thread();
+    guard(&core.db(), thread.as_deref())?;
+    add(core, parse(input)?, "conversation", thread)
 }
 
 #[derive(Deserialize)]
@@ -246,7 +298,9 @@ fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
         "UPDATE memories SET content = ?2, kind = ?3, certainty = ?4, updated_at = ?5 WHERE id = ?1",
         (&input.id, content, kind, certainty, now()),
     )?;
+    reindex(&conn, &input.id)?;
     drop(conn);
+    forget_from_profile(core);
     core.emit("memory.changed", json!({ "id": input.id }));
     get(&core.db(), &input.id)
 }
@@ -267,6 +321,8 @@ fn op_remove(core: &Arc<Core>, input: Value) -> OpResult {
     if changed == 0 {
         return Err(OpError::not_found("The memory"));
     }
+    reindex(&core.db(), &input.id)?;
+    forget_from_profile(core);
     core.emit("memory.changed", json!({ "id": input.id }));
     Ok(
         json!({ "removed": true, "scope": "The remembered item was removed. The conversation it came from is unchanged, and the item will not be learned from it again." }),
@@ -287,7 +343,9 @@ fn op_exclude(core: &Arc<Core>, input: Value) -> OpResult {
             "UPDATE memories SET status = 'removed', updated_at = ?2 WHERE id = ?1",
             (&input.id, now()),
         )?;
+        reindex(&conn, &input.id)?;
     }
+    forget_from_profile(core);
     core.emit("memory.changed", json!({ "id": input.id }));
     Ok(
         json!({ "excluded": true, "scope": "The item was removed and its subject is excluded: nothing similar is remembered or used again. Conversations that mention it are unchanged." }),
@@ -314,13 +372,16 @@ fn op_exclusion_add(core: &Arc<Core>, input: Value) -> OpResult {
         // Anything already remembered about it goes too.
         for item in list(&conn, "active")? {
             if similarity(content, item["content"].as_str().unwrap_or("")) >= 0.6 {
+                let id = item["id"].as_str().unwrap_or("");
                 conn.execute(
                     "UPDATE memories SET status = 'removed', updated_at = ?2 WHERE id = ?1",
-                    (item["id"].as_str().unwrap_or(""), now()),
+                    (id, now()),
                 )?;
+                reindex(&conn, id)?;
             }
         }
     }
+    forget_from_profile(core);
     core.emit("memory.changed", json!({}));
     Ok(json!({ "excluded": true }))
 }
@@ -357,12 +418,21 @@ fn op_delete_source(core: &Arc<Core>, input: Value) -> OpResult {
     }
     {
         let conn = core.db();
-        conn.execute("DELETE FROM threads WHERE id = ?1", [&thread])?;
+        crate::conversation::delete_thread(&conn, &thread)?;
         conn.execute(
             "UPDATE memories SET status = 'removed', source_excerpt = NULL, updated_at = ?2 WHERE source_thread = ?1",
             (&thread, now()),
         )?;
+        conn.execute(
+            "DELETE FROM memory_fts WHERE memory_id IN (SELECT id FROM memories WHERE source_thread = ?1)",
+            [&thread],
+        )?;
+        conn.execute(
+            "DELETE FROM embeddings WHERE owner_kind = 'memory' AND owner_id IN (SELECT id FROM memories WHERE source_thread = ?1)",
+            [&thread],
+        )?;
     }
+    forget_from_profile(core);
     core.emit("memory.changed", json!({}));
     core.emit(
         "conversation.changed",
@@ -378,30 +448,143 @@ struct SearchInput {
     query: String,
 }
 
-/// Items ranked by relevance to a text. Used by the character to recall selectively.
-pub fn relevant(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Value>, OpError> {
-    let mut scored: Vec<(f64, Value)> = list(conn, "active")?
-        .into_iter()
-        .map(|m| {
-            let mut score = similarity(text, m["content"].as_str().unwrap_or(""));
-            // Preferences shape every reply, so they are always considered a little relevant.
-            if m["kind"] == "preference" {
-                score += 0.2;
-            }
-            (score, m)
-        })
-        .collect();
-    // Word overlap misses paraphrase ("my job" against "works as a nurse"), so items that
-    // do not match are not dropped: the best matches come first and the most recent fill
-    // the rest of the small allowance. The list was read newest first and the sort is
-    // stable, which keeps that order among equals.
-    scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    Ok(scored.into_iter().take(limit).map(|(_, m)| m).collect())
+/// Reading memory from a chat: a private chat with memory use switched off may not.
+fn guard_read(core: &Core) -> Result<(), OpError> {
+    if let Some(thread) = ops::caller_thread()
+        && !crate::conversation::flags(&core.db(), &thread)?.may_read()
+    {
+        return Err(OpError::new(
+            "memory_not_used",
+            "This private chat does not use memory or other chats.",
+        ));
+    }
+    Ok(())
 }
 
 fn op_search(core: &Arc<Core>, input: Value) -> OpResult {
     let input: SearchInput = parse(input)?;
-    Ok(json!(relevant(&core.db(), &input.query, 12)?))
+    guard_read(core)?;
+    Ok(json!(crate::recall::memories(core, &input.query, 12)?))
+}
+
+/// Finds what was said in other chats. Private chats are never among the results, and the
+/// chat that asks is left out: its own history is already in view.
+fn op_search_chats(core: &Arc<Core>, input: Value) -> OpResult {
+    let input: SearchInput = parse(input)?;
+    guard_read(core)?;
+    let thread = ops::caller_thread();
+    Ok(json!(crate::recall::conversations(
+        core,
+        &input.query,
+        thread.as_deref(),
+        6,
+        false
+    )?))
+}
+
+// ---- the profile ----------------------------------------------------------------------
+
+/// The short profile of the user that accompanies every message, if there is one.
+pub fn profile(conn: &Connection) -> Result<Option<Value>, OpError> {
+    Ok(conn
+        .query_row(
+            "SELECT content, edited_by_user, updated_at FROM memory_profile WHERE id = 1",
+            [],
+            |r| {
+                Ok(json!({
+                    "content": r.get::<_, String>(0)?,
+                    "edited_by_user": r.get::<_, bool>(1)?,
+                    "updated_at": r.get::<_, String>(2)?,
+                }))
+            },
+        )
+        .optional()?)
+}
+
+/// Stores the profile. Background learning never replaces one the user wrote.
+pub fn set_profile(conn: &Connection, content: &str, by_user: bool) -> Result<bool, OpError> {
+    let content = content.trim();
+    if content.is_empty() {
+        conn.execute("DELETE FROM memory_profile WHERE id = 1", [])?;
+        return Ok(true);
+    }
+    let changed = conn.execute(
+        "INSERT INTO memory_profile(id, content, edited_by_user, updated_at) VALUES (1, ?1, ?2, ?3)
+         ON CONFLICT(id) DO UPDATE SET content = excluded.content, edited_by_user = excluded.edited_by_user,
+           updated_at = excluded.updated_at
+         WHERE ?2 = 1 OR memory_profile.edited_by_user = 0",
+        (content, by_user, now()),
+    )?;
+    Ok(changed == 1)
+}
+
+/// After something was removed, corrected or excluded, the profile the application wrote
+/// may still say it. It is dropped and written again from what is left the next time
+/// background learning runs. A profile the user wrote is theirs and stays.
+fn forget_from_profile(core: &Core) {
+    let _ = core
+        .db()
+        .execute("DELETE FROM memory_profile WHERE edited_by_user = 0", []);
+}
+
+fn op_profile(core: &Arc<Core>, _input: Value) -> OpResult {
+    Ok(profile(&core.db())?.unwrap_or(Value::Null))
+}
+
+#[derive(Deserialize)]
+struct ProfileInput {
+    content: String,
+}
+
+/// The user's own wording of the profile. Saving it empty hands it back to the application.
+fn op_profile_set(core: &Arc<Core>, input: Value) -> OpResult {
+    let input: ProfileInput = parse(input)?;
+    set_profile(&core.db(), &input.content, true)?;
+    core.emit("memory.changed", json!({}));
+    Ok(profile(&core.db())?.unwrap_or(Value::Null))
+}
+
+/// Path 2, background learning: replaces an item with a newer statement about the same
+/// thing. The new statement passes every check a new memory passes, and the old item is
+/// replaced only if it is still active at this moment: an item the user removed or
+/// excluded while the model was thinking stays as the user left it.
+pub fn supersede(
+    core: &Arc<Core>,
+    old_id: &str,
+    input: AddInput,
+    thread: Option<String>,
+) -> OpResult {
+    if get(&core.db(), old_id)?["status"] != "active" {
+        return Err(OpError::conflict(
+            "The item to replace is no longer active.",
+        ));
+    }
+    let new = add(core, input, "background", thread)?;
+    let new_id = new["id"].as_str().unwrap_or_default();
+    if new_id != old_id {
+        let conn = core.db();
+        let replaced = conn.execute(
+            "UPDATE memories SET status = 'superseded', superseded_by = ?2, updated_at = ?3 WHERE id = ?1 AND status = 'active'",
+            (old_id, new_id, now()),
+        )?;
+        if replaced == 1 {
+            reindex(&conn, old_id)?;
+        }
+    }
+    core.emit("memory.changed", json!({ "id": new_id }));
+    Ok(new)
+}
+
+/// Every active item, newest first, for ranking.
+pub fn active(conn: &Connection) -> Result<Vec<Value>, OpError> {
+    list(conn, "active")
+}
+
+pub fn excluded_subjects(conn: &Connection) -> Result<Vec<String>, OpError> {
+    Ok(exclusions(conn)?
+        .iter()
+        .filter_map(|e| e["content"].as_str().map(str::to_string))
+        .collect())
 }
 
 // ---- topics ---------------------------------------------------------------------------
@@ -440,6 +623,7 @@ fn op_topic_note(core: &Arc<Core>, input: Value) -> OpResult {
     let thread = ops::caller_thread();
     let id = {
         let conn = core.db();
+        guard(&conn, thread.as_deref())?;
         if let Some(reason) = blocked(&conn, &format!("{title} {}", input.summary))? {
             return Err(OpError::new("excluded", reason));
         }
@@ -494,9 +678,17 @@ fn op_topic_delete(core: &Arc<Core>, input: Value) -> OpResult {
 /// What the character is told about the user for this message: a few relevant items, each
 /// with its date and whether it is confirmed, and the open topics.
 pub fn for_prompt(core: &Core, latest_user_text: &str) -> String {
+    // Ranked before the database is taken: ranking may run the embedding model.
+    let items = crate::recall::memories(core, latest_user_text, PROMPT_ITEMS);
     let conn = core.db();
     let mut out = String::new();
-    if let Ok(items) = relevant(&conn, latest_user_text, PROMPT_ITEMS)
+    if let Ok(Some(profile)) = profile(&conn) {
+        out.push_str(&format!(
+            "Who the user is, in short (your standing picture of them):\n{}\n",
+            profile["content"].as_str().unwrap_or("")
+        ));
+    }
+    if let Ok(items) = items
         && !items.is_empty()
     {
         out.push_str("What you remember about the user that may be relevant (use it naturally; do not recite it):\n");
@@ -584,6 +776,15 @@ pub fn ops() -> Vec<OpDef> {
             op_search,
         )
         .tool(search_schema),
+        OpDef::new(
+            "memory.search_chats",
+            "Search your earlier conversations with the user for what was said about a subject. Use it when they refer to something from another conversation that you do not remember.",
+            Risk::Read,
+            op_search_chats,
+        )
+        .tool(search_schema),
+        OpDef::new("memory.profile", "The short profile of the user", Risk::Read, op_profile),
+        OpDef::new("memory.set_profile", "Write the profile yourself, or clear it", Risk::Write, op_profile_set),
         OpDef::new("memory.update", "Correct or confirm a memory", Risk::Write, op_update),
         OpDef::new("memory.remove", "Remove a remembered item, keeping its source", Risk::Write, op_remove),
         OpDef::new("memory.exclude", "Remove an item and exclude its subject from personalization", Risk::Write, op_exclude),

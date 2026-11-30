@@ -14,6 +14,7 @@ mod ops;
 mod persona;
 mod presentation;
 mod profile;
+mod recall;
 mod secrets;
 mod settings;
 mod shell;
