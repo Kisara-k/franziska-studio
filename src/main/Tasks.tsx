@@ -260,10 +260,7 @@ export function TasksPage() {
         <div className="page-head">
           <div>
             <h1>Tasks & Projects</h1>
-            <p>
-              {openCount === 0 ? "Nothing open." : `${openCount} open.`} The same list the character and the
-              widgets use.
-            </p>
+            <p>{openCount === 0 ? "Nothing open." : `${openCount} open.`}</p>
           </div>
           <button className="btn" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> New task with details

@@ -44,7 +44,6 @@ export function CharacterSetup() {
       <div className="page-head">
         <div>
           <h1>Character Setup</h1>
-          <p>How the character looks and where it appears. Personality and voice are separate.</p>
         </div>
       </div>
 
@@ -96,10 +95,6 @@ export function CharacterSetup() {
         <div className="col">
           <section className="section">
             <h2>Character</h2>
-            <p className="hint">
-              Choose a character to preview it, then apply. Only the appearance changes; personality, voice
-              and conversations stay as they are.
-            </p>
             <div className="pack-list" role="radiogroup" aria-label="Character">
               {(packs.data ?? []).map((p) => (
                 <button
@@ -143,17 +138,12 @@ export function CharacterSetup() {
               holding a <span className="mono">.vrm</span> model, or images named after states (
               <span className="mono">idle</span>, <span className="mono">thinking</span>,{" "}
               <span className="mono">speaking</span>, <span className="mono">listening</span>) or expressions.
-              Only use assets you have a license for.
             </p>
           </section>
 
           <section className="section">
             <h2>Desktop presence</h2>
-            <Setting
-              title="Show the character on the desktop"
-              hint="Hiding it stops nothing: conversation and everything else continue."
-              id="visible"
-            >
+            <Setting title="Show the character on the desktop" id="visible">
               <Toggle
                 label="Show the character on the desktop"
                 checked={state.visible}
@@ -222,7 +212,6 @@ export function Personality() {
       <div className="page-head">
         <div>
           <h1>Personality & Behaviour</h1>
-          <p>How the character talks and supports you. This never changes what it is allowed to do.</p>
         </div>
         <div className="row">
           {dirty && <span className="chip warning">Not applied</span>}
@@ -237,7 +226,7 @@ export function Personality() {
 
       <section className="section">
         <h2>Manner</h2>
-        <Setting title="Name" hint="What the character calls itself.">
+        <Setting title="Name">
           <input
             className="input"
             style={{ width: 180 }}
@@ -273,20 +262,14 @@ export function Personality() {
             )}
           </Field>
         </div>
-        <Setting
-          title="Plain responses"
-          hint="Neutral wording with no role play or expression. Everything else works the same."
-        >
+        <Setting title="Plain responses" hint="Neutral wording with no role play or expression.">
           <Toggle label="Plain responses" checked={draft.plain} onChange={(plain) => set({ plain })} />
         </Setting>
       </section>
 
       <section className="section">
         <h2>Support</h2>
-        <Setting
-          title="When you share something difficult"
-          hint="Whether the character mostly listens or offers advice."
-        >
+        <Setting title="When you share something difficult">
           <Segmented
             label="Listening versus advising"
             value={draft.support}
@@ -298,10 +281,7 @@ export function Personality() {
             onChange={(support) => set({ support })}
           />
         </Setting>
-        <Setting
-          title="Initiative"
-          hint="How readily it asks follow-up questions and offers ideas within a conversation."
-        >
+        <Setting title="Initiative">
           <Segmented
             label="Initiative"
             value={draft.initiative}
@@ -318,10 +298,6 @@ export function Personality() {
 
       <section className="section">
         <h2>Preview</h2>
-        <p className="hint">
-          Try the settings above on a sample message before applying. The preview is not saved to any
-          conversation.
-        </p>
         <div className="row" style={{ alignItems: "stretch" }}>
           <input
             className="input grow"
@@ -375,7 +351,7 @@ export function Providers() {
       <div className="page-head">
         <div>
           <h1>AI Providers</h1>
-          <p>The model the character thinks with. Any OpenAI-compatible endpoint works, local or remote.</p>
+          <p>Any OpenAI-compatible endpoint works, local or remote.</p>
         </div>
         <span className={`chip ${status.data.configured ? "ok" : "warning"}`}>
           {status.data.configured ? "Configured" : "Not configured"}

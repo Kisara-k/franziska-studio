@@ -1,4 +1,5 @@
 // C06 Notifications & Interruptions, C09 Modules & Tools, C10 Permissions & Context.
+import { nav } from "../app/nav";
 import { useSetting } from "../core/state";
 import { Notice, Segmented, Setting, Toggle } from "../design/ui";
 
@@ -24,10 +25,6 @@ export function Notifications() {
       <div className="page-head">
         <div>
           <h1>Notifications & Interruptions</h1>
-          <p>
-            How and when you are told things. This governs delivery only: timers still finish and reminders
-            still come due, and each stays listed in the notifications panel.
-          </p>
         </div>
       </div>
       <section className="section">
@@ -62,9 +59,7 @@ export function Notifications() {
       </section>
       <section className="section" id="quiet">
         <h2>Quiet mode</h2>
-        <p className="hint">
-          Holds back output you did not ask for. Nothing held back is released in a burst afterwards.
-        </p>
+        <p className="hint">Holds back output you did not ask for.</p>
         <Setting title="Quiet mode now">
           <Toggle label="Quiet mode" checked={s.quiet} onChange={(quiet) => set({ quiet })} />
         </Setting>
@@ -107,7 +102,7 @@ export function Notifications() {
         <h2>Unsolicited output</h2>
         <Setting
           title="Let the character comment when a focus session completes"
-          hint="One short remark in the latest conversation, after the session was recorded and announced. Never in quiet mode, and only with a model configured."
+          hint="One short remark in the latest conversation. Not in quiet mode."
         >
           <Toggle
             label="Character comment on completion"
@@ -160,10 +155,7 @@ export function Modules() {
       <div className="page-head">
         <div>
           <h1>Modules & Tools</h1>
-          <p>
-            What the character can use. A module that is off is not offered to it at all; you can still use
-            that feature yourself in the main workspace.
-          </p>
+          <p>A module that is off is not offered to the character. You can still use the feature yourself.</p>
         </div>
       </div>
       <section className="section">
@@ -175,7 +167,15 @@ export function Modules() {
           </Setting>
         ))}
       </section>
-      <Notice>How far the character may act with these is set in Permissions & Context.</Notice>
+      <Notice
+        action={
+          <button className="btn small" onClick={() => nav.openConfig("C10")}>
+            Open
+          </button>
+        }
+      >
+        How far the character may act with these is set in Permissions & Context.
+      </Notice>
     </>
   );
 }
@@ -193,9 +193,6 @@ export function Permissions() {
       <div className="page-head">
         <div>
           <h1>Permissions & Context</h1>
-          <p>
-            What the character may do on its own and which context it may see. Personality never changes this.
-          </p>
         </div>
       </div>
       <section className="section" id="agent-actions">

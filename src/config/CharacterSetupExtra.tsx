@@ -18,10 +18,6 @@ export function CharacterSetupExtra() {
     <>
       <section className="section" id="samples">
         <h2>Sample 3D characters</h2>
-        <p className="hint">
-          Rigged VRM models published as samples by the VRM Consortium. They are downloaded from the publisher
-          when you ask, with their license note, and appear in the list above.
-        </p>
         {(samples.data ?? []).map((s) => (
           <Setting key={s.id} title={s.name} hint={`${s.credit}. ${s.license}. About ${s.size_mb} MB.`}>
             {s.installed ? (
@@ -70,7 +66,7 @@ export function CharacterSetupExtra() {
             onChange={(framing) => op("character.set_rendering", { framing })}
           />
         </Setting>
-        <Setting title="Follow the pointer" hint="Eyes and head turn toward the mouse pointer.">
+        <Setting title="Follow the pointer">
           <Toggle
             label="Follow the pointer"
             checked={character.follow_cursor}

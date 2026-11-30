@@ -35,9 +35,6 @@ export function Voice() {
       <div className="page-head">
         <div>
           <h1>Voice</h1>
-          <p>
-            Speak to the character and hear it reply. Speech runs on this computer; text always keeps working.
-          </p>
         </div>
         <span className={`chip ${installed ? "ok" : "warning"}`}>
           {installed ? "Ready" : "Not installed"}
@@ -51,12 +48,12 @@ export function Voice() {
           locally. They are downloaded once (about {s.download_size_mb} MB) into{" "}
           <span className="mono selectable">{s.models_dir}</span>.
         </p>
-        <Setting title="Speech recognition" hint="Turns what you say into text for the same conversation.">
+        <Setting title="Speech recognition">
           <span className={`chip ${s.stt_installed ? "ok" : "warning"}`}>
             {s.stt_installed ? "Installed" : "Missing"}
           </span>
         </Setting>
-        <Setting title="Speech output" hint="Reads the character's replies aloud.">
+        <Setting title="Speech output">
           <span className={`chip ${s.tts_installed ? "ok" : "warning"}`}>
             {s.tts_installed ? "Installed" : "Missing"}
           </span>
@@ -90,17 +87,14 @@ export function Voice() {
 
       <section className="section">
         <h2>Input</h2>
-        <Setting
-          title="Voice input"
-          hint="Shows the microphone button in conversations and on the desktop character."
-        >
+        <Setting title="Voice input">
           <Toggle
             label="Voice input"
             checked={setting.input_enabled}
             onChange={(v) => set({ input_enabled: v })}
           />
         </Setting>
-        <Setting title="Microphone" hint="The system's default input device is used.">
+        <Setting title="Microphone">
           <span className="muted">{s.input_device ?? "None found"}</span>
         </Setting>
         <Setting
@@ -127,7 +121,7 @@ export function Voice() {
             onChange={(v) => set({ output_enabled: v })}
           />
         </Setting>
-        <Setting title="Speak" hint="Which replies are read aloud.">
+        <Setting title="Speak">
           <Segmented
             label="Which replies are spoken"
             value={setting.speak}
@@ -139,7 +133,7 @@ export function Voice() {
             onChange={(speak) => set({ speak })}
           />
         </Setting>
-        <Setting title="Speaker" hint="The system's default output device is used.">
+        <Setting title="Speaker">
           <span className="muted">{s.output_device ?? "None found"}</span>
         </Setting>
       </section>
@@ -149,7 +143,6 @@ export function Voice() {
           <h2>Voice</h2>
           {pending && <span className="chip warning">Preview, not applied</span>}
         </div>
-        <p className="hint">Choose and preview, then apply. Character and personality are not affected.</p>
         <Setting title="Voice">
           <select
             className="select"

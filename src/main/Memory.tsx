@@ -59,10 +59,6 @@ export function MemoryPage() {
         <div className="page-head">
           <div>
             <h1>Personal Memory</h1>
-            <p>
-              What the character remembers about you. It is separate from your conversations and from your
-              tasks and records.
-            </p>
           </div>
           <button className="btn primary" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> Add
@@ -213,8 +209,7 @@ export function MemoryPage() {
           }}
         >
           The whole conversation this came from is deleted, together with everything remembered from it. This
-          cannot be undone. Backups made earlier still contain it, and the model provider that processed the
-          conversation is not reached by this.
+          cannot be undone.
         </Confirm>
       )}
     </div>

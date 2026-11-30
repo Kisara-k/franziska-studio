@@ -377,7 +377,6 @@ export function PlannerPage() {
         <div className="page-head">
           <div>
             <h1>Planner</h1>
-            <p>Decide what happens when. Tasks themselves live in Tasks & Projects.</p>
           </div>
           <div className="segmented" role="radiogroup" aria-label="View">
             <button role="radio" aria-checked={view.mode === "day"} onClick={() => setView({ mode: "day" })}>
@@ -507,9 +506,7 @@ export function TodayPage() {
                 )}
               </>
             ) : (
-              <p className="hint">
-                Nothing is planned, due or marked important. A good moment to rest or to plan.
-              </p>
+              <p className="hint">Nothing is planned, due or marked important.</p>
             )}
             {next?.next_event && (
               <div className="hint" style={{ marginTop: 8 }}>
@@ -618,7 +615,7 @@ export function TodayPage() {
                 </button>
               }
             >
-              The character is unavailable: no model is configured. Everything above works without it.
+              The character is unavailable: no model is configured.
             </Notice>
           ) : (
             <div className="inline-add" style={{ marginTop: 6 }}>
