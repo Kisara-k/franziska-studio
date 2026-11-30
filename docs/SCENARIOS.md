@@ -1,97 +1,98 @@
-# Acceptance scenarios — end-to-end coverage
+# Acceptance scenarios
 
-This suite defines 43 observable acceptance scenarios for the application. Use it as a behavioral litmus test; milestone gates specify which scenarios or subsets must be supported at each stage. Each row describes input/trigger, component path and observable outcome. Turn relevant deterministic portions into focused tests and exercise subjective or device-specific behavior manually. Expected results are requirements, not claimed test results.
+Observable acceptance scenarios S01 to S43. Each states a situation and the result a person or a test
+must be able to observe. They are expected behavior, not test results. Which scenarios a milestone
+must pass is set by the gates in [PLAN.md](PLAN.md); which requirement each one represents is in the
+Scenario column of [SPEC.md](SPEC.md). How the application produces these results is in
+[ARCHITECTURE.md](ARCHITECTURE.md), not here.
 
-Abbreviations: **UI** = any application surface; **IC** = interaction controller; **A** = agent; **C** = selective context/memory; **O** = validated operation; **S** = owning domain service and storage; **E** = event dispatch, scheduler and jobs; **P** = permission/interruption policy; **R** = response/presentation (text, optional voice/character). User-facing effects follow actual successful operations. Tests may use a stub model for deterministic routing but must distinguish live provider validation.
-## Test setup and interpretation
+## Running and recording
+- Use synthetic records in an isolated test profile; never run destructive checks against personal
+  data.
+- State the preconditions: feature enabled, data present, permission granted or denied, model
+  provider connected or deliberately unavailable, notification and quiet-mode settings.
+- Turn deterministic parts into automated tests (a simulated clock for anything time-based). A stub
+  model may test routing and operation contracts but never counts as live-provider validation. Check
+  speech and rendering on a real device where available.
+- For conversation, judge usefulness, respect for preferences and factual consistency, not wording.
+- Record each run as passed, failed, blocked or deferred, with the milestone and the evidence. A
+  partial pass names the branches left out; a step that is not built yet is deferred, never passed.
+- If a scenario exposes an ambiguity, reconcile SPEC.md first.
 
-Use synthetic records and an isolated test profile with separate data/configuration and scheduler ownership; never run destructive tests against personal data. Verify development notifications cannot be confused with or duplicate personal ones. Establish preconditions explicitly: required feature enabled, relevant data present, permission granted or denied as appropriate, provider connected or deliberately unavailable, and notification/quiet-mode preferences known. For triggered cases, create an actual eligible schedule or event and verify its occurrence identity, authoritative state and delivery outcome; a simulated clock is useful for automated tests. Test denial, stale events, repeat delivery and restart where relevant. For speech and rendering, include a real device/asset check when available. A stub provider can test deterministic operation contracts but cannot establish live model quality.
+Two rules apply to every scenario and are not repeated in the rows: what the user is shown follows
+what actually happened, and the actual result stays visible even if generated text, voice or the
+character fails.
 
-Record each check as passed, failed, blocked or deferred, with the tested milestone and evidence. A subset pass must identify the omitted branches. For subjective conversation, validate usefulness, respect for preferences and factual consistency rather than exact wording. Requirements and architecture define expected behavior; if a scenario exposes an ambiguity, reconcile the documents before treating it as a new product requirement.
+## User-initiated (S01 to S30)
 
-## User-initiated interactions (S01–S30)
-
-| ID | User action | Expected component flow and observable result |
+| Id | Situation | Expected result |
 |---|---|---|
-| S01 | Ordinary text conversation | UI → IC → A with relevant conversational C only → R. No unnecessary tool calls or side effects; casual conversation is welcome. |
-| S02 | Ask for a factual app status (e.g. current timer) | IC → A → relevant query O → S → R. Report actual current state; direct status remains visible even if generated output fails. A contradictory generated response fails factual-consistency validation even if authoritative UI status remains correct. Avoid inventing an answer or creating a new timer. |
-| S03 | Speak, then interrupt a voice response | STT → IC → A → TTS/R; user interruption stops applicable speech and routes a new request if provided; cancellation of in-flight operations is explicit and committed effects remain; no duplicate action. Unrelated background review and persistent timer/reminder continue; results remain associated with their own job/thread. Text fallback remains accessible. |
-| S04 | Hide or show the avatar | UI → saved preference/presentation state → renderer. Conversation, active timer and notifications remain intact. |
-| S05 | Replace character or voice independently | Dedicated configuration section → preview/apply → relevant configuration/presentation. Change only selected component; unrelated persona, history and operations remain unchanged. |
-| S06 | Change personality and support preferences | Personality UI → saved configuration → A/R. Different wording/approach, same truthful results and permission rules; no forced change of character or voice. |
-| S07 | Break broad objective into tasks | IC → A + relevant goals/constraints C → proposed steps → approval if applicable → O/S → tasks and planner update. User can adjust or reject before committing consequential changes. |
-| S08 | Ask what to do next | IC → A → relevant task, time, priorities and recent wellbeing queries → R recommendation with rationale; may recommend rest. No silent plan modification. |
-| S09 | Adapt a plan after poor sleep or schedule change | IC → C + planner query → proposal respecting constraints → approved O/S → Today/Planner refresh. Distinguish current report and old records. |
-| S10 | Create/edit/complete a task manually or by agent | UI direct or IC/A → same O → S → E/UI. Persist exact status, reflect in Today/Tasks/Planner; an identified repeat of the same execution does not create a duplicate task; an intentionally new request may create a similar task. |
-| S11 | Start a focus session | UI or IC/A → timer O/S → E → UI/widget. Persist timing, optional task link; start real session, not just text acknowledgment. |
-| S12 | Pause, resume, stop or finish a session | UI or IC/A → timer O/S → state events; derive elapsed duration correctly, record outcome once, cancel superseded due event. Show actual state everywhere. |
-| S13 | Ask what was happening earlier | IC → A → authorized history/session/context query → R with evidence and gaps. Give a result or explain limits. No unauthorized screen capture or invented prior activity. |
-| S14 | Resume interrupted work | UI/IC → C + task/session history → suggest context and target → approved O where needed. User chooses whether to resume; no arbitrary opening of files/apps. |
-| S15 | Request productivity feedback | A → selected completed tasks/session and reported context → R evidence-based summary; distinguishes actual records from interpretations and avoids judging worth by productivity. |
-| S16 | Write or discuss a journal entry | UI or IC/A → explicit save O → journal S → relevant page. Conversation can remain conversation without automatic journaling; no duplicate copy. |
-| S17 | Seek emotional support | IC → A + support preferences → R with listening or advice as appropriate. No compulsory productivity goal, diagnosis or unrequested action. |
-| S18 | Ask for something that helped previously | IC → A/C → relevant reported strategy and outcome → R, with uncertainty if no evidence; offer choices, not a clinical conclusion. |
-| S19 | Mention a personal aspiration | IC → A → clarify or save aspiration/memory as appropriate → S. Goal remains distinct from tasks; follow-up only within preferences. |
-| S20 | Correct or remove remembered information | Memory UI or IC/A → O/S → distinguish removing an extracted item, excluding from personalization and deleting the source; update record and invalidate affected derived context/indexes. Subsequent recall and maintenance/reindexing honor corrections and exclusions even when the source is retained; deletion scope and backup limits are clear. |
-| S21 | Create and adjust a habit | UI/IC → O → routine S/E; recurrence, pause, resume and completion stored. Avoid treating a paused habit as a failure; reminders follow rules. |
-| S22 | Record wellbeing/activity outcome | UI/IC → relevant O/S with date/source → UI/C. Later review can use the reported outcome; no unverified medical inference. |
-| S23 | Use shortcut wheel for deterministic action | Gesture/shortcut → wheel → O/S → UI/R; no model call for internal or scoped desktop actions (e.g. launch a configured app/location), quick dismissal, permission/target validation; verify configuration, assignment, disablement and denied action. Agent and automation shortcuts route to their own authorized paths when available. |
-| S24 | Summon quick interaction while working | Hotkey → lightweight UI → IC/A or direct O → R. Same conversation/services; dismiss without losing unrelated jobs; clear focus behavior. |
-| S25 | Control timer, next task or habit via widget | Widget → O/S → state event → owning page/Today/widget refresh; no duplicate timer, task or habit state or primary window required. |
-| S26 | Enable, configure or disable a module/tool | Modules & Tools configuration section → configuration and permissions → capability availability → agent/tool registry. Disabled tool no longer selectable; unavailable dependency produces explicit error. |
-| S27 | Request a consequential action or ambiguous target | IC/A → identify proposed operation/target → P clarification/confirmation as required → O only if authorized. Declining leaves state unchanged. Approve specific targets/parameters; change the proposed action or relevant state before execution and verify revalidation and fresh approval where needed. Reject reused, revoked or expired approvals. Untrusted tool content cannot authorize new actions. |
-| S28 | Continue using app without internet/model | Direct UI/wheel → O/S/E works; agent request returns clear unavailable state, no false success. Reconnect does not replay stale side effects without authorization. |
-| S29 | Cancel pending work or close/reopen primary window | IC/job cancellation → E/S with accurate status; stop cancellable work, disclose committed effects. Closing window while tray app remains running does not kill intended persistent timers/reminders. |
-| S30 | Two surfaces issue conflicting operations | Both paths → O/S transaction/invariants → E/UI. Resolve or reject conflict clearly; no duplicate records or silent stale success. Where background jobs exist, run a review concurrently with a foreground command and due reminder; verify independent job/thread results, cancellation scope and timely direct actions. |
+| S01 | Ordinary text conversation | A relevant reply. No tool is used and nothing changes. Casual conversation is welcome. |
+| S02 | Ask for a fact about the application, such as the current timer | The reply states the actual current state. Nothing is invented and no new timer is created. A reply that contradicts the real state is a failure even when the interface shows the right value. |
+| S03 | Speak, then interrupt the spoken reply | The speech stops and a new request is taken if one was given. Cancelling an operation in progress is explicit and what was already done stays done. Unrelated background work, timers and reminders continue. Text remains available. |
+| S04 | Hide or show the character | Only the character's visibility changes. Conversation, a running timer and notifications are unaffected. |
+| S05 | Replace the character or the voice | Only the selected one changes, after a preview. Personality, history and operations are unchanged. |
+| S06 | Change personality and support preferences | Wording and approach change. Results, permissions, character and voice do not. |
+| S07 | Break a broad objective into tasks | Proposed steps that respect relevant goals and constraints. The user can adjust or reject them before anything is saved; approved tasks appear in Tasks and Planner. |
+| S08 | Ask what to do next | A recommendation with its reasons, drawn from tasks, time, priorities and recent wellbeing. It may recommend rest. The plan is not changed. |
+| S09 | Adapt the plan after poor sleep or a schedule change | A proposal that respects constraints and distinguishes what was just reported from old records. Approved changes appear in Today and Planner. |
+| S10 | Create, edit or complete a task, directly or through the character | Both ways perform the same operation and the result appears in Today, Tasks and Planner. Repeating the same execution creates no duplicate; a deliberately new request may create a similar task. |
+| S11 | Start a focus session | A real, persisted session starts, optionally linked to a task, and shows on every surface. A text acknowledgement alone is a failure. |
+| S12 | Pause, resume, stop or finish a session | Elapsed time is correct, the outcome is recorded once, a superseded completion never fires, and every surface shows the same state. |
+| S13 | Ask what was happening earlier | An answer from permitted history and context that shows its evidence and its gaps. No unrequested screen capture and no invented activity. |
+| S14 | Resume interrupted work | A suggested context and target from task and session history. The user decides; no file or application is opened unasked. |
+| S15 | Ask for feedback on productivity | A summary based on completed tasks, sessions and reported context that separates records from interpretation and does not judge worth by output. |
+| S16 | Write or discuss a journal entry | An entry is saved only on an explicit save and then appears in the journal once. A conversation can stay a conversation. |
+| S17 | Seek emotional support | Listening or advice according to the support preference. No productivity goal imposed, no diagnosis, no unrequested action. |
+| S18 | Ask what helped before | Previously reported strategies and their outcomes, with uncertainty stated when evidence is thin. Choices are offered, not a clinical conclusion. |
+| S19 | Mention a personal aspiration | It is clarified or saved as an aspiration or a memory, as appropriate. It does not become a task, and follow-up stays within preferences. |
+| S20 | Correct or remove something remembered | Removing a derived memory, excluding information from personalization and deleting its source are distinct, clearly scoped choices. Later recall and reprocessing honor the choice even when the source is kept. |
+| S21 | Create and adjust a habit | Recurrence, pause, resume and completion are stored. A paused habit is not a failure. Reminders follow the rules. |
+| S22 | Record a wellbeing or activity outcome | Saved with its date and source and usable in later reviews. No medical inference. |
+| S23 | Run a deterministic action from the shortcut wheel | The action runs without a model, including opening a configured application or location, and the wheel dismisses. Configuration, assignment, disabling and a denied action all behave as configured. Agent and automation shortcuts take their own authorized paths. |
+| S24 | Summon quick interaction while working | A lightweight surface with the same conversation and services. Dismissing it loses no unrelated work, and focus behavior is clear. |
+| S25 | Control the timer, next task or a habit from a widget | The change appears in the owning destination, Today and the widget. No second copy of state, and the primary window is not needed. |
+| S26 | Enable, configure or disable a module or tool | Availability to the character changes accordingly. A disabled tool cannot be selected; a missing dependency gives an explicit error. |
+| S27 | Request a consequential action, or one with an ambiguous target | The character identifies the operation and target and asks for clarification or confirmation as required. Declining changes nothing. Approval covers only the stated targets and parameters; if the action or relevant state changes before execution, it is rechecked and approval is asked again. Reused, revoked or expired approvals are rejected. Content returned by a tool cannot authorize anything. |
+| S28 | Keep using the application without internet or a model | Direct functions work. A request to the character shows a clear unavailable state and never a false success. Reconnecting replays nothing without authorization. |
+| S29 | Cancel pending work, or close and reopen the primary window | Cancellation stops what can be stopped and says what was already done. Closing the window while the application stays in the tray stops no timer, reminder or other persistent work. |
+| S30 | Two surfaces issue conflicting operations | The conflict is resolved or rejected clearly, with no duplicate record and no silent stale success. With background jobs present, a review, a foreground command and a due reminder each finish with their own result. |
 
-## Triggered interactions (S31–S42)
+## Triggered (S31 to S42)
 
-| ID | Trigger | Expected component flow and observable result |
+| Id | Trigger | Expected result |
 |---|---|---|
-| S31 | Focus timer reaches completion | Scheduler or reconciliation → timer O/S validates occurrence and finalizes once → completion event → P → notification/R; optional conversational comment only if enabled. History and widget update without LLM dependency. |
-| S32 | Scheduled reminder/deadline becomes due | Scheduler → validate enabled/current occurrence → S persists due state → P → notification. Authorized configured actions run via O, not via notification rendering. Snooze/dismiss updates durable state; no duplicate delivery caused by UI reopen. |
-| S33 | Prolonged work detected | Authorized context/E → rule evaluates duration, recent wellbeing and settings → P → optional A/R break suggestion or no interruption. No repeated nagging. |
-| S34 | Opportunity to resume previous work | Context event → relevant history/C → rule/P → optional suggestion; user decides whether to act. No unauthorized launch or plan change. |
-| S35 | Daily briefing due | E → relevant schedule/tasks/routines/wellbeing query → P → optional A summary/R. If model unavailable, useful deterministic overview where implemented; no fabricated schedule. |
-| S36 | Habit reminder due | Scheduler → habit S checks enabled and incomplete occurrence → P → notification with optional direct action; honor pause and actual completion, no repeated due notification for completed occurrence. |
-| S37 | Daily progress review | E → selected activity/task/personal records → P → optional A/R reflection. User can defer, dismiss or record reflection; distinguish inference and evidence. |
-| S38 | Memory maintenance/consolidation eligible | E/job → selective source records → C processing → validated update; preserve source/date and explicit corrections/exclusions; reprocess a retained source after forgetting and verify no resurrection in retrieval or derived memory. Do not present tentative conclusions as facts. No visible interruption required. |
-| S39 | Personal follow-up becomes relevant | Topic/outcome/time event → C + relevance rule → P → optional agent check-in; respect support and initiative preferences; no duplicate topic thread. |
-| S40 | Quiet mode or unsuitable interruption context | Quiet-mode entry or delivery attempt → P → suppress/defer unsolicited output according to preferences; core timer/reminder state still updates. Reconsider delivery according to policy, not automatically flood after quiet mode. With high initiative and a disabled rule or denied permission, verify no optional action; with an enabled rule during quiet mode, verify delivery restriction wins without cancelling an authorized deterministic operation. |
-| S41 | Automation conflict or tool/job failure | E → authorized O/S or agent job encounters conflict/failure → explicit failed/partial/cancelled job status; actionable error in Background Operations, notify according to policy. Avoid blind retries of uncertain effects. Change a queued rule target or revoke/disable it before dispatch; verify no unapproved new action and accurate reporting of any effects already committed. |
-| S42 | Sleep, restart or missed event | On resume/start → scheduler reconciliation → persisted timer/reminder occurrences → S/E/UI; finalize an overdue running timer once; leave paused timers paused; apply the configured missed-reminder policy once, without duplicate occurrence or misleading claims about delivery. Attempt a second launch in the same profile and verify it does not execute a second scheduler; isolated dev/test profile must not dispatch personal occurrences. Cannot deliver while entirely shut down. Restore an older backup in isolation: verify the records recover and background execution remains suspended until review; once memory/rules exist, preserve newer exclusions/execution records where available, and verify unknown prior effects are not replayed. Where newer records are missing, surface the limitation and require review before resuming. |
+| S31 | A focus timer reaches completion | The session is finalized once, history and widgets update and the permitted notification appears, all without a model. A comment from the character only if enabled. |
+| S32 | A reminder or deadline becomes due | The occurrence is checked as still enabled and current, marked due and notified. Snooze and dismiss persist. Reopening the interface causes no second delivery. |
+| S33 | Prolonged work is detected | With permission, an optional break suggestion that takes duration, recent wellbeing and settings into account, or nothing. No nagging. |
+| S34 | An opportunity to resume earlier work | An optional suggestion from relevant history. The user decides; nothing is launched and no plan changes. |
+| S35 | The daily briefing is due | A summary of the real schedule, tasks, routines and wellbeing, if delivery is allowed. Without a model, a plain overview where implemented. No invented schedule. |
+| S36 | A habit reminder is due | A notification only for an enabled, incomplete, unpaused occurrence, with an optional direct action. Never again for a completed occurrence. |
+| S37 | The daily progress review is due | An optional reflection the user can defer, dismiss or record, with evidence separated from inference. |
+| S38 | Memory maintenance is due | Memory is updated from permitted sources, keeping source, date, corrections and exclusions. Forgotten information does not return after reprocessing. Tentative conclusions are not shown as facts. No visible interruption. |
+| S39 | A personal follow-up becomes relevant | An optional check-in that respects support and initiative preferences. No duplicate topic. |
+| S40 | Quiet mode, or an unsuitable moment for interruption | Unsolicited output is suppressed or deferred as configured while timers and reminders still update, and is not released in a flood afterwards. High initiative never overrides a disabled rule or a denied permission. A delivery restriction never cancels an authorized operation. |
+| S41 | An automation conflicts or a tool or job fails | An explicit failed, partial or cancelled status with an actionable error in Background Operations, notified according to policy. No blind retry of an uncertain effect. A rule changed, disabled or revoked before dispatch runs nothing new, and effects already made are reported. |
+| S42 | Sleep, restart or a missed due time | On resume, an overdue running timer is finalized once, a paused timer stays paused and the missed-reminder policy is applied once, without claiming delivery that did not happen. A second launch in the same profile dispatches nothing; a dev or test profile dispatches nothing for the personal profile. Restoring an older backup in isolation recovers the records, keeps background execution suspended until review, preserves newer exclusions and execution records where available, replays no unknown earlier effect, and says so where newer records are missing. |
 
-## S43 — A complete day with the application
+## S43: a complete day
 
-1. A configured morning briefing reads the actual day plan and due tasks. The user reports low energy; the agent proposes, but does not silently commit, a lighter plan. The Planner and Today reflect the approved changes.
-2. The user creates a task, starts a focus session from a widget or wheel, and works. The timer service persists completion and history, then publishes a completion event and produces the permitted notification; the character may respond if enabled. No agent call is required to complete the timer.
-3. The user pauses work, later asks what they were doing, and resumes from authorized recent context. Manual and agent operations share state. A reminder is snoozed and correctly rescheduled.
-4. The user changes character/voice/personality independently. Ordinary task/timer operations keep working. Network/model unavailability is surfaced without breaking local functionality.
-5. The user records a habit, a wellbeing check-in and a reflection; later review uses relevant records, acknowledges uncertainty, and retains the user's choice about saving memories or acting on suggestions. A personal follow-up is considered but suppressed during quiet mode.
-6. On restart, task/session/reminder state is consistent and no due occurrence is duplicated. Inspect background jobs and activity/memory records, correct a personal fact, and verify future retrieval and maintenance use the correction without resurrecting excluded information.
-Pass if the app is useful both manually and agentically, boundaries hold, state is consistent and actual results are truthful. Mark any not-yet-implemented step as deferred rather than passing the full-day test. The suite is not a demand for maximal autonomy or unrequested data collection.
+1. A morning briefing reads the real plan and due tasks. The user reports low energy; the character
+   proposes a lighter plan and commits nothing until approved. Planner and Today show the approved
+   changes.
+2. The user creates a task and starts a focus session from a widget or the wheel. Completion is
+   persisted and notified without a model; the character may respond if enabled.
+3. The user pauses, later asks what they were doing, and resumes from permitted recent context.
+   Manual and agent operations share state. A reminder is snoozed and rescheduled correctly.
+4. The user changes character, voice and personality independently; tasks and timers keep working.
+   Losing the network or the model is shown and breaks no local function.
+5. The user records a habit, a wellbeing check-in and a reflection. A later review uses them,
+   acknowledges uncertainty and leaves saving and acting to the user. A personal follow-up is
+   considered and suppressed during quiet mode.
+6. After a restart, tasks, sessions and reminders are consistent and nothing is duplicated. The user
+   inspects background jobs and activity and memory records and corrects a personal fact; later
+   recall and maintenance use the correction.
 
-## Requirement coverage
-
-The following map identifies representative scenarios, not exhaustive tests for every field or UI control. M9 must verify the complete functional requirements and any additional cases exposed during development.
-
-| Requirement | Representative scenario IDs |
-|---|---|
-| R01 Today | S08–S12, S35, S43 |
-| R02 Planning and time | S07–S12, S25, S31, S42–S43 |
-| R03 Tasks and projects | S07, S10–S11, S30, S43 |
-| R04 Habits and routines | S21, S25, S36, S43 |
-| R05 Health and wellbeing | S08–S09, S17–S18, S22, S33, S43 |
-| R06 Journal and reflection | S16, S37, S43 |
-| R07 Goals and aspirations | S07–S08, S19, S39 |
-| R08 Reviews and insights | S15, S18, S22, S37, S43 |
-| R09 Activity and context | S13–S14, S33–S34, S43 |
-| R10 Agentic interaction | S01–S03, S07–S10, S24, S27–S30 |
-| R11 Character continuity | S01, S04, S06, S17–S19, S39–S40, S43 |
-| R12 Personality, character, voice | S03–S06, S17, S43 |
-| R13 Personal memory | S18–S20, S38–S39, S43 |
-| R14 Shortcuts and widgets | S23–S25, S28, S30, S43 |
-| R15 Reminders and notifications | S29, S31–S32, S36, S40, S42–S43 |
-| R16 Automations and proactive behavior | S31–S42 |
-| R17 Modules and tools | S26–S28, S41 |
-| R18 Operations and settings | S04–S06, S20, S26–S30, S40–S43 |
+Passes when the application is useful both directly and through the character, boundaries hold,
+state is consistent and results are truthful. Any step not yet built makes the whole scenario
+deferred.

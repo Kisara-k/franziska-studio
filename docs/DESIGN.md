@@ -186,13 +186,13 @@ Each flow must work end to end with shared state.
 
 | Id | Flow | Navigation and shared-state expectation | Requirements |
 |---|---|---|---|
-| F1 | Create task, then focus | P05, start focus from P04, P01 or a widget, timer notification, session history. | R02, R03, R15 |
-| F2 | Manage reminder | U6: create, edit or cancel, due notification, snooze or dismiss, history and the linked item. | R15 |
-| F3 | Configure shortcut | C07: select a scoped internal, desktop, agent or automation action, assign or disable, invoke via wheel or hotkey; permission or conflict feedback. | R14 |
-| F4 | Agent plans the day | P03 or U3, proposed plan, user approves, P04 and P01 show the saved changes. | R02, R10 |
-| F5 | Character follow-up | P02 topic, P03, optionally save a journal or wellbeing record or a memory, inspect or edit it in the owning destination. | R06, R11, R13 |
-| F6 | Adjust personality | C03 preview and apply, return to the same conversation; same operations in the new style; character and voice unchanged. | R12 |
-| F7 | Change character or voice | C02 or C04, preview and apply; the desktop surface or speech changes without changing task state. | R12 |
-| F8 | Automated reminder | P12 rule, execution status in U7, notification, the relevant task or habit. | R16 |
-| F9 | Correct personal context | P10 or P11: pause, correct, exclude or delete with clear scope; the agent then uses only the revised context. | R09, R13 |
-| F10 | Configure and return | From a main destination with an item open and a timer running, open configuration (directly or through a link to a section), change a setting, return: same destination and item, timer and any agent response or job uninterrupted. | R18 |
+| W01 | Create task, then focus | P05, start focus from P04, P01 or a widget, timer notification, session history. | R02, R03, R15 |
+| W02 | Manage reminder | U6: create, edit or cancel, due notification, snooze or dismiss, history and the linked item. | R15 |
+| W03 | Configure shortcut | C07: select a scoped internal, desktop, agent or automation action, assign or disable, invoke via wheel or hotkey; permission or conflict feedback. | R14 |
+| W04 | Agent plans the day | P03 or U3, proposed plan, user approves, P04 and P01 show the saved changes. | R02, R10 |
+| W05 | Character follow-up | P02 topic, P03, optionally save a journal or wellbeing record or a memory, inspect or edit it in the owning destination. | R06, R11, R13 |
+| W06 | Adjust personality | C03 preview and apply, return to the same conversation; same operations in the new style; character and voice unchanged. | R12 |
+| W07 | Change character or voice | C02 or C04, preview and apply; the desktop surface or speech changes without changing task state. | R12 |
+| W08 | Automated reminder | P12 rule, execution status in U7, notification, the relevant task or habit. | R16 |
+| W09 | Correct personal context | P10 or P11: pause, correct, exclude or delete with clear scope; the agent then uses only the revised context. | R09, R13 |
+| W10 | Configure and return | From a main destination with an item open and a timer running, open configuration (directly or through a link to a section), change a setting, return: same destination and item, timer and any agent response or job uninterrupted. | R18 |

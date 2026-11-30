@@ -32,8 +32,23 @@ and no productivity extension yet.
   `server.watch.ignored: ["**/src-tauri/**"]` to the Vite config.
 - [reported, tauri.app/develop/tests] A mock runtime exists for Rust-side tests; WebDriver end-to-end
   tests work on Windows.
-- [unknown] Transparent, always-on-top, click-through-capable windows for the character surface on
-  Windows with WebView2: confirm in the Tauri window configuration documentation in T5.
+- [reported, Tauri 2 docs read 2026-11-30; pages under References] Facts the design relies on:
+  - Windows are declared in `app.windows[]`, each with a unique `label`, and support `transparent`,
+    `decorations`, `alwaysOnTop`, `skipTaskbar`, `shadow`, `resizable` and `focusable`. Click-through
+    is set at run time with `setIgnoreCursorEvents`; no configuration key for it was found. On
+    Windows an undecorated window with shadow shows a 1 px border.
+  - Permissions are granted per window label in `src-tauri/capabilities/`; a window matching no
+    capability has no access to commands, and every window setter needs its own permission.
+  - `tauri dev` and `tauri build` accept `--config <file>`, merged as a JSON Merge Patch; overriding
+    `identifier` and `productName` this way is the documented approach for build flavors. Arrays
+    such as `app.windows` are replaced whole, not merged.
+  - The single-instance plugin must be the first plugin registered; its callback receives the app
+    handle, the arguments and the working directory.
+  - Channels (`tauri::ipc::Channel`) are the recommended way to stream from Rust to the frontend;
+    events are for small notifications to several listeners.
+  - There is no official plugin for the operating system's credential store.
+- [unknown] Whether single-instance is keyed on the identifier on Windows (the docs state it only
+  for Linux); how reliable hit testing and focus are for a transparent always-on-top window.
 - Prior decisions: `2026-11-30-initial-stack`, `2026-11-30-modular-monolith`,
   `2026-11-30-text-agent-first`. Open contracts come from
   [../reviews/2026-11-30-architecture-critic.md](../reviews/2026-11-30-architecture-critic.md); F3,
@@ -47,11 +62,11 @@ Proposed defaults. Each can be changed before its task starts; later ones cost m
 |---|---|---|
 | One operation path (F8) | Every state change and query goes through one registry of typed operations in the Rust core (name, input, output, error, risk class, handler), exposed to the frontend as Tauri commands and, from M5, to the agent as tools. TypeScript types are generated from the Rust types; the generator is chosen in T3 from what supports tauri 2.13 (candidates: tauri-specta, ts-rs). | Hand-written duplicate types; database access from the frontend. |
 | Risk class (F1) | Each operation carries a static risk class from M1, although M1 operations (send or cancel a message, change a setting, show or hide the character) need no confirmation. The approval record arrives with the first consequential tools in M5. | Deciding confirmation per call site later. |
-| Agent loop | Rust only, in the core: streaming requests, cancellation, bounded steps. No Python. One provider adapter behind a small trait; the first provider is chosen with the owner (see Assumptions). The request is the conversation as stored; nothing filters what is sent (see [../DEFERRED.md](../DEFERRED.md)). Credentials are kept in the Windows credential store and never written to the database, logs or prompts. | A Python sidecar; several providers at once. |
+| Agent loop | Rust only, in the core: streaming requests, cancellation, bounded steps. No Python. One provider adapter behind a small trait; the first provider is chosen with the owner (see Assumptions). The request is the conversation as stored; nothing filters what is sent (see [../DEFERRED.md](../DEFERRED.md)). Replies stream to the frontend over a Tauri channel. Credentials are kept in the Windows credential store through a Rust crate chosen in T5 (Tauri has no official plugin for it) and never written to the database, logs or prompts. | A Python sidecar; the Stronghold plugin (a separate password-protected vault, not the OS store); several providers at once. |
 | Personality | Stored as data (style, support preference, listening versus advising, initiative) and composed into the single response request. Changing it never touches permissions, history or the character visual. | A separate model call for personality. |
 | Presentation state | The core publishes one small state (idle, thinking, speaking, expression) derived from the actual interaction; text, the character surface and later voice all consume it. | The character surface inferring state from text. |
-| Character surface | A second, small, frameless, transparent, always-on-top window of the same frontend, draggable, with its position remembered. It shows a temporary 2D visual with one image or simple animation per state, loaded from a character folder so that replacing the folder replaces the character. Clicking it opens the conversation; it can be hidden without stopping anything. | A 3D renderer now (M3); drawing the character inside the primary window only. |
-| Profiles and single instance (F4) | Three profiles: personal (release identifier), dev and test (own identifiers through Tauri config overlays), each with its own data directory. An exclusive lock file in the profile directory; a second launch in the same profile focuses the running instance (single-instance plugin). | One identifier with a data-directory switch. |
+| Character surface | A second, small, frameless, transparent, always-on-top window of the same frontend, draggable, with its position remembered, declared with its own label and its own minimal capability. It shows a temporary 2D visual with one image or simple animation per state, loaded from a character folder so that replacing the folder replaces the character. Clicking it opens the conversation; it can be hidden without stopping anything. | A 3D renderer now (M3); drawing the character inside the primary window only. |
+| Profiles and single instance (F4) | Three profiles: personal (release identifier), dev and test (own identifier and product name through a `--config` overlay file), each with its own data directory. An exclusive lock file in the profile directory; a second launch in the same profile focuses the running instance (single-instance plugin). | One identifier with a data-directory switch. |
 | Backup and restore (F5) | Backup with SQLite `VACUUM INTO` plus settings and the character folder into a chosen location, verified by opening the copy. Restore runs before the core starts. Credentials are not in a backup. | Designing the newer-record store now (M4). |
 | Persistence | `rusqlite` with bundled SQLite in the core, migrations as ordered SQL files applied by schema version in one transaction each. | A database server; an ORM. |
 | Frontend | React, TypeScript and Vite. Design tokens as CSS custom properties and a small set of own components; no component library until a need shows. Navigation state in one small store (workspace, destination per workspace, per-destination view state) so return-to-previous is exact. Core state through subscriptions to core events. | A UI kit chosen before any screen exists; a global state framework. |
@@ -134,7 +149,33 @@ reminders, widgets and rules.
   frameless window and record the finding.
 - Binding generator support for tauri 2.13 is unverified until T3; fallback is hand-written types
   with a test that fails on drift.
-- Per-profile identifiers through config overlays must be confirmed against the Tauri configuration
-  documentation in T2.
+- Per-profile identifiers through `--config` overlays are documented; that single instance then
+  separates profiles on Windows must be confirmed by running two profiles side by side in T2. The
+  lock file in the profile directory covers the case either way.
 - Streaming and cancellation details depend on the chosen provider; confirm against its current
   API documentation in T5.
+
+## References
+Official documentation the tasks rely on; re-read the page for the installed version before using a
+detail.
+
+| Topic | Page | Used in |
+|---|---|---|
+| Prerequisites on Windows | https://tauri.app/start/prerequisites/ | T1 |
+| Creating a project, existing directory | https://tauri.app/start/create-project/ | T1 |
+| Releases and versions | https://tauri.app/release/ | T1 |
+| Configuration reference, window options | https://tauri.app/reference/config/ | T2, T7 |
+| Configuration files and merging | https://tauri.app/develop/configuration-files/ | T2 |
+| Command-line interface, `--config` | https://tauri.app/reference/cli/ | T2 |
+| Single-instance plugin | https://tauri.app/plugin/single-instance/ | T2 |
+| System tray | https://tauri.app/learn/system-tray/ | T2 |
+| Calling Rust, channels | https://tauri.app/develop/calling-rust/ | T3, T5 |
+| Calling the frontend, events | https://tauri.app/develop/calling-frontend/ | T3, T5 |
+| Capabilities | https://tauri.app/security/capabilities/ | T4, T7 |
+| Window API, cursor events | https://tauri.app/reference/javascript/api/namespacewindow/ | T7 |
+| Tests, mock runtime, WebDriver | https://tauri.app/develop/tests/ | T1, T9 |
+
+Project documents: requirements R10 to R12, R17, R18 and criteria AC2, AC7, AC8, AC10, AC13 in
+[../SPEC.md](../SPEC.md); scenarios S01, S04 to S06, S17, S26, S28, S29, S40, S42 in
+[../SCENARIOS.md](../SCENARIOS.md); surfaces U1, U2, U8, destinations P02, P03 and sections C01 to
+C03, C05, C11, C12 in [../DESIGN.md](../DESIGN.md); the M1 gate in [../PLAN.md](../PLAN.md).
