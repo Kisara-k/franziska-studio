@@ -12,93 +12,59 @@ acceptance scenarios S01 to S43 are in [SCENARIOS.md](SCENARIOS.md). Requirement
 criteria exist only here; other documents refer to their ids.
 
 ## Objective
-A single person wants a personal character on their Windows computer: a context-aware agent with its
-own personality, desktop presence and voice that they can talk to at any moment, that keeps continuity
-with them and understands their circumstances. Assistants that understand context usually have no
-presence or continuity and cannot act on real application state; tools that manage work and personal
-life understand nothing about the person.
-
-The character and its interactions are the core of the application and its first deliverable:
-conversation, personality, presence and expression, then voice, a rendered character and personal
-continuity. Tasks, time, plans, routines, wellbeing, reflection and desktop actions are extensions
-built on that core. Each extension must be genuinely usable on its own, directly and without a model,
-and equally through the character, which operates the same real capabilities on request. Casual
-conversation, quiet presence and reflection are legitimate uses. Presentation never carries authority
-over the application's behavior, and the user can hide the character, silence the voice or use plain
-responses without losing any capability.
+One person wants a character on their Windows computer: a context-aware agent with its own
+personality, desktop presence and voice, that they can talk to at any moment and that keeps
+continuity with them ([VISION.md](VISION.md)). The character and its interactions are the core and
+the first deliverable. Tasks, time, plans, routines, wellbeing, reflection and desktop actions are
+extensions on that core: each must be usable directly and without a model, and equally through the
+character, which operates the same real capabilities. Presentation never carries authority over what
+the application does, and the user can hide the character, silence the voice or use plain responses
+without losing any capability.
 
 Success: the owner interacts with the character daily and, as extensions arrive, uses it for real work
-and personal management, manually and through the character, with state that stays consistent and
-results that are truthful (full-day scenario S43).
+and personal management, with state that stays consistent and results that are truthful (S43).
 
-## Users and scenarios
-One user: the owner of the computer, on a local, single-user installation. Journeys in priority order;
-each P1 journey delivered alone is a usable result. Scenario ids refer to [SCENARIOS.md](SCENARIOS.md).
+## Users and journeys
+One user: the owner of the computer, on a local, single-user installation. Journeys are listed in the
+order they are delivered; each of the first two is a usable result on its own. Scenario ids refer to
+[SCENARIOS.md](SCENARIOS.md).
 
-### J3 (P1): Talk with the character
-Converse with the character in text, see it present and expressive on the desktop or hide it, choose
-its personality and support style, and find the conversation and settings intact after closing the
-window or restarting, all without changing what actions do. Independent check: S01, S04 to S06
-(character and personality), S17, S40 (no unrequested character output).
-
-### J7 (P2): Voice, a rendered character and continuity
-Speak and listen with interruption, see a rendered character driven by what the agent is doing, and
-have the character remember what matters, with memory the user can inspect, correct and remove.
-Independent check: S03, S05 and S06 (voice portions), S19, S20.
-
-### J1 (P3): Manage the day directly, without AI
-Create and complete tasks, run focus sessions, set and handle reminders, and find everything intact
-after closing the window or restarting. Independent check: S10 to S12 and S28 to S32 (manual paths
-only) and S42 with no model configured.
-
-### J2 (P3): Ask the character to act on the same state
-Ask about current status and have the character create tasks, start timers and set reminders with
-confirmation where needed, seeing real results even when the model fails. Independent check: S02,
-S10 to S12, S27 to S30.
-
-### J4 (P3): Everyday convenience across surfaces
-Plan the day and week, ask what is next, and use shortcuts, the shortcut wheel, quick interaction and
-widgets that all share one state. Independent check: S07 to S15 (task, time and history portions),
-S23 to S25.
-
-### J5 (P3): Personal management and context
-Track habits, wellbeing, journal entries and goals, review progress, and let the agent use selective
-personal memory and opt-in activity context that the user can inspect, correct and delete.
-Independent check: S09, S13 to S22.
-
-### J6 (P3): Automations and proactive assistance
-Configure triggers and rules, receive briefings, follow-ups and reminders that respect quiet mode and
-permissions, and inspect background jobs. Independent check: S31 to S42.
+| Id | Journey | What the user does | Independent check |
+|---|---|---|---|
+| J1 | Talk with the character (core) | Converse in text, see the character present and expressive on the desktop or hide it, choose its personality and support style, and find conversation and settings intact after a restart. | S01, S04 to S06, S17, S40 |
+| J2 | Voice, a rendered character and continuity (core) | Speak and listen with interruption, see a rendered character driven by what the agent is doing, and have it remember what matters, with memory that can be inspected, corrected and removed. | S03, S05, S06, S19, S20 |
+| J3 | Manage the day directly (extension) | Create and complete tasks, run focus sessions, set and handle reminders, with no model needed. | S10 to S12, S28 to S32, S42 |
+| J4 | Ask the character to act (extension) | Ask about status and have the character create tasks, start timers and set reminders, with confirmation where needed and real results. | S02, S10 to S12, S27 to S30 |
+| J5 | Everyday convenience (extension) | Plan the day and week, ask what is next, use shortcuts, the wheel, quick interaction and widgets on one shared state. | S07 to S15, S23 to S25 |
+| J6 | Personal management and context (extension) | Track habits, wellbeing, journal and goals, review progress, and let the character use opt-in activity context. | S09, S13 to S22 |
+| J7 | Automations and proactive assistance (extension) | Configure rules; receive briefings, follow-ups and reminders that respect quiet mode and permissions; inspect background jobs. | S31 to S42 |
 
 ## Functional requirements
-Priority is the milestone at which a requirement is first delivered in part, following
-[PLAN.md](PLAN.md) (P1: M1, the character core; P2: M2 to M4, voice, the rendered character,
-continuity and memory; P3: M5 onward, the productivity, personal-management and automation
-extensions). Several requirements grow over later milestones (for example R10 gains task execution
-in M5 and R11 follow-ups in M8); the milestone gates say which
-subset is due when, and a requirement is complete only when AC1 holds for all of it. The Scenario
-column lists the representative scenarios from SCENARIOS.md's coverage map.
+When each requirement is delivered, in whole or in part, is stated once, in the "Covers" column and
+the gates of [PLAN.md](PLAN.md); a requirement is complete only when AC1 holds for all of it. The
+Scenario column lists the scenarios that represent it. The core is R10 to R13, R17 and R18; R01 to
+R09 and R14 to R16 are extensions.
 
-| Id | Priority | Requirement | Scenario |
-|---|---|---|---|
-| R01 | P3 | **Today.** The system must show the current day: priorities, next activity, schedule, tasks, timers, relevant reminders, quick actions and compact personal context, using information shared with the owning modules rather than maintained separately. | S08 to S12, S35, S43 |
-| R02 | P3 | **Planning and time.** The system must let the user plan and replan days and activities around available time, constraints, priorities and reported capacity; keep a calendar or schedule; answer "what's next?"; and start, pause, resume, stop and review work and focus sessions and timers. It must not silently change commitments. | S07 to S12, S25, S31, S42, S43 |
-| R03 | P3 | **Tasks and projects.** The system must let the user create, edit, organize, prioritize, complete, review and break down tasks, associate work with projects and goals where appropriate, show progress and preserve history. | S07, S10, S11, S30, S43 |
-| R04 | P3 | **Habits and routines.** The system must support routine definitions and recurrence, completion records, pausing, adjusting and resuming after interruption, and progress tracking that does not treat missed days as failure. | S21, S25, S36, S43 |
-| R05 | P3 | **Health and wellbeing.** The system must support manual and conversational check-ins and history for selected wellbeing categories (such as sleep and recovery, mood, energy, stress, activity, rest), with context-aware suggestions, helpful activities and outcomes. It must distinguish dated observations from current state and must not diagnose or infer medical conditions. | S08, S09, S17, S18, S22, S33, S43 |
-| R06 | P3 | **Journal and reflection.** The system must let the user capture and revisit reflections, events, experiences and outcomes, edit or delete them, and optionally reflect through conversation without duplicating entries. | S16, S37, S43 |
-| R07 | P3 | **Goals and aspirations.** The system must track personally meaningful goals, aspirations, progress and follow-ups and link them to plans and tasks when useful, without automatically converting every aspiration into work. | S07, S08, S19, S39 |
-| R08 | P3 | **Reviews and insights.** The system must support reviews of productivity, routines, personal progress and wellbeing over time, deriving insights from available evidence and distinguishing measured data, self-report and tentative interpretation, without invented certainty. | S15, S18, S22, S37, S43 |
-| R09 | P3 | **Activity and context.** With explicit opt-in, the system must make relevant current and recent activity, application or window and screen context available for assistance, history and work resumption; minimize capture and retention; distinguish factual activity from inferred intention; and provide pause and deletion controls. Screen monitoring must not be required. | S13, S14, S33, S34, S43 |
-| R10 | P1 | **Agentic interaction.** The system must offer text conversation with selected contextual inputs, natural-language task execution, queries, multi-step planning, cancellation and clarification, streaming responses where supported, and visible real outcomes, pending work and errors. Ordinary chat must not invoke unrelated tools. | S01 to S03, S07 to S10, S24, S27 to S30 |
-| R11 | P1 | **Character continuity.** The system must support ongoing personal topics, meaningful follow-ups, casual discussion, shared activities and quiet presence, listening-versus-advising preferences, constructive support and configurable initiative, using the same agent, context and memory as every other interface. | S01, S04, S06, S17 to S19, S39, S40, S43 |
-| R12 | P1 | **Personality, character, voice.** The system must manage character model and appearance, expressions, animation and presence independently from personality and style, support preferences and voice configuration, and permit plain responses, no avatar, no speech or any independent combination. Voice input uses STT; speech output uses TTS with interruption and cancellation. The character is replaceable; asset and provider selection stays open. | S03 to S06, S17, S43 |
-| R13 | P2 | **Personal memory.** The system must selectively retain and retrieve useful facts, preferences, aspirations, experiences, temporary circumstances and tentative interpretations, with source and date where useful. The user can inspect, correct or remove an extracted memory, exclude information from future personalization, or delete its source where supported, with the chosen scope made clear. Forgetting and corrections must survive reprocessing of retained sources; an inference must never silently become a confirmed fact; memory is distinct from authoritative application state. | S18 to S20, S38, S39, S43 |
-| R14 | P3 | **Shortcuts and widgets.** The system must provide configurable shortcuts for internal operations, scoped desktop actions (such as opening a configured application or location), agent invocation with permitted context and authorized automation sequences where implemented; create, edit, assign and disable them in the configuration workspace, linking to automation definitions rather than duplicating them; and offer direct quick actions, a gesture or shortcut wheel, a quick interaction surface, tray and compact individual widgets (such as timer, next task or plan, habit progress), not a widget-hosting dashboard. Deterministic actions must not require an LLM; the agent uses the same capabilities and all surfaces share state. | S23 to S25, S28, S30, S43 |
-| R15 | P3 | **Reminders and notifications.** The system must let the user create, edit and cancel reminders and snooze, dismiss and review due and completion notifications, respecting notification preferences and interruption policies. Durable scheduling must survive restarts as appropriate. | S29, S31, S32, S36, S40, S42, S43 |
-| R16 | P3 | **Automation and proactive behavior.** The system must support user-configured triggers, conditions, actions and enable/disable controls, and event-, time-, activity- and context-based assistance and follow-ups. Rules distinguish trigger, conditions, authorized action and delivery preferences; unattended actions stay within explicitly authorized scope and materially expanded scope needs fresh authorization; disabling or revoking a rule prevents new dispatches, including pending uncommitted actions; failure or suppression is recorded without inventing a result. Relevance, permissions and interruption policy are evaluated separately from composing a message, and a trigger does not imply a visible interruption. | S31 to S42 |
-| R17 | P1 | **Modules and tools.** The system must let the user enable and configure supported capability modules and provider or tool integrations, expose available capabilities to the agent and handle unavailable tools clearly. New modules must not require redesigning unrelated functionality; a universal plugin platform is not required for the initial release. | S26 to S28, S41 |
-| R18 | P1 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The primary window must present a main workspace (agent interaction, personal records and functional capabilities) and a configuration workspace (application, agent, character, voice and system configuration), each with its own navigation, with direct navigation to a relevant configuration section; returning from configuration restores the previous main destination and its interaction state, and switching interrupts no timer, conversation or background operation. | S04 to S06, S20, S26 to S30, S40 to S43 |
+| Id | Requirement | Scenario |
+|---|---|---|
+| R01 | **Today.** The system must show the current day: priorities, next activity, schedule, tasks, timers, relevant reminders, quick actions and compact personal context, using information shared with the owning modules rather than maintained separately. | S08 to S12, S35, S43 |
+| R02 | **Planning and time.** The system must let the user plan and replan days and activities around available time, constraints, priorities and reported capacity; keep a calendar or schedule; answer "what's next?"; and start, pause, resume, stop and review work and focus sessions and timers. It must not silently change commitments. | S07 to S12, S25, S31, S42, S43 |
+| R03 | **Tasks and projects.** The system must let the user create, edit, organize, prioritize, complete, review and break down tasks, associate work with projects and goals where appropriate, show progress and preserve history. | S07, S10, S11, S30, S43 |
+| R04 | **Habits and routines.** The system must support routine definitions and recurrence, completion records, pausing, adjusting and resuming after interruption, and progress tracking that does not treat missed days as failure. | S21, S25, S36, S43 |
+| R05 | **Health and wellbeing.** The system must support manual and conversational check-ins and history for selected wellbeing categories (such as sleep and recovery, mood, energy, stress, activity, rest), with context-aware suggestions, helpful activities and outcomes. It must distinguish dated observations from current state and must not diagnose or infer medical conditions. | S08, S09, S17, S18, S22, S33, S43 |
+| R06 | **Journal and reflection.** The system must let the user capture and revisit reflections, events, experiences and outcomes, edit or delete them, and optionally reflect through conversation without duplicating entries. | S16, S37, S43 |
+| R07 | **Goals and aspirations.** The system must track personally meaningful goals, aspirations, progress and follow-ups and link them to plans and tasks when useful, without automatically converting every aspiration into work. | S07, S08, S19, S39 |
+| R08 | **Reviews and insights.** The system must support reviews of productivity, routines, personal progress and wellbeing over time, deriving insights from available evidence and distinguishing measured data, self-report and tentative interpretation, without invented certainty. | S15, S18, S22, S37, S43 |
+| R09 | **Activity and context.** With explicit opt-in, the system must make relevant current and recent activity, application or window and screen context available for assistance, history and work resumption; minimize capture and retention; distinguish factual activity from inferred intention; and provide pause and deletion controls. Screen monitoring must not be required. | S13, S14, S33, S34, S43 |
+| R10 | **Agentic interaction.** The system must offer text conversation with selected contextual inputs, natural-language task execution, queries, multi-step planning, cancellation and clarification, streaming responses where supported, and visible real outcomes, pending work and errors. Ordinary chat must not invoke unrelated tools. | S01 to S03, S07 to S10, S24, S27 to S30 |
+| R11 | **Character continuity.** The system must support ongoing personal topics, meaningful follow-ups, casual discussion, shared activities and quiet presence, listening-versus-advising preferences, constructive support and configurable initiative, using the same agent, context and memory as every other interface. | S01, S04, S06, S17 to S19, S39, S40, S43 |
+| R12 | **Personality, character, voice.** The system must manage character model and appearance, expressions, animation and presence independently from personality and style, support preferences and voice configuration, and permit plain responses, no avatar, no speech or any independent combination. Voice input uses STT; speech output uses TTS with interruption and cancellation. The character is replaceable; asset and provider selection stays open. | S03 to S06, S17, S43 |
+| R13 | **Personal memory.** The system must selectively retain and retrieve useful facts, preferences, aspirations, experiences, temporary circumstances and tentative interpretations, with source and date where useful. The user can inspect, correct or remove an extracted memory, exclude information from future personalization, or delete its source where supported, with the chosen scope made clear. Forgetting and corrections must survive reprocessing of retained sources; an inference must never silently become a confirmed fact; memory is distinct from authoritative application state. | S18 to S20, S38, S39, S43 |
+| R14 | **Shortcuts and widgets.** The system must provide configurable shortcuts for internal operations, scoped desktop actions (such as opening a configured application or location), agent invocation with permitted context and authorized automation sequences where implemented; create, edit, assign and disable them in the configuration workspace, linking to automation definitions rather than duplicating them; and offer direct quick actions, a gesture or shortcut wheel, a quick interaction surface, tray and compact individual widgets (such as timer, next task or plan, habit progress), not a widget-hosting dashboard. Deterministic actions must not require an LLM; the agent uses the same capabilities and all surfaces share state. | S23 to S25, S28, S30, S43 |
+| R15 | **Reminders and notifications.** The system must let the user create, edit and cancel reminders and snooze, dismiss and review due and completion notifications, respecting notification preferences and interruption policies. Durable scheduling must survive restarts as appropriate. | S29, S31, S32, S36, S40, S42, S43 |
+| R16 | **Automation and proactive behavior.** The system must support user-configured triggers, conditions, actions and enable/disable controls, and event-, time-, activity- and context-based assistance and follow-ups. Rules distinguish trigger, conditions, authorized action and delivery preferences; unattended actions stay within explicitly authorized scope and materially expanded scope needs fresh authorization; disabling or revoking a rule prevents new dispatches, including pending uncommitted actions; failure or suppression is recorded without inventing a result. Relevance, permissions and interruption policy are evaluated separately from composing a message, and a trigger does not imply a visible interruption. | S31 to S42 |
+| R17 | **Modules and tools.** The system must let the user enable and configure supported capability modules and provider or tool integrations, expose available capabilities to the agent and handle unavailable tools clearly. New modules must not require redesigning unrelated functionality; a universal plugin platform is not required for the initial release. | S26 to S28, S41 |
+| R18 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The primary window must present a main workspace (agent interaction, personal records and functional capabilities) and a configuration workspace (application, agent, character, voice and system configuration), each with its own navigation, with direct navigation to a relevant configuration section; returning from configuration restores the previous main destination and its interaction state, and switching interrupts no timer, conversation or background operation. | S04 to S06, S20, S26 to S30, S40 to S43 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -137,12 +103,11 @@ column lists the representative scenarios from SCENARIOS.md's coverage map.
 - An integration with an external activity history source (possible later, not required).
 
 ## Acceptance criteria
-A criterion holds only when its check has been run and observed. Scenario checks follow the setup and recording rules in
-[SCENARIOS.md](SCENARIOS.md) (synthetic data, isolated profile, results recorded as passed, failed,
-blocked or deferred). Which scenarios are due at which milestone is set by the gates in
+A criterion holds only when its check has been run and observed. Scenario checks follow the rules in
+[SCENARIOS.md](SCENARIOS.md); which scenarios are due at which milestone is set by the gates in
 [PLAN.md](PLAN.md).
-- AC1 (R01 to R18): Every requirement's representative scenarios in SCENARIOS.md "Requirement
-  coverage" pass at the milestone that delivers it, and no requirement is called complete while a
+- AC1 (R01 to R18): Every requirement's scenarios (Scenario column above) pass at the milestone
+  that delivers it, and no requirement is called complete while a
   branch is deferred. Check: scenario runs recorded per milestone gate.
 - AC2 (N1): Given no reachable model and a hidden avatar, when the user manages tasks, timers and
   reminders directly, then that work succeeds, and agent requests show a clear unavailable state with
@@ -180,5 +145,7 @@ blocked or deferred). Which scenarios are due at which milestone is set by the g
   them.
 
 ## Changing this specification
-Requirement changes need the user's agreement. Record the reason as a history record and, if an earlier
-requirement is replaced, say which one. Refine a covered requirement in place; never renumber or reuse ids.
+Requirement changes need the user's agreement. Once application code exists, record the reason as a
+history record and, if an earlier requirement is replaced, say which one. Refine a covered
+requirement in place. Ids are permanent names: never renumber one and never reuse a retired one (N3
+and AC4 are retired). The identifier scheme for all documents is in [README.md](README.md).

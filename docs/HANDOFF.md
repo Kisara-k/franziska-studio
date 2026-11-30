@@ -1,7 +1,7 @@
 ---
 updated: 2026-11-30
 branch: main
-commit: 715849b
+commit: f27d68e
 history: [2026-11-30-initial-stack, 2026-11-30-modular-monolith, 2026-11-30-text-agent-first]
 plan: docs/plans/m1-character-core.md
 ---
@@ -44,12 +44,8 @@ Deliver what [SPEC.md](SPEC.md) specifies. Next: M1, the character core (see [PL
 - Nothing.
 
 ## Working tree
-- Branch `main`, uncommitted on top of `715849b`: AGENTS.md, README.md, every document under
-  `docs/` except the history index and three older records (so including docs/DEVELOPMENT.md,
-  docs/README.md, docs/VISION.md, docs/SCENARIOS.md, docs/plans/README.md, docs/reviews/README.md,
-  docs/reviews/2026-11-30-architecture-critic.md and
-  docs/history/records/2026-11-30-adopt-extended-template.md), plus the new
-  `docs/plans/m1-character-core.md` and `docs/DEFERRED.md`.
+- Branch `main`, clean after the commit that follows `f27d68e` (scenario, plan and identifier
+  cleanup).
 - The unmerged branch `design/m0-openpencil` predates this structure and commits binary design
   files. Nothing depends on it; do not merge it.
 
@@ -72,4 +68,5 @@ Last verification run: 2026-11-30, `init_project.py check`, `history.py check`,
 
 ## Gotchas
 - Scenario ids S01 to S43 live in SCENARIOS.md; user journeys in SPEC.md use J1 to J7.
-- F-ids in the review report are findings (F10 is unused); F1 to F10 in DESIGN.md are interface flows.
+- The identifier scheme is in [README.md](README.md): ids are permanent, retired ids (N3, AC4) are
+  not reused, and interface flows are W01 to W10 (F is only for review findings).
