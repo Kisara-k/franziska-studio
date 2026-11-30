@@ -80,3 +80,30 @@ input[type="range"] {
     max-width: 240px;
   }
 }
+
+/* Notes: closed by default, out of the way. */
+.notes {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.notes summary {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: var(--r-control);
+  color: var(--text-3);
+  cursor: default;
+}
+.notes summary:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+.notes h3 {
+  margin-top: var(--s3);
+}
+.notes ul {
+  margin: 4px 0 0;
+  padding-left: 1.3em;
+}
+.notes li {
+  margin: 2px 0;
+}

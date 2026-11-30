@@ -40,7 +40,6 @@ export function TodayExtras() {
           <CheckinForm compact onSaved={() => setChecking(false)} />
         ) : (
           <>
-            <p className="hint">A quick check-in is optional and only records what you choose.</p>
             <button className="btn" style={{ marginTop: 8 }} onClick={() => setChecking(true)}>
               Check in
             </button>

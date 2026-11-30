@@ -17,7 +17,7 @@ export function ComposerExtras(props: { disabled: boolean }) {
 export function VoiceNotice() {
   const voice = useVoice();
   if (voice.status?.listening) {
-    return <Notice tone="ok">Listening... it sends when you stop talking.</Notice>;
+    return <Notice tone="ok">Listening...</Notice>;
   }
   if (!voice.error) return null;
   return (
@@ -29,7 +29,7 @@ export function VoiceNotice() {
         </button>
       }
     >
-      Voice: {voice.error} You can keep typing.
+      Voice: {voice.error}
     </Notice>
   );
 }

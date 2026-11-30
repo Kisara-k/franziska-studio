@@ -149,7 +149,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
             <div className="title selectable">{r.text}</div>
             <div className="hint">
               Due {formatTime(r.due_at)}
-              {r.missed ? ". It came due while the application was not running." : ""}
+              {r.missed ? " (missed)" : ""}
             </div>
             <div className="row" style={{ marginTop: 6, flexWrap: "wrap" }}>
               <button className="btn small primary" onClick={() => run("reminder.dismiss", { id: r.id })}>
@@ -239,10 +239,8 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
             <div>{n.title}</div>
             {n.body && <div className="detail selectable">{n.body}</div>}
             <div className="hint">
-              {formatTime(n.created_at)}.{" "}
-              {n.delivered
-                ? "A system notification was shown."
-                : `No system notification: ${n.suppressed ?? "not delivered"}`}
+              {formatTime(n.created_at)}
+              {n.delivered ? "" : `, not shown: ${n.suppressed ?? "not delivered"}`}
             </div>
           </div>
         </div>

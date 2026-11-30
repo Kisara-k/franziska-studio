@@ -51,10 +51,6 @@ export function Shortcuts() {
       <div className="page-head">
         <div>
           <h1>Shortcuts & Wheel</h1>
-          <p>
-            Direct actions for a key combination or the wheel. Application actions and things to open run
-            without a model.
-          </p>
         </div>
         <button className="btn primary" onClick={() => setEditing("new")}>
           <Plus aria-hidden /> New shortcut
@@ -127,10 +123,7 @@ export function Shortcuts() {
       <section className="section" id="surface-keys">
         <h2>Wheel and quick interaction</h2>
         <p className="hint">Global key combinations, written like Ctrl+Alt+Space. Leave empty for none.</p>
-        <Setting
-          title="Open the shortcut wheel"
-          hint="Shows the shortcuts marked for the wheel around the pointer."
-        >
+        <Setting title="Open the shortcut wheel">
           <input
             className="input"
             aria-label="Wheel key combination"
@@ -145,10 +138,7 @@ export function Shortcuts() {
             Open now
           </button>
         </Setting>
-        <Setting
-          title="Open quick interaction"
-          hint="A small surface for a short question or command to the character."
-        >
+        <Setting title="Open quick interaction">
           <input
             className="input"
             aria-label="Quick interaction key combination"
@@ -280,10 +270,7 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
         </Field>
       )}
       {form.kind === "agent" && (
-        <Field
-          label="What to say to the character"
-          hint="Sent to the latest conversation. Needs a model; what the character may do is unchanged."
-        >
+        <Field label="What to say to the character" hint="Sent to the latest conversation. Needs a model.">
           {(id) => (
             <input
               id={id}
@@ -341,10 +328,6 @@ export function Widgets() {
       <div className="page-head">
         <div>
           <h1>Widgets</h1>
-          <p>
-            Small always-on-top surfaces on the desktop. Each shows the same state as the window and can be
-            dragged anywhere; its place is remembered.
-          </p>
         </div>
       </div>
       <section className="section">

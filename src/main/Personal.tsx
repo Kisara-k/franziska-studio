@@ -114,10 +114,6 @@ export function HabitsPage() {
         <div className="page-head">
           <div>
             <h1>Habits & Routines</h1>
-            <p>
-              Things you want to keep doing. A day off is a day off, and a paused habit is resting, not
-              failing.
-            </p>
           </div>
           <button className="btn primary" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> New habit
@@ -444,7 +440,6 @@ export function JournalWellbeingPage() {
         <div className="page-head">
           <div>
             <h1>Journal & Wellbeing</h1>
-            <p>Your reflections and your check-ins. Dated notes about how things were, never a diagnosis.</p>
           </div>
           {view.tab === "journal" && (
             <button className="btn primary" onClick={() => setEditing("new")}>
@@ -520,9 +515,6 @@ export function JournalWellbeingPage() {
           <>
             <section className="section">
               <h2>Check in</h2>
-              <p className="hint">
-                Record only what you want to. Each check-in describes the moment it was made.
-              </p>
               <CheckinForm />
             </section>
             <section className="section">
@@ -607,10 +599,6 @@ export function JournalWellbeingPage() {
             </section>
             <section className="section">
               <h2>What you reported before</h2>
-              <p className="hint">
-                Your own reports, as you gave them. With only a few, they are options to consider, not
-                conclusions.
-              </p>
               {outcomes.length === 0 && <p className="hint">Nothing recorded yet.</p>}
               <div className="records">
                 {outcomes.map((o) => (
@@ -834,10 +822,6 @@ export function GoalsPage() {
         <div className="page-head">
           <div>
             <h1>Goals & Aspirations</h1>
-            <p>
-              What you are working toward, and what you hope for. Aspirations stay hopes until you decide
-              otherwise.
-            </p>
           </div>
           <button className="btn primary" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> New
@@ -1093,10 +1077,6 @@ export function ActivityPage() {
         <div className="page-head">
           <div>
             <h1>Activity History</h1>
-            <p>
-              Focus sessions and, if you allow it, which application was in front. A record of what was open,
-              not of what you meant to do.
-            </p>
           </div>
         </div>
         <section className="section">
@@ -1222,8 +1202,7 @@ export function ActivityPage() {
             setNotice(out.scope);
           }}
         >
-          Every record of which application was in front is removed here. Focus sessions are kept. Backups
-          made earlier still contain the records.
+          Every record of which application was in front is removed here. Focus sessions are kept.
         </Confirm>
       )}
     </div>

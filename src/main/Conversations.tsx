@@ -196,7 +196,7 @@ export function Conversations() {
                   </button>
                 }
               >
-                The character is unavailable: no model is configured. Everything else keeps working.
+                The character is unavailable: no model is configured.
               </Notice>
             )}
             {error && <Notice tone="danger">{error}</Notice>}
@@ -232,8 +232,7 @@ export function Conversations() {
             }
           }}
         >
-          "{deleting.title}" and all of its messages are removed. This cannot be undone. Backups made earlier
-          still contain it.
+          "{deleting.title}" and all of its messages are removed. This cannot be undone.
         </Confirm>
       )}
     </div>
@@ -295,9 +294,7 @@ function ThreadItems({ thread, live }: { thread: Thread | undefined; live: Recor
       }}
     >
       {!thread || thread.messages.length === 0 ? (
-        <Empty icon={<MessagesSquare aria-hidden />} title="Start a conversation">
-          Talk about anything. Nothing is changed by ordinary conversation.
-        </Empty>
+        <Empty icon={<MessagesSquare aria-hidden />} title="Start a conversation" />
       ) : (
         <div className="thread-items" aria-live="polite">
           {thread.messages.map((m) => (

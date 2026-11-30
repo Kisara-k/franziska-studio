@@ -19,7 +19,6 @@ export function General() {
       <div className="page-head">
         <div>
           <h1>General</h1>
-          <p>How the application starts, closes and stays in the background.</p>
         </div>
       </div>
       <section className="section">
@@ -130,7 +129,6 @@ export function DataBackups() {
       <div className="page-head">
         <div>
           <h1>Data & Backups</h1>
-          <p>Where your data lives, and how to copy and recover it.</p>
         </div>
       </div>
 
@@ -157,10 +155,7 @@ export function DataBackups() {
 
       <section className="section">
         <h2>Data profile</h2>
-        <Setting
-          title="Active profile"
-          hint="Development and test profiles are separate from your personal data."
-        >
+        <Setting title="Active profile">
           <span className={`chip ${diag?.profile === "personal" ? "ok" : "warning"}`}>
             {diag?.profile ?? "..."}
           </span>
@@ -260,7 +255,6 @@ export function Diagnostics() {
       <div className="page-head">
         <div>
           <h1>Diagnostics</h1>
-          <p>Version, profile and the health of each part.</p>
         </div>
         <button className="btn" onClick={diag.reload}>
           Refresh
@@ -300,7 +294,63 @@ export function Diagnostics() {
         {test && <Notice tone={test.ok ? "ok" : "danger"}>{test.message}</Notice>}
       </section>
       <DiagnosticsExtra data={d} />
+      <Notes />
     </>
+  );
+}
+
+const NOTES: [string, string[]][] = [
+  [
+    "Data and backups",
+    [
+      "A backup holds the database and the character folder. It does not hold the provider key or downloaded speech models.",
+      "Deleting something here does not remove it from backups made earlier, or from a model provider that already processed it.",
+      "After a restore, records created since that backup are gone and scheduled work waits for your review.",
+      "Development and test profiles keep their own data, key and notifications.",
+    ],
+  ],
+  [
+    "The character",
+    [
+      "Nothing runs while the application is closed. Reminders missed in that time are handled at the next start.",
+      "An approval covers exactly the action shown, expires after five minutes, and lapses if the item changes first.",
+      "Personality changes wording only, never what the character may do.",
+      "A tentative memory is the character's own guess until you confirm it. Removed or excluded items are not learned again.",
+    ],
+  ],
+  [
+    "Wellbeing and reviews",
+    [
+      "Check-ins are your own reports of a moment. Nothing here is a medical assessment.",
+      "Reviews count what was recorded in this application, not everything you did. Averages from a few reports are not a trend.",
+    ],
+  ],
+  [
+    "Activity, voice and character models",
+    [
+      "Activity history records only the name and window title of the application in front, only after you turn it on, for 30 days.",
+      "Speech runs on this computer with small English models.",
+      "Sample 3D characters are downloaded from the VRM Consortium under the VRM Public License 1.0. Use only assets you have a license for.",
+    ],
+  ],
+];
+
+/** Everything the interface would otherwise repeat on its pages, kept in one closed place. */
+function Notes() {
+  return (
+    <details className="notes">
+      <summary>Notes and limits</summary>
+      {NOTES.map(([title, items]) => (
+        <div key={title}>
+          <h3>{title}</h3>
+          <ul>
+            {items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </details>
   );
 }
 
