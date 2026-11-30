@@ -111,6 +111,7 @@ export function CharacterWindow() {
             followCursor: character.follow_cursor,
             fps: character.fps,
             globalCursor,
+            active: character.visible,
             gestures: (play) => (gesture.current = play),
           }}
         />

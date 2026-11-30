@@ -4,7 +4,7 @@ How the system is, or is planned to be, built. States the current outcome only: 
 alternatives belong in [history/](history/README.md), required behavior in [SPEC.md](SPEC.md), the
 interface specification in [DESIGN.md](DESIGN.md), upcoming work in [PLAN.md](PLAN.md).
 
-Status: proposed <!-- proposed | implemented | partly implemented; PLAN.md says which parts -->
+Status: partly implemented <!-- proposed | implemented | partly implemented --> (M1 to M7 are built, see "As built"; M8 to M10 are planned)
 
 This is an architectural guide, not a mandatory folder tree or a speculative framework. Confirm it
 against the actual environment at the M1 bootstrap and choose the simplest working implementation for
@@ -65,16 +65,16 @@ are fixed at the M1 bootstrap.
 
 | Component | Responsibility (what it owns, and what it does not) | Location |
 |---|---|---|
-| UI and surfaces | Render, collect input, subscribe to state, invoke validated operations. Owns no authoritative timer or task state and never writes the database directly. | `src/` (planned) |
-| Input and interaction controller | Identifies modality and intent path; routes deterministic shortcuts directly, conversation to the agent and triggered interactions through policy; owns interaction state and cancellation. | `src-tauri/` (planned) |
-| Agent orchestration | Bounded tool selection, model requests, clarification, multi-step execution and synthesis of actual results. Never a source of application state. | `src-tauri/` (planned; Python sidecar only if justified) |
-| Capability interface | Narrow typed operations and queries with input, output and error schemas, permissions and availability. Manual UI and agent tool bindings reuse the same domain operations. | `src-tauri/` (planned) |
-| Domain services | Tasks and planning, timers, reminders, habits, wellbeing, goals, journal, memory and others as they are built. Own invariants and authoritative state. | `src-tauri/` (planned) |
-| Context and memory | Selects relevant current state, approved activity, personal facts and conversation history, tracking recency, provenance, inferences and explicit corrections. | `src-tauri/` (planned) |
-| Events, scheduler and jobs | Dispatches due actions, holds durable schedule and job state, reports status, handles cancellation and recovery. No LLM in the deterministic timer and reminder path. | `src-tauri/` (planned) |
-| Policy | Enforces action permissions and confirmations and evaluates interruption delivery. Persona preferences may inform it but never override it. | `src-tauri/` (planned) |
-| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/`, temporary visual at M1, renderer TBD at M3 |
-| Persistence | Versioned schema, transactions, module-scoped queries, local files, backups and recovery. | `src-tauri/` (planned) |
+| UI and surfaces | Render, collect input, subscribe to state, invoke validated operations. Owns no authoritative timer or task state and never writes the database directly. | `src/` |
+| Input and interaction controller | Identifies modality and intent path; routes deterministic shortcuts directly, conversation to the agent and triggered interactions through policy; owns interaction state and cancellation. | `src-tauri/src/` |
+| Agent orchestration | Bounded tool selection, model requests, clarification, multi-step execution and synthesis of actual results. Never a source of application state. | `src-tauri/src/agent/` (Rust; no Python) |
+| Capability interface | Narrow typed operations and queries with input, output and error schemas, permissions and availability. Manual UI and agent tool bindings reuse the same domain operations. | `src-tauri/src/` |
+| Domain services | Tasks and planning, timers, reminders, habits, wellbeing, goals, journal, memory and others as they are built. Own invariants and authoritative state. | `src-tauri/src/` |
+| Context and memory | Selects relevant current state, approved activity, personal facts and conversation history, tracking recency, provenance, inferences and explicit corrections. | `src-tauri/src/` |
+| Events, scheduler and jobs | Dispatches due actions, holds durable schedule and job state, reports status, handles cancellation and recovery. No LLM in the deterministic timer and reminder path. | `src-tauri/src/` |
+| Policy | Enforces action permissions and confirmations and evaluates interruption delivery. Persona preferences may inform it but never override it. | `src-tauri/src/` |
+| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/avatar/` (built-in 2D visual, image folders, three.js VRM renderer) |
+| Persistence | Versioned schema, transactions, module-scoped queries, local files, backups and recovery. | `src-tauri/src/` |
 
 **Frontend and workspaces.** One frontend codebase serves the primary window and every lightweight
 surface, with one shared design system: components, styling, layout primitives and interaction
@@ -93,6 +93,64 @@ patterns are reused across the main workspace, the configuration workspace and t
   on main-workspace modules. That keeps hosting it in its own window possible later. No second
   window and no synchronization mechanism beyond the existing state-change events is built for
   that possibility.
+
+## As built
+What exists after M1 to M7. Verified by `pnpm verify` and by running the application; where a
+statement comes from documentation only, the plan or record it came from says so.
+
+**Stack.** Tauri 2.13, React 19, TypeScript 6, Vite 8; Rust core with `rusqlite` (bundled SQLite),
+`reqwest`, `tokio`; `keyring` for the Windows credential store; `sherpa-onnx` 2.0 and `cpal` for
+local speech; three.js with `@pixiv/three-vrm` for the rendered character. The whole application
+links the C runtime statically (`src-tauri/.cargo/config.toml`) because the prebuilt speech library
+does.
+
+**One operation path.** Every window calls one Tauri command, `op(name, input)`. It runs a named
+operation from the registry in `src-tauri/src/ops.rs`: name, description, risk class (read, write,
+confirm), an optional JSON schema that offers it to the character as a tool, an optional target
+snapshot that approvals bind to, and the handler. The tray, global key combinations, shortcuts and
+the scheduler call the same operations. Operation inputs and results are JSON; the TypeScript types
+beside the hooks in `src/core/` are written by hand, not generated.
+
+**Events.** After a commit the owning module calls `core.emit(topic, payload)`. The shell forwards
+every event to all windows on one channel and performs the native part of a few (showing windows,
+system notifications, opening a launch target, registering key combinations). Views re-read through
+query operations when a topic they subscribed to fires (`useQuery` in `src/core/api.ts`). Replies
+stream as `agent.delta` events, not over a Tauri channel, because several windows show the same
+reply and a reopened view must be able to join it: the core keeps the text of a reply in progress.
+
+| Module (`src-tauri/src/`) | Owns |
+|---|---|
+| `profile`, `store` | Profile identity, directory and exclusive lock; SQLite, ordered migrations (`migrations/`), backup with `VACUUM INTO`, staged restore applied before the database opens |
+| `ops`, `capability`, `approval` | The registry; which operations the character is offered (module switches) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
+| `agent`, `persona`, `context` | The bounded loop (six model requests per message), the OpenAI-compatible provider adapter, personality as instructions, selected context; the operation log that makes a repeated execution return the first result |
+| `conversation`, `memory` | Threads and items; remembered items with source and certainty, exclusions, ongoing topics |
+| `presentation`, `character`, `voice` | The one presentation state; character packs and sample downloads; the speech worker thread (capture, recognition, sentence-by-sentence speech, levels for lip movement) |
+| `jobs` | Background jobs with status, progress and cancellation |
+| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, check-ins, journal, goals, outcomes), `review`, `activity`, and `scheduler` |
+| `shell` | Windows, tray, lifecycle, key combinations. Holds no application state |
+
+| Folder (`src/`) | Holds |
+|---|---|
+| `core/` | The bridge (`op`, events, `useQuery`) and typed readers of core state |
+| `design/` | Design tokens (`tokens.css` is the source of truth for colors, type, spacing, shape and motion) and shared components |
+| `app/` | The primary window: status bar, navigation store, shared panels (notifications and reminders, background operations) |
+| `main/`, `config/` | The two workspaces. `config/` imports nothing from `main/`; an ESLint rule enforces it |
+| `avatar/`, `character/`, `surfaces/` | The character visual and its desktop window; quick interaction, the wheel and widgets |
+
+**Scheduling.** One loop per process, owned by the holder of the profile lock. It keeps no timers:
+each tick reads what is due from the database (focus deadlines, reminders, habit reminders), so a
+normal deadline, a wake from sleep and a start after downtime are one code path, and each occurrence
+is finalized once in the transaction that records its notification. It wakes at the next deadline
+and at least every 30 seconds; that wake-up also takes the activity sample when the user opted in.
+Nothing is dispatched while a restored backup awaits review.
+
+**Profiles.** `pnpm app:dev` and the test overlay change the application identifier, which selects
+the data directory (`%APPDATA%\studio.franziska.desktop[.dev|.test]`), the credential-store service
+name and the single-instance scope. Notifications from a dev or test profile are marked.
+
+**Not built yet.** Automation rules and the Automations destination (M8), proactive follow-ups and
+scheduled memory maintenance (M8), reconciliation of newer execution records on restore beyond
+suspending dispatch until review, and generated bindings.
 
 ## Dependencies
 Allowed direction (a responsibility diagram, not a process layout):
@@ -273,6 +331,9 @@ initial recommendations, not measured results.
 | D2 | SQLite with versioned migrations for local state; no database server | accepted | 2026-11-30-initial-stack |
 | D3 | Modular monolith with one application authority, in-process events and one scheduler owner per profile | accepted | 2026-11-30-modular-monolith |
 | D4 | Text agent first, STT and TTS as optional layers; audio-native models deferred; Python only if its libraries justify it | accepted | 2026-11-30-text-agent-first |
+| D5 | One operation registry behind one command; any OpenAI-compatible endpoint as the model provider; agent loop in Rust | accepted | 2026-11-30-operation-registry-and-provider |
+| D6 | Local speech in the core: sherpa-onnx (Moonshine, Kitten TTS) with cpal, models downloaded on request | accepted | 2026-11-30-local-speech-in-core |
+| D7 | Rendered character as a VRM model in three.js with motion generated in code; sample models downloaded, not shipped | accepted | 2026-11-30-vrm-character-renderer |
 ### Changeability without overengineering
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.
 A replacement should be localized where practical, not costless.
@@ -289,13 +350,13 @@ A replacement should be localized where practical, not costless.
 | Configuration in its own window | Configuration workspace entered only through a section target and depending only on the shared design system and capability interface. | A second window, cross-window state synchronization. |
 
 ## Risks and open questions
-- Python for agent orchestration: unknown until M1 shows whether Rust libraries suffice.
-- Renderer approach and its resource cost: an optional, isolated feasibility spike (transparency, input
-  handling, resource use) may run early without blocking productivity work.
+- Python for agent orchestration: not used; the Rust loop sufficed (D5).
+- Renderer resource cost: measured figures are in HANDOFF.md; the frame rate is a setting and the
+  renderer stops while the character is hidden.
 - Single scheduler owner across launches and sidecars: the per-profile lock is chosen and
   tested at M1, scheduler dispatch at M5.
 - Contracts to settle in the plan of the milestone that needs them (F1, F4, F5 and F8 proposed
-  for M1 in [plans/m1-character-core.md](plans/m1-character-core.md); F3, F6 and F7 belong to M5; F2
+  for M1 in [plans/archive/m1-character-core.md](plans/archive/m1-character-core.md); F3, F6 and F7 belong to M5; F2
   is set aside with its topic in [DEFERRED.md](DEFERRED.md)), from the design review
   [reviews/2026-11-30-architecture-critic.md](reviews/2026-11-30-architecture-critic.md): operation risk
   classes and the approval record (F1), an operation log for idempotent tool calls (F3), per-profile app identity and lock

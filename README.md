@@ -4,9 +4,24 @@ Windows-first, local-first desktop character: a context-aware agent with persona
 
 ## Quick start
 
-There is no application code yet; the project currently consists of its product and design documents.
-Prerequisites, install and run commands are added here when the Tauri application is bootstrapped.
-Start by reading [docs/VISION.md](docs/VISION.md), then [docs/SPEC.md](docs/SPEC.md).
+Prerequisites: Windows 10 or 11 with the WebView2 runtime, Rust (stable, MSVC toolchain) with the
+Visual Studio C++ build tools, Node.js and pnpm.
+
+```powershell
+pnpm install
+```
+
+```powershell
+pnpm app:dev
+```
+
+`pnpm app:dev` runs the application in the **dev** data profile, which is separate from your
+personal data. `pnpm app:build` produces the packaged application (personal profile) under
+`src-tauri/target/release/`.
+
+In the application, open Configuration and set a model in **AI Providers**: any OpenAI-compatible
+endpoint, local or remote. Voice and a 3D character are optional downloads, in **Voice** and
+**Character Setup**.
 
 ## Documentation
 

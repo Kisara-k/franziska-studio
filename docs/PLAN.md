@@ -22,7 +22,7 @@ new milestone takes the next unused number.
 
 | Id | Goal | Covers | Needs | Detailed plan |
 |---|---|---|---|---|
-| M1 | Character core: desktop foundation, text conversation, personality, desktop presence with a temporary visual | R10 (conversation), R11 (conversation, support preferences), R12 (personality, character), R17 (provider), R18 (part), N1, N6, N7, N9, AC13 | none | [m1-character-core](plans/m1-character-core.md) |
+| M1 | Character core: desktop foundation, text conversation, personality, desktop presence with a temporary visual | R10 (conversation), R11 (conversation, support preferences), R12 (personality, character), R17 (provider), R18 (part), N1, N6, N7, N9, AC13 | none | [m1-character-core](plans/archive/m1-character-core.md) |
 | M2 | Voice: speech in and out with interruption | R12 (voice) | M1 | |
 | M3 | Rendered character, after a prototype | R12 (character), N9 | M1 | |
 | M4 | Continuity and personal memory | R11 (topics, continuity), R13 | M1 | |

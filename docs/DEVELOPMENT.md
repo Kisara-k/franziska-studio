@@ -513,3 +513,37 @@ procedures are always sufficient; tools only automate them and are not stored in
 | Condense verbose command output | The tool's quiet flag, or redirect the output to a file and search it | an output-trimming wrapper that keeps the command's exit status, errors and summary lines (raw output saved only on request) |
 | Record the measuring environment | Write hardware, OS, versions, build type and workload by hand beside the results | a script that captures the environment as structured data |
 | Summarize test or benchmark reports | The framework's summary; read the exit status | a local script or helper that parses JUnit, JSON or CSV and computes aggregates and regressions |
+
+## This project
+
+- **Profiles.** `pnpm app:dev` runs the dev profile and `pnpm tauri dev --config
+  src-tauri/tauri.test.conf.json` the test profile; a packaged build is the personal profile. Data
+  is in `%APPDATA%\studio.franziska.desktop`, with `.dev` or `.test` appended. Never point a check
+  at the personal profile; destructive checks use the test profile or the in-memory core of the
+  Rust tests.
+- **Driving the running app.** Start it with WebView debugging and use `scripts/devtools.mjs` to
+  list windows, take a screenshot of one, evaluate JavaScript in it or run an operation:
+
+  ```powershell
+  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9223"; pnpm app:dev
+  ```
+
+  ```powershell
+  node scripts/devtools.mjs shot main shot.png
+  ```
+
+  ```powershell
+  node scripts/devtools.mjs op main diagnostics.get
+  ```
+
+- **Time-based behavior** is tested with an explicit clock: the functions behind focus sessions,
+  reminders, habit reminders and the scheduler tick take the instant as a parameter.
+- **The model in tests** is `StubProvider` (scripted replies and tool calls). It never counts as a
+  check of a live provider; live checks are run against the dev profile and reported separately.
+- **Speech models** are checked with
+  `FRANZISKA_MODELS_DIR=<profile>/models cargo test speech_round_trip -- --ignored` after
+  installing them in a profile (Configuration, Voice).
+- **A new operation** is added to its module's `ops()` list; give it `.tool(schema)` only if the
+  character should be able to use it, and `Risk::Confirm` plus `.target(...)` if it is consequential.
+  A new table is a new file in `src-tauri/migrations/`, appended to `MIGRATIONS` in `store.rs`;
+  shipped migrations are never edited.

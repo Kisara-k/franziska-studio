@@ -11,9 +11,9 @@ Windows-first, local-first desktop character: a context-aware agent with persona
        - Path-scoped constraints: `.claude/rules/*.md` (each file's `paths:` frontmatter says where it applies). Read the matching file before editing those paths. -->
 
 ## Commands
-Documents only until the M1 Tauri bootstrap sets these (official Tauri docs, then run each once).
-- Install, Run, Build, Lint/format, Type-check, Test: n/a, no code yet.
-- Verify: n/a; for docs, check links and IDs by reading.
+- Install `pnpm install`; run `pnpm app:dev` (dev profile); build `pnpm app:build`.
+- Verify all: `pnpm verify`. Format: `pnpm format`, `cargo fmt`.
+- Driving the running app: `docs/DEVELOPMENT.md`, "This project".
 
 ## Rules
 - Requirements and acceptance criteria only in `docs/SPEC.md`, design in `docs/ARCHITECTURE.md` and `docs/DESIGN.md` (UI); link, don't restate. Never commit design files (`.fig`, mockup exports, `design/`); do commit screenshots of the running app to `docs/screenshots/`.
