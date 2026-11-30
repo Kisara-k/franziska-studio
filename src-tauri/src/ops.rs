@@ -64,6 +64,7 @@ pub fn registry() -> &'static [OpDef] {
     REGISTRY.get_or_init(|| {
         let mut all = Vec::new();
         all.extend(crate::settings::ops());
+        all.extend(crate::capability::ops());
         all.extend(crate::conversation::ops());
         all.extend(crate::agent::ops());
         all.extend(crate::presentation::ops());
@@ -101,6 +102,7 @@ pub fn find(name: &str) -> Option<&'static OpDef> {
 
 pub fn execute(core: &Arc<Core>, name: &str, input: Value) -> OpResult {
     let op = find(name).ok_or_else(|| OpError::new("unknown_operation", name.to_string()))?;
+    crate::capability::check_module(core, op)?;
     (op.handler)(core, input)
 }
 

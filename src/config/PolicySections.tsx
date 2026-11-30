@@ -1,7 +1,10 @@
 // C06 Notifications, C09 Modules, C10 Permissions.
+import { useState } from "react";
 import { nav } from "../app/nav";
+import { errorText, op } from "../core/api";
+import { activePreset, MODULE_SHOWS, presetChanges, PRESETS, setModule, useModules } from "../core/modules";
 import { useSetting } from "../core/state";
-import { Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Confirm, Notice, Segmented, Setting, Toggle } from "../design/ui";
 
 interface NotificationSetting {
   enabled: boolean;
@@ -133,40 +136,104 @@ export function Notifications() {
   );
 }
 
-const MODULES: [string, string, string][] = [
-  ["memory", "Personal memory", "Remembering and recalling what you tell the character."],
-  ["tasks", "Tasks", "Creating, changing and completing tasks."],
-  ["focus", "Focus timer", "Starting, pausing and stopping focus sessions."],
-  ["reminders", "Reminders", "Setting and cancelling reminders."],
-  ["planner", "Planner", "Planning tasks onto days."],
-  ["habits", "Habits", "Recording habit completions."],
-  ["wellbeing", "Wellbeing", "Recording check-ins."],
-  ["journal", "Journal", "Saving journal entries when you ask."],
-  ["goals", "Goals", "Recording goals and aspirations."],
-  ["reviews", "Reviews", "Reading your records to summarize them."],
-  ["activity", "Activity history", "Reading the activity record."],
-];
-
 export function Modules() {
-  const [modules, set] = useSetting<Record<string, boolean>>("modules");
-  if (!modules) return null;
+  const { list, loaded } = useModules();
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  // Turning Focus off stops a running session, so that is asked first.
+  const [stopFocus, setStopFocus] = useState(false);
+  if (!loaded) return null;
+  const nameOf = (key: string) => list.find((m) => m.key === key)?.name ?? key;
+
+  const apply = async (changes: { module: string; enabled: boolean }[]) => {
+    setError(null);
+    setNote(null);
+    try {
+      const also: string[] = [];
+      for (const change of changes) {
+        const result = await setModule(change.module, change.enabled);
+        also.push(...result.changed.filter((key) => !changes.some((c) => c.module === key)));
+      }
+      if (also.length > 0 && changes.length === 1) {
+        const verb = changes[0].enabled ? "turned on as well, because it is needed" : "turned off as well";
+        setNote(`${[...new Set(also)].map(nameOf).join(", ")} ${verb}.`);
+      }
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const toggle = async (key: string, enabled: boolean) => {
+    if (key === "focus" && !enabled && (await op("focus.current").catch(() => null))) {
+      setStopFocus(true);
+      return;
+    }
+    await apply([{ module: key, enabled }]);
+  };
+  const current = activePreset(list);
+
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Modules</h1>
-          <p>A module that is off is not offered to the character. You can still use the feature yourself.</p>
+          <p>
+            A module that is off leaves the interface, the character's tools and the schedule. Its records are
+            kept and return when you turn it on.
+          </p>
         </div>
       </div>
+      {error && <Notice tone="danger">{error}</Notice>}
+      {note && <Notice>{note}</Notice>}
       <section className="section">
-        <h2>Available to the character</h2>
-        {MODULES.filter(([key]) => key in modules).map(([key, title, hint]) => (
-          <Setting key={key} title={title} hint={hint}>
-            <span className={`chip ${modules[key] ? "ok" : ""}`}>{modules[key] ? "Available" : "Off"}</span>
-            <Toggle label={title} checked={modules[key]} onChange={(v) => set({ [key]: v })} />
+        <h2>Presets</h2>
+        <div className="row" style={{ flexWrap: "wrap", marginTop: 6 }}>
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              className={`btn ${current === preset.id ? "primary" : ""}`}
+              aria-pressed={current === preset.id}
+              title={preset.hint}
+              onClick={() => apply(presetChanges(preset, list))}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <p className="hint">
+          A preset only sets the switches below. The character and conversation are always on.
+        </p>
+      </section>
+      <section className="section">
+        <h2>Modules</h2>
+        {list.map((m) => (
+          <Setting
+            key={m.key}
+            title={m.name}
+            hint={
+              <>
+                {m.summary} Shows: {MODULE_SHOWS[m.key] ?? m.name}.
+                {m.needs.length > 0 && ` Needs ${m.needs.map(nameOf).join(", ")}.`}
+              </>
+            }
+          >
+            <span className={`chip ${m.enabled ? "ok" : ""}`}>{m.enabled ? "On" : "Off"}</span>
+            <Toggle label={m.name} checked={m.enabled} onChange={(v) => toggle(m.key, v)} />
           </Setting>
         ))}
       </section>
+      {stopFocus && (
+        <Confirm
+          title="Turn off Focus?"
+          confirmLabel="Stop the session and turn off"
+          onClose={() => setStopFocus(false)}
+          onConfirm={() => {
+            setStopFocus(false);
+            void apply([{ module: "focus", enabled: false }]);
+          }}
+        >
+          A focus session is running. Turning Focus off stops it; the time so far is kept.
+        </Confirm>
+      )}
       <Notice
         action={
           <button className="btn small" onClick={() => nav.openConfig("C10")}>

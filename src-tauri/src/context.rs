@@ -19,7 +19,11 @@ fn latest_user_text(core: &Core, thread_id: &str) -> String {
 
 pub fn for_prompt(core: &Core, thread_id: &str) -> String {
     let text = latest_user_text(core, thread_id);
-    let mut sections = vec![crate::memory::for_prompt(core, &text)];
+    let mut sections = Vec::new();
+    // With the Memory module off the character neither saves nor recalls.
+    if crate::capability::module_enabled(core, "memory") {
+        sections.push(crate::memory::for_prompt(core, &text));
+    }
     sections.extend(crate::extensions::context(core));
     sections.retain(|s| !s.trim().is_empty());
     sections.join("\n")

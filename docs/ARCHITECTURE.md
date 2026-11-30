@@ -126,7 +126,7 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | Module (`src-tauri/src/`) | Owns |
 |---|---|
 | `profile`, `store` | Profile identity, directory and exclusive lock; SQLite, ordered migrations (`migrations/`), backup with `VACUUM INTO`, staged restore applied before the database opens |
-| `ops`, `capability`, `approval` | The registry; which operations the character is offered (module switches) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
+| `ops`, `capability`, `approval` | The registry; the module catalogue and switches (a module that is off is refused every change in `ops::execute`, is not offered to the character and is skipped by the scheduler) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
 | `agent`, `persona`, `context` | The bounded loop (six model requests per message), the OpenAI-compatible provider adapter, personality as instructions, selected context; the operation log that makes a repeated execution return the first result |
 | `conversation`, `memory` | Threads and items; remembered items with source and certainty, exclusions, ongoing topics |
 | `presentation`, `character`, `voice` | The one presentation state; character packs and sample downloads; the speech worker thread (capture, recognition, sentence-by-sentence speech, levels for lip movement) |
@@ -136,7 +136,7 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 
 | Folder (`src/`) | Holds |
 |---|---|
-| `core/` | The bridge (`op`, events, `useQuery`) and typed readers of core state |
+| `core/` | The bridge (`op`, events, `useQuery`), typed readers of core state, and the map from modules to what the interface shows (`modules.ts`) |
 | `design/` | Design tokens (`tokens.css` is the source of truth for colors, type, spacing, shape and motion) and shared components |
 | `app/` | The primary and configuration windows: title bar, per-window navigation store, shared panels (notifications and reminders, background operations) |
 | `main/`, `config/` | The two workspaces. `config/` imports nothing from `main/`; an ESLint rule enforces it |
