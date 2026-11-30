@@ -13,11 +13,25 @@ export interface CharacterPack {
   kind: "builtin" | "images" | "model";
   images?: Record<string, string>;
   model?: string | null;
+  animations?: Record<string, string>;
+  license?: string | null;
+}
+
+export interface CharacterSample {
+  id: string;
+  name: string;
+  license: string;
+  credit: string;
+  size_mb: number;
+  installed: boolean;
 }
 
 export interface CharacterState {
   visible: boolean;
   scale: number;
+  framing: "upper" | "full";
+  follow_cursor: boolean;
+  fps: number;
   pack: CharacterPack;
   selected: string;
   problem: string | null;

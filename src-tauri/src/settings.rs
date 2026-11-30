@@ -27,7 +27,10 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
         ),
         (
             "character",
-            json!({ "visible": true, "pack": "builtin", "x": null, "y": null, "scale": 1.0 }),
+            json!({
+                "visible": true, "pack": "builtin", "x": null, "y": null, "scale": 1.0,
+                "framing": "upper", "follow_cursor": true, "fps": 30
+            }),
         ),
         ("provider", json!({ "base_url": "", "model": "" })),
         (

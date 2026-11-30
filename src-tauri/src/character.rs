@@ -18,6 +18,8 @@ fn read_pack(core: &Core, name: &str) -> Option<Value> {
     let dir = core.profile.characters_dir().join(name);
     let mut images = serde_json::Map::new();
     let mut model = None;
+    let mut animations = serde_json::Map::new();
+    let mut license = None;
     for entry in fs::read_dir(&dir).ok()?.flatten() {
         let path = entry.path();
         let stem = path.file_stem()?.to_string_lossy().to_lowercase();
@@ -26,14 +28,24 @@ fn read_pack(core: &Core, name: &str) -> Option<Value> {
             images.insert(stem, json!(path.to_string_lossy()));
         } else if MODEL_TYPES.contains(&ext.as_str()) && model.is_none() {
             model = Some(path.to_string_lossy().to_string());
+        } else if ext == "vrma" {
+            // An animation named after a state replaces the built-in motion for that state.
+            animations.insert(stem, json!(path.to_string_lossy()));
+        } else if stem == "license" {
+            license = fs::read_to_string(&path).ok();
         }
     }
     if model.is_none() && !images.contains_key("idle") {
         return None;
     }
+    let display = SAMPLES
+        .iter()
+        .find(|s| s.id == name)
+        .map(|s| s.name)
+        .unwrap_or(name);
     Some(
-        json!({ "id": name, "name": name, "kind": if model.is_some() { "model" } else { "images" },
-                 "images": images, "model": model }),
+        json!({ "id": name, "name": display, "kind": if model.is_some() { "model" } else { "images" },
+                 "images": images, "model": model, "animations": animations, "license": license }),
     )
 }
 
@@ -64,6 +76,9 @@ pub fn state(core: &Core) -> Result<Value, OpError> {
     Ok(json!({
         "visible": setting["visible"],
         "scale": setting["scale"],
+        "framing": setting["framing"],
+        "follow_cursor": setting["follow_cursor"],
+        "fps": setting["fps"],
         "pack": found.unwrap_or_else(|| all[0].clone()),
         "selected": wanted,
         "problem": problem,
@@ -133,6 +148,164 @@ fn op_scale(core: &Arc<Core>, input: Value) -> OpResult {
     changed(core)
 }
 
+#[derive(Deserialize)]
+struct RenderInput {
+    framing: Option<String>,
+    follow_cursor: Option<bool>,
+    fps: Option<u32>,
+}
+
+fn op_set_rendering(core: &Arc<Core>, input: Value) -> OpResult {
+    let input: RenderInput = parse(input)?;
+    let mut patch = serde_json::Map::new();
+    if let Some(framing) = input.framing {
+        if framing != "upper" && framing != "full" {
+            return Err(OpError::invalid("Framing is upper or full"));
+        }
+        patch.insert("framing".into(), json!(framing));
+    }
+    if let Some(follow) = input.follow_cursor {
+        patch.insert("follow_cursor".into(), json!(follow));
+    }
+    if let Some(fps) = input.fps {
+        patch.insert("fps".into(), json!(fps.clamp(10, 60)));
+    }
+    settings::patch(core, "character", &Value::Object(patch))?;
+    changed(core)
+}
+
+/// A sample character that can be fetched from its publisher. Samples are downloaded on
+/// request and never shipped with the application.
+struct Sample {
+    id: &'static str,
+    name: &'static str,
+    url: &'static str,
+    license: &'static str,
+    credit: &'static str,
+    size_mb: u32,
+}
+
+const SAMPLES: &[Sample] = &[
+    Sample {
+        id: "sample-vrm1",
+        name: "VRM 1.0 sample",
+        url: "https://raw.githubusercontent.com/vrm-c/vrm-specification/master/samples/VRM1_Constraint_Twist_Sample/vrm/VRM1_Constraint_Twist_Sample.vrm",
+        license: "VRM Public License 1.0 (https://vrm.dev/licenses/1.0/)",
+        credit: "VRM1_Constraint_Twist_Sample, (c) 2022 pixiv Inc., from the VRM Consortium specification samples",
+        size_mb: 11,
+    },
+    Sample {
+        id: "seed-san",
+        name: "Seed-san",
+        url: "https://raw.githubusercontent.com/vrm-c/vrm-specification/master/samples/Seed-san/vrm/Seed-san.vrm",
+        license: "VRM Public License 1.0 (https://vrm.dev/licenses/1.0/)",
+        credit: "Seed-san model by VirtualCast, Inc., from the VRM Consortium specification samples",
+        size_mb: 11,
+    },
+];
+
+fn op_samples(core: &Arc<Core>, _input: Value) -> OpResult {
+    let dir = core.profile.characters_dir();
+    let list: Vec<Value> = SAMPLES
+        .iter()
+        .map(|s| {
+            json!({
+                "id": s.id, "name": s.name, "license": s.license, "credit": s.credit,
+                "size_mb": s.size_mb, "installed": dir.join(s.id).join("model.vrm").exists(),
+            })
+        })
+        .collect();
+    Ok(json!(list))
+}
+
+#[derive(Deserialize)]
+struct SampleInput {
+    id: String,
+}
+
+async fn download_sample(
+    core: &Arc<Core>,
+    job: &crate::jobs::Job,
+    sample: &Sample,
+) -> Result<(), String> {
+    use futures_util::StreamExt;
+    use std::io::Write;
+    let dir = core.profile.characters_dir().join(sample.id);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let response = reqwest::Client::new()
+        .get(sample.url)
+        .send()
+        .await
+        .map_err(|_| "The character could not be downloaded: no connection.".to_string())?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "The character could not be downloaded ({}).",
+            response.status()
+        ));
+    }
+    let total = response.content_length();
+    let part = dir.join("model.vrm.part");
+    let mut file = fs::File::create(&part).map_err(|e| e.to_string())?;
+    let mut stream = response.bytes_stream();
+    let mut received = 0u64;
+    let mut last = std::time::Instant::now();
+    while let Some(chunk) = stream.next().await {
+        if job.cancel.is_cancelled() {
+            drop(file);
+            let _ = fs::remove_file(&part);
+            return Err("cancelled".into());
+        }
+        let chunk = chunk.map_err(|_| "The download was interrupted.".to_string())?;
+        file.write_all(&chunk).map_err(|e| e.to_string())?;
+        received += chunk.len() as u64;
+        if last.elapsed().as_millis() > 300 {
+            last = std::time::Instant::now();
+            let fraction = total.map(|t| received as f64 / t as f64);
+            crate::jobs::progress(core, &job.id, fraction, "Downloading");
+        }
+    }
+    drop(file);
+    fs::rename(&part, dir.join("model.vrm")).map_err(|e| e.to_string())?;
+    let notice = format!(
+        "{}\n\nLicense: {}\nSource: {}\n",
+        sample.credit, sample.license, sample.url
+    );
+    fs::write(dir.join("LICENSE.txt"), notice).map_err(|e| e.to_string())
+}
+
+fn op_install_sample(core: &Arc<Core>, input: Value) -> OpResult {
+    let input: SampleInput = parse(input)?;
+    let sample = SAMPLES
+        .iter()
+        .find(|s| s.id == input.id)
+        .ok_or_else(|| OpError::not_found("That sample character"))?;
+    let title = format!("Download the character {}", sample.name);
+    let job = crate::jobs::start(core, "character.install", &title, Some("C02"));
+    let core2 = core.clone();
+    let job_id = job.id.clone();
+    tauri::async_runtime::spawn(async move {
+        match download_sample(&core2, &job, sample).await {
+            Ok(()) => crate::jobs::finish(
+                &core2,
+                &job.id,
+                "completed",
+                "The character is available in Character Setup.",
+            ),
+            Err(e) if e == "cancelled" => crate::jobs::finish(
+                &core2,
+                &job.id,
+                "cancelled",
+                "Cancelled. Nothing was installed.",
+            ),
+            Err(e) => crate::jobs::finish(&core2, &job.id, "failed", &e),
+        }
+        if let Ok(state) = state(&core2) {
+            core2.emit("character.changed", state);
+        }
+    });
+    Ok(json!({ "job_id": job_id }))
+}
+
 fn op_reset_position(core: &Arc<Core>, _input: Value) -> OpResult {
     settings::patch(core, "character", &json!({ "x": null, "y": null }))?;
     changed(core)
@@ -140,6 +313,24 @@ fn op_reset_position(core: &Arc<Core>, _input: Value) -> OpResult {
 
 pub fn ops() -> Vec<OpDef> {
     vec![
+        OpDef::new(
+            "character.set_rendering",
+            "Change framing, cursor following and frame rate",
+            Risk::Write,
+            op_set_rendering,
+        ),
+        OpDef::new(
+            "character.samples",
+            "Sample characters that can be downloaded",
+            Risk::Read,
+            op_samples,
+        ),
+        OpDef::new(
+            "character.install_sample",
+            "Download a sample character",
+            Risk::Write,
+            op_install_sample,
+        ),
         OpDef::new(
             "character.state",
             "The current character and its visibility",
