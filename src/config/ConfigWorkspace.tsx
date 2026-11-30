@@ -20,6 +20,7 @@ import { type ComponentType, createContext, useContext, useEffect, useRef } from
 import { CharacterSetup, Personality, Providers } from "./CharacterSections";
 import { DataBackups, Diagnostics, General } from "./CoreSections";
 import { Modules, Notifications, Permissions } from "./PolicySections";
+import { Shortcuts, Widgets } from "./UtilitySections";
 import { Voice } from "./VoiceSection";
 import { Empty } from "../design/ui";
 
@@ -52,20 +53,8 @@ export const sections: Section[] = [
     group: "Utilities",
     component: Notifications,
   },
-  {
-    id: "C07",
-    label: "Shortcuts & Wheel",
-    icon: Keyboard,
-    group: "Utilities",
-    planned: "Arrives with shortcuts and quick interaction.",
-  },
-  {
-    id: "C08",
-    label: "Widgets",
-    icon: LayoutGrid,
-    group: "Utilities",
-    planned: "Arrives with the desktop widgets.",
-  },
+  { id: "C07", label: "Shortcuts & Wheel", icon: Keyboard, group: "Utilities", component: Shortcuts },
+  { id: "C08", label: "Widgets", icon: LayoutGrid, group: "Utilities", component: Widgets },
   { id: "C09", label: "Modules & Tools", icon: Blocks, group: "System", component: Modules },
   { id: "C10", label: "Permissions & Context", icon: ShieldCheck, group: "System", component: Permissions },
   { id: "C11", label: "Data & Backups", icon: Database, group: "System", component: DataBackups },

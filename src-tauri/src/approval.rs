@@ -28,6 +28,9 @@ fn describe(op: &OpDef, input: &Value, target: &Option<Value>) -> String {
         .split('.')
         .next()
         .unwrap_or(op.description)
+        .split(" (")
+        .next()
+        .unwrap_or(op.description)
         .to_string();
     if let Some(Value::Object(fields)) = target
         && let Some(name) = fields.get("name")

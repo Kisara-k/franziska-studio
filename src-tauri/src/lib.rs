@@ -85,6 +85,8 @@ pub fn run() {
             shell::show_main(app);
         }))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![op, app_restart])
         .setup(|app| {
             if let Err(e) = start(app) {

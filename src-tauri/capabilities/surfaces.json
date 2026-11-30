@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "surfaces",
+  "description": "Quick interaction, the shortcut wheel and widgets: events and dragging. State is reached only through the op command.",
+  "windows": ["quick", "wheel", "widget-*"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}

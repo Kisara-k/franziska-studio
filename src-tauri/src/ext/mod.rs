@@ -3,8 +3,10 @@
 
 pub mod focus;
 pub mod notifications;
+pub mod planner;
 pub mod reminders;
 pub mod scheduler;
+pub mod shortcuts;
 pub mod tasks;
 
 use crate::core::Core;
@@ -17,6 +19,8 @@ pub fn ops() -> Vec<OpDef> {
     all.extend(focus::ops());
     all.extend(reminders::ops());
     all.extend(notifications::ops());
+    all.extend(planner::ops());
+    all.extend(shortcuts::ops());
     all
 }
 
@@ -29,6 +33,9 @@ pub fn context(core: &Core) -> Vec<String> {
     }
     if crate::capability::module_enabled(core, "tasks") {
         parts.push(tasks::summary_for_prompt(core));
+    }
+    if crate::capability::module_enabled(core, "planner") {
+        parts.push(planner::summary_for_prompt(core));
     }
     if crate::capability::module_enabled(core, "reminders") {
         parts.push(reminders::summary_for_prompt(core));

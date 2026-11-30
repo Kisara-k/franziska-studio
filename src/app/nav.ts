@@ -17,7 +17,7 @@ export interface NavState {
   views: Record<string, Record<string, unknown>>;
 }
 
-export const DEFAULT_DESTINATION = "P02";
+export const DEFAULT_DESTINATION = "P01";
 export const DEFAULT_SECTION = "C01";
 
 export function initialState(): NavState {
