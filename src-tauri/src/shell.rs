@@ -34,6 +34,15 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
             }
         }
         "shell.quit" => app.exit(0),
+        "notify.os" => {
+            use tauri_plugin_notification::NotificationExt;
+            let _ = app
+                .notification()
+                .builder()
+                .title(payload["title"].as_str().unwrap_or("Franziska Studio"))
+                .body(payload["body"].as_str().unwrap_or(""))
+                .show();
+        }
         "character.changed" => apply_character(app, payload),
         _ => {}
     }

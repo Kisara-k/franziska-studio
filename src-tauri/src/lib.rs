@@ -5,6 +5,7 @@ mod character;
 mod context;
 mod conversation;
 mod core;
+mod ext;
 mod extensions;
 mod jobs;
 mod memory;
@@ -83,6 +84,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             shell::show_main(app);
         }))
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![op, app_restart])
         .setup(|app| {
             if let Err(e) = start(app) {

@@ -592,3 +592,18 @@ a {
   color: var(--text);
   border-bottom-color: var(--accent);
 }
+
+/* ---- Focus timer ---- */
+.focus-live {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.focus-live[data-paused="true"] .big-number {
+  color: var(--text-2);
+}
+.focus-start .btn[aria-pressed="true"] {
+  background: var(--fill-selected);
+  box-shadow: inset 0 0 0 1px rgba(95, 224, 168, 0.5);
+}

@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_core.sql"),
     include_str!("../migrations/002_memory.sql"),
+    include_str!("../migrations/003_tasks_time.sql"),
 ];
 
 pub fn open(path: &Path) -> Result<Connection, String> {

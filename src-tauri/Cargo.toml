@@ -32,6 +32,7 @@ sherpa-onnx = "2"
 cpal = "0.18.2"
 tar = "0.4.46"
 bzip2 = "0.6.1"
+tauri-plugin-notification = "2.8.1"
 
 [dev-dependencies]
 tempfile = "3"

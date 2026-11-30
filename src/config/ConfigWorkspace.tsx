@@ -19,6 +19,7 @@ import {
 import { type ComponentType, createContext, useContext, useEffect, useRef } from "react";
 import { CharacterSetup, Personality, Providers } from "./CharacterSections";
 import { DataBackups, Diagnostics, General } from "./CoreSections";
+import { Modules, Notifications, Permissions } from "./PolicySections";
 import { Voice } from "./VoiceSection";
 import { Empty } from "../design/ui";
 
@@ -49,7 +50,7 @@ export const sections: Section[] = [
     label: "Notifications & Interruptions",
     icon: Bell,
     group: "Utilities",
-    planned: "Arrives with reminders and the focus timer.",
+    component: Notifications,
   },
   {
     id: "C07",
@@ -65,20 +66,8 @@ export const sections: Section[] = [
     group: "Utilities",
     planned: "Arrives with the desktop widgets.",
   },
-  {
-    id: "C09",
-    label: "Modules & Tools",
-    icon: Blocks,
-    group: "System",
-    planned: "Arrives with the first capability modules.",
-  },
-  {
-    id: "C10",
-    label: "Permissions & Context",
-    icon: ShieldCheck,
-    group: "System",
-    planned: "Arrives with the first actions the character can take.",
-  },
+  { id: "C09", label: "Modules & Tools", icon: Blocks, group: "System", component: Modules },
+  { id: "C10", label: "Permissions & Context", icon: ShieldCheck, group: "System", component: Permissions },
   { id: "C11", label: "Data & Backups", icon: Database, group: "System", component: DataBackups },
   { id: "C12", label: "Diagnostics", icon: Stethoscope, group: "System", component: Diagnostics },
 ];
