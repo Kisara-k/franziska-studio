@@ -4,6 +4,7 @@ import { Bell, BellOff, Pause, Timer } from "lucide-react";
 import { useState } from "react";
 import { errorText, op, useQuery } from "../core/api";
 import { clock, localDateTime, useFocus, useNotifications, useReminders, type Reminder } from "../core/ext";
+import { useModule } from "../core/modules";
 import { FocusControls } from "../design/Focus";
 import { Notice, formatTime } from "../design/ui";
 import { nav } from "./nav";
@@ -70,6 +71,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
   const [when, setWhen] = useState(localDateTime(60));
   const [editing, setEditing] = useState<Reminder | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const remindersOn = useModule("reminders");
   const run = (name: string, input?: unknown) =>
     op(name, input).then(
       () => setError(null),
@@ -104,7 +106,24 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
         </button>
       }
     >
-      <div className="panel-row" style={{ flexDirection: "column", gap: 6 }}>
+      {!remindersOn && (
+        <Notice
+          action={
+            <button
+              className="btn small"
+              onClick={() => {
+                nav.openConfig("C09");
+                onClose();
+              }}
+            >
+              Modules
+            </button>
+          }
+        >
+          Reminders are turned off. Scheduled reminders are kept and wait until they are turned on.
+        </Notice>
+      )}
+      <div className="panel-row" style={{ flexDirection: "column", gap: 6 }} hidden={!remindersOn}>
         <div className="title">{editing ? "Edit reminder" : "New reminder"}</div>
         <input
           className="input"
@@ -204,6 +223,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
           </div>
           <button
             className="btn small quiet"
+            disabled={!remindersOn}
             onClick={() => {
               setEditing(r);
               setText(r.text);
@@ -213,7 +233,11 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
           >
             Edit
           </button>
-          <button className="btn small quiet" onClick={() => run("reminder.cancel", { id: r.id })}>
+          <button
+            className="btn small quiet"
+            disabled={!remindersOn}
+            onClick={() => run("reminder.cancel", { id: r.id })}
+          >
             Cancel
           </button>
         </div>

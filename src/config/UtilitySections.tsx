@@ -2,6 +2,8 @@
 import { Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { errorText, op, useEvent, useQuery } from "../core/api";
+import { nav } from "../app/nav";
+import { useModules } from "../core/modules";
 import { useSetting } from "../core/state";
 import { Dialog, Field, Notice, Segmented, Setting, Toggle } from "../design/ui";
 
@@ -320,8 +322,11 @@ const WIDGETS: [string, string, string][] = [
   ["habits", "Habits today", "Today's habits with a check for each."],
 ];
 
+const WIDGET_MODULE: Record<string, string> = { timer: "focus", next: "tasks", habits: "habits" };
+
 export function Widgets() {
   const [widgets] = useSetting<Record<string, boolean>>("widgets");
+  const { list } = useModules();
   if (!widgets) return null;
   return (
     <>
@@ -332,15 +337,25 @@ export function Widgets() {
       </div>
       <section className="section">
         <h2>Shown on the desktop</h2>
-        {WIDGETS.map(([key, title, hint]) => (
-          <Setting key={key} title={title} hint={hint}>
-            <Toggle
-              label={title}
-              checked={!!widgets[key]}
-              onChange={(visible) => op("surface.show", { surface: `widget-${key}`, visible })}
-            />
-          </Setting>
-        ))}
+        {WIDGETS.map(([key, title, hint]) => {
+          const module = list.find((m) => m.key === WIDGET_MODULE[key]);
+          const off = module !== undefined && !module.enabled;
+          return (
+            <Setting key={key} title={title} hint={off ? `${module.name} is turned off in Modules.` : hint}>
+              {off && (
+                <button className="btn small" onClick={() => nav.openConfig("C09")}>
+                  Modules
+                </button>
+              )}
+              <Toggle
+                label={title}
+                checked={!!widgets[key] && !off}
+                disabled={off}
+                onChange={(visible) => op("surface.show", { surface: `widget-${key}`, visible })}
+              />
+            </Setting>
+          );
+        })}
       </section>
       <Notice>
         What a widget displays is configured where that feature lives, for example habits in Habits &
