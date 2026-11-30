@@ -1,5 +1,7 @@
-// The primary window: a status bar that belongs to the window and, below it, one of two
-// workspaces. Both stay mounted so that switching is a view change and nothing is lost.
+// The two application windows. The primary window holds the main workspace, the configuration
+// window the configuration workspace; each has its own title bar in the application theme.
+// A link to the other workspace goes through the core, which brings that window forward.
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Activity, ArchiveRestore, MessageCircle, Mic, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useEvent, useQuery } from "../core/api";
@@ -7,55 +9,75 @@ import { op } from "../core/api";
 import { useActiveTurns, useJobs, useVoiceStatus } from "../core/state";
 import { ConfigWorkspace, sectionLabel } from "../config/ConfigWorkspace";
 import { MainWorkspace, destinationLabel } from "../main/MainWorkspace";
-import { nav, useNav } from "./nav";
+import { type OpenRequest, type WindowRole, bindWindow, nav, useNav } from "./nav";
 import { OperationsPanel } from "./Panels";
+import { TitleBar } from "./TitleBar";
 import { WindowActivityExtras } from "./WindowActivityExtras";
 import "./app.css";
 
-export function App() {
-  const state = useNav();
-  useEvent("shell.open", (payload) => nav.handleOpen(payload ?? {}));
+declare global {
+  interface Window {
+    /** Where the configuration window was asked to open, set by the core when it creates it. */
+    __FRANZISKA_OPEN__?: OpenRequest;
+  }
+}
 
+function useWindowRole(role: WindowRole) {
+  // Bound during render so that the first links already know where they lead.
+  bindWindow(role, (request) => void op("shell.open", request).catch(() => {}));
+  useEvent("shell.open", (payload) => nav.handleOpen(payload ?? {}));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === ",") {
         e.preventDefault();
-        if (nav.get().workspace === "config") nav.returnToMain();
-        else nav.openConfig();
+        if (role === "main") nav.openConfig();
+        else void getCurrentWindow().close();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [role]);
+}
 
-  const inConfig = state.workspace === "config";
+/** The primary window: the main workspace. */
+export function App() {
+  useWindowRole("main");
+  const state = useNav();
   return (
     <div className="window">
-      <header className="statusbar">
-        <div className="where">
-          <span className={`workspace-name ${inConfig ? "config" : ""}`}>
-            {inConfig ? "Configuration" : "Franziska Studio"}
-          </span>
-          <span className="place">
-            {inConfig ? sectionLabel(state.section) : destinationLabel(state.destination)}
-          </span>
-        </div>
+      <TitleBar name="Franziska Studio" place={destinationLabel(state.destination)}>
         <WindowActivity />
-      </header>
-      <MainWorkspace hidden={inConfig} destination={state.destination} />
+      </TitleBar>
+      <MainWorkspace hidden={false} destination={state.destination} />
+    </div>
+  );
+}
+
+const initialRequest = window.__FRANZISKA_OPEN__;
+
+/** The configuration window: the configuration workspace, beside the primary window. */
+export function ConfigApp() {
+  useWindowRole("config");
+  useEffect(() => {
+    if (initialRequest) nav.handleOpen(initialRequest);
+  }, []);
+  const state = useNav();
+  return (
+    <div className="window">
+      <TitleBar name="Configuration" place={sectionLabel(state.section)} accent>
+        <WindowActivity />
+      </TitleBar>
       <ConfigWorkspace
-        hidden={!inConfig}
         section={state.section}
         anchor={state.anchor}
         onSection={(s) => nav.openConfig(s)}
-        onReturn={() => nav.returnToMain()}
         onOpenMain={(destination, item) => nav.openMain(destination, item)}
       />
     </div>
   );
 }
 
-/** Running activity and things needing attention; reachable from both workspaces. */
+/** Running activity and things needing attention; shown in both windows. */
 function WindowActivity() {
   const turns = useActiveTurns().data ?? [];
   const jobs = useJobs().data ?? [];

@@ -11,8 +11,8 @@ against the actual environment at the M1 bootstrap and choose the simplest worki
 each milestone.
 
 ## Context and scope
-Inside: one Windows desktop application (a primary window hosting the main and configuration
-workspaces, desktop character surface, quick interaction, shortcut wheel, widgets, tray) with its domain services, scheduler, agent orchestration, policy and
+Inside: one Windows desktop application (a primary window hosting the main workspace, a
+configuration window hosting the configuration workspace, desktop character surface, quick interaction, shortcut wheel, widgets, tray) with its domain services, scheduler, agent orchestration, policy and
 local storage, for one user and one data profile at a time.
 
 Outside, reached only through narrow boundaries:
@@ -79,20 +79,25 @@ are fixed at the M1 bootstrap.
 **Frontend and workspaces.** One frontend codebase serves the primary window and every lightweight
 surface, with one shared design system: components, styling, layout primitives and interaction
 patterns are reused across the main workspace, the configuration workspace and the surfaces.
-- The two workspaces ([DESIGN.md](DESIGN.md)) are two navigation structures inside the same window
-  and frontend. Both read and change state only through the same capability operations and event
-  subscriptions, against the same core services, persistence and agent runtime; neither keeps its
-  own copy of application state or its own backend path.
-- Switching workspaces is a view change. Timers, schedules, jobs and in-flight agent interactions
-  are owned by the core, so a view change cannot stop them, and a view that is shown again
-  re-subscribes to the authoritative state. The main workspace's own navigation state (destination,
-  open item, selection, scroll, unsent input) is kept in the frontend while configuration is shown
-  and restored on return.
-- The configuration workspace is self-contained: its only input from the rest of the frontend is
-  the section to open, and it depends on the shared design system and the capability interface, not
-  on main-workspace modules. That keeps hosting it in its own window possible later. No second
-  window and no synchronization mechanism beyond the existing state-change events is built for
-  that possibility.
+- The two workspaces ([DESIGN.md](DESIGN.md)) run in two windows (labels `main` and `config`) of
+  the same frontend; the window label selects the root. Both read and change state only through
+  the same capability operations and event subscriptions, against the same core services,
+  persistence and agent runtime; neither keeps its own copy of application state or its own
+  backend path. Core events are broadcast to every window, so no further synchronization exists.
+- Each window keeps only its own navigation state (`app/nav.ts`). A link to the other workspace
+  runs the `shell.open` operation: the shell brings the target window forward (creating the
+  configuration window on first use, with the request passed in an initialization script) and the
+  target window's store applies the request from the broadcast `shell.open` event. The main
+  workspace's navigation state is never touched by configuration.
+- Closing the configuration window hides it; its sections stay mounted with unapplied changes.
+  Timers, schedules, jobs and in-flight agent interactions are owned by the core, so no window
+  change can stop them.
+- The configuration workspace is self-contained: its only inputs are the section to open and
+  callbacks, and it depends on the shared design system and the capability interface, not on
+  main-workspace modules.
+- Both windows are undecorated (`decorations: false`) and draw their title bar (`app/TitleBar.tsx`)
+  with `data-tauri-drag-region` and the window API; the `default` capability grants dragging,
+  minimize, toggle-maximize and close to `main` and `config`.
 
 ## As built
 What exists after M1 to M7. Verified by `pnpm verify` and by running the application; where a
@@ -133,7 +138,7 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 |---|---|
 | `core/` | The bridge (`op`, events, `useQuery`) and typed readers of core state |
 | `design/` | Design tokens (`tokens.css` is the source of truth for colors, type, spacing, shape and motion) and shared components |
-| `app/` | The primary window: status bar, navigation store, shared panels (notifications and reminders, background operations) |
+| `app/` | The primary and configuration windows: title bar, per-window navigation store, shared panels (notifications and reminders, background operations) |
 | `main/`, `config/` | The two workspaces. `config/` imports nothing from `main/`; an ESLint rule enforces it |
 | `avatar/`, `character/`, `surfaces/` | The character visual and its desktop window; quick interaction, the wheel and widgets |
 
@@ -347,7 +352,6 @@ A replacement should be localized where practical, not costless.
 | Character, 3D engine, animations | Renderer consumes presentation state through the small contract; assets stored separately; renderer failure does not break the app. | Final rig or asset selection, a complex animation engine before a visible prototype. |
 | Personality and proactivity | Independent style, support and initiative settings; global policy controls execution and interruptions; no-avatar and plain modes use the same services. | Hardwiring one character into prompts, tool permissions or services. |
 | UI or desktop framework | Shared components and state access; native integrations scoped. | Pretending a full framework swap is trivial. |
-| Configuration in its own window | Configuration workspace entered only through a section target and depending only on the shared design system and capability interface. | A second window, cross-window state synchronization. |
 
 ## Risks and open questions
 - Python for agent orchestration: not used; the Rust loop sufficed (D5).

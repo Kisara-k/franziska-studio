@@ -64,7 +64,7 @@ R09 and R14 to R16 are extensions.
 | R15 | **Reminders and notifications.** The system must let the user create, edit and cancel reminders and snooze, dismiss and review due and completion notifications, respecting notification preferences and interruption policies. Durable scheduling must survive restarts as appropriate. | S29, S31, S32, S36, S40, S42, S43 |
 | R16 | **Automation and proactive behavior.** The system must support user-configured triggers, conditions, actions and enable/disable controls, and event-, time-, activity- and context-based assistance and follow-ups. Rules distinguish trigger, conditions, authorized action and delivery preferences; unattended actions stay within explicitly authorized scope and materially expanded scope needs fresh authorization; disabling or revoking a rule prevents new dispatches, including pending uncommitted actions; failure or suppression is recorded without inventing a result. Relevance, permissions and interruption policy are evaluated separately from composing a message, and a trigger does not imply a visible interruption. | S31 to S42 |
 | R17 | **Modules and tools.** The system must let the user enable and configure supported capability modules and provider or tool integrations, expose available capabilities to the agent and handle unavailable tools clearly. New modules must not require redesigning unrelated functionality; a universal plugin platform is not required for the initial release. | S26 to S28, S41 |
-| R18 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The primary window must present a main workspace (agent interaction, personal records and functional capabilities) and a configuration workspace (application, agent, character, voice and system configuration), each with its own navigation, with direct navigation to a relevant configuration section; returning from configuration restores the previous main destination and its interaction state, and switching interrupts no timer, conversation or background operation. | S04 to S06, S20, S26 to S30, S40 to S43 |
+| R18 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The application must present a main workspace (agent interaction, personal records and functional capabilities) in the primary window and a configuration workspace (application, agent, character, voice and system configuration) in its own non-modal window, each with its own navigation, with direct navigation to a relevant configuration section; opening or using configuration leaves the main workspace's destination and interaction state as they are, and interrupts no timer, conversation or background operation. | S04 to S06, S20, S26 to S30, S40 to S43 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -81,9 +81,9 @@ R09 and R14 to R16 are extensions.
 
 ## Constraints
 - Windows-first, local-first, single-user desktop application; one Tauri application contains the
-  primary window and all lightweight surfaces (R18).
-- The main and configuration workspaces are two interfaces in the one primary window, built from one
-  frontend and sharing the same state, services and agent; neither is a separate application or window.
+  primary window, the configuration window and all lightweight surfaces (R18).
+- The main and configuration workspaces are two interfaces of one application in two windows, built
+  from one frontend and sharing the same state, services and agent; neither is a separate application.
 - Speech starts as STT to text agent to TTS; audio-native models are a later extension.
 - Use relevant personal context selectively; activity observation is opt-in.
 - Credentials are kept in the operating system's credential store and never enter prompts, logs or

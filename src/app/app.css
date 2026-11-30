@@ -40,6 +40,47 @@
   margin-left: auto;
   min-width: 0;
 }
+/* The status bar is also the window's title bar: empty parts move the window. */
+.titlebar {
+  padding-right: 0;
+  user-select: none;
+}
+.titlebar .activity {
+  padding-right: var(--s2);
+}
+.window-controls {
+  display: flex;
+  align-self: stretch;
+}
+.window-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+}
+.window-controls button:hover {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+.window-controls button:focus-visible {
+  outline-offset: -2px;
+}
+.window-controls button.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+.window-controls svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+.window-controls svg.restore {
+  width: 14px;
+  height: 14px;
+  transform: scaleX(-1);
+}
 .activity-item {
   display: inline-flex;
   align-items: center;
