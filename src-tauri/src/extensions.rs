@@ -7,13 +7,15 @@ use crate::ops::OpDef;
 use std::sync::Arc;
 
 pub fn ops() -> Vec<OpDef> {
-    Vec::new()
+    crate::ext::ops()
 }
 
 /// Short summaries of current state the character may need to answer truthfully.
-pub fn context(_core: &Core) -> Vec<String> {
-    Vec::new()
+pub fn context(core: &Core) -> Vec<String> {
+    crate::ext::context(core)
 }
 
 /// Runs once after the core is ready and owns the profile.
-pub fn start(_core: &Arc<Core>) {}
+pub fn start(core: &Arc<Core>) {
+    crate::ext::scheduler::start(core);
+}

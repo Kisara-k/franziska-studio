@@ -355,7 +355,7 @@ function ToolRow({ message: m }: { message: Message }) {
   } catch {
     detail = "";
   }
-  const label = String(meta.label ?? meta.op ?? meta.tool ?? "operation");
+  const label = opLabel(String(meta.op ?? meta.tool ?? "operation"));
   const Icon = pending ? Hourglass : ok ? Check : CircleAlert;
   return (
     <div className={`toolrow ${pending ? "pending" : ok ? "ok" : "fail"}`}>
@@ -397,6 +397,14 @@ function ToolRow({ message: m }: { message: Message }) {
       <span className="hint">{formatTime(m.created_at)}</span>
     </div>
   );
+}
+
+/** "task.create" reads as "Create task". */
+function opLabel(name: string): string {
+  const [noun, verb] = name.split(".");
+  if (!verb) return name;
+  const text = `${verb.replace(/_/g, " ")} ${noun}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function Composer(props: {

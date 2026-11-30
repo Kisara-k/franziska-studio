@@ -71,6 +71,9 @@ pub struct Core {
     pub approvals: Mutex<HashMap<String, tokio::sync::oneshot::Sender<bool>>>,
     pub jobs: Mutex<Vec<crate::jobs::Job>>,
     pub voice: crate::voice::VoiceState,
+    pub scheduler_wake: tokio::sync::Notify,
+    /// Extra instruction for the next reply in a conversation, set by a triggered interaction.
+    pub turn_notes: Mutex<HashMap<String, String>>,
 }
 
 impl Core {
@@ -91,11 +94,18 @@ impl Core {
             approvals: Mutex::new(HashMap::new()),
             jobs: Mutex::new(Vec::new()),
             voice: Default::default(),
+            scheduler_wake: tokio::sync::Notify::new(),
+            turn_notes: Mutex::new(HashMap::new()),
         })
     }
 
     pub fn db(&self) -> MutexGuard<'_, Connection> {
         self.db.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// Makes the scheduler look at its deadlines again after one of them changed.
+    pub fn wake_scheduler(&self) {
+        self.scheduler_wake.notify_one();
     }
 
     /// Publishes a state-change event. Call only after the change is committed.

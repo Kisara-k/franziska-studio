@@ -18,12 +18,18 @@ pub enum Risk {
     Confirm,
 }
 
+/// Describes the target of a call as it is now: its `name` and whatever would make an
+/// earlier approval stale if it changed.
+pub type TargetFn = fn(&Core, &Value) -> Result<Value, OpError>;
+
 pub struct OpDef {
     pub name: &'static str,
     pub description: &'static str,
     pub risk: Risk,
     /// JSON schema of the input when the operation is offered to the agent as a tool.
     pub tool: Option<fn() -> Value>,
+    /// Describes the target of a consequential call; an approval is bound to it.
+    pub target: Option<TargetFn>,
     pub handler: fn(&Arc<Core>, Value) -> OpResult,
 }
 
@@ -39,11 +45,16 @@ impl OpDef {
             description,
             risk,
             tool: None,
+            target: None,
             handler,
         }
     }
     pub const fn tool(mut self, schema: fn() -> Value) -> Self {
         self.tool = Some(schema);
+        self
+    }
+    pub const fn target(mut self, snapshot: TargetFn) -> Self {
+        self.target = Some(snapshot);
         self
     }
 }

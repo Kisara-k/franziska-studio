@@ -1,11 +1,12 @@
 // The main workspace: being with and talking to the character, and the extensions as they
 // are delivered. It owns its own navigation.
-import { Brain, MessagesSquare, Settings, Sparkles, type LucideIcon } from "lucide-react";
+import { Brain, ListTodo, MessagesSquare, Settings, Sparkles, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { nav } from "../app/nav";
 import { CharacterHome } from "./CharacterHome";
 import { Conversations } from "./Conversations";
 import { MemoryPage } from "./Memory";
+import { TasksPage } from "./Tasks";
 
 interface Destination {
   id: string;
@@ -19,6 +20,7 @@ export const destinations: Destination[] = [
   { id: "P02", label: "Character", icon: Sparkles, group: "Character", component: CharacterHome },
   { id: "P03", label: "Conversations", icon: MessagesSquare, group: "Character", component: Conversations },
   { id: "P11", label: "Personal Memory", icon: Brain, group: "Character", component: MemoryPage },
+  { id: "P05", label: "Tasks & Projects", icon: ListTodo, group: "Day", component: TasksPage },
 ];
 
 export function destinationLabel(id: string): string {

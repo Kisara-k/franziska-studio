@@ -2,6 +2,8 @@
 //! registry disposes; the agent is never a source of application state.
 
 pub mod provider;
+#[cfg(test)]
+mod tool_tests;
 
 use crate::conversation;
 use crate::core::{ActiveTurn, Core, OpError, OpResult, parse};
@@ -189,6 +191,38 @@ fn history(core: &Core, thread_id: &str, skip_message: &str) -> Result<Vec<Value
     Ok(wire)
 }
 
+/// Starts a reply that the user did not ask for with a message: the occasion is given to
+/// the model as an instruction. Callers decide beforehand whether this is allowed now.
+pub fn start_prompted_turn(core: &Arc<Core>, note: &str) -> Result<(), OpError> {
+    let (thread_id, message_id) = {
+        let conn = core.db();
+        let thread_id = match crate::voice::latest_thread(core) {
+            Some(id) => id,
+            None => conversation::create_thread(&conn, "Check-ins")?,
+        };
+        if core.turns.lock().unwrap().contains_key(&thread_id) {
+            return Err(OpError::conflict("A reply is already in progress."));
+        }
+        let message_id = conversation::insert_message(
+            &conn,
+            &thread_id,
+            "assistant",
+            "",
+            "streaming",
+            Some(&json!({ "initiated": true })),
+        )?;
+        (thread_id, message_id)
+    };
+    core.turn_notes
+        .lock()
+        .unwrap()
+        .insert(thread_id.clone(), note.to_string());
+    crate::voice::on_user_message(core, None);
+    core.emit("conversation.changed", json!({ "thread_id": thread_id }));
+    start_turn(core, &thread_id, &message_id);
+    Ok(())
+}
+
 /// Registers the turn and runs it in the background. The core owns it from here.
 pub fn start_turn(core: &Arc<Core>, thread_id: &str, message_id: &str) {
     let turn = ActiveTurn {
@@ -257,6 +291,10 @@ async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(
         history(core, thread_id, &turn.message_id)
             .map_err(|e| ProviderError::Rejected(e.message))?,
     );
+    // A triggered interaction carries its occasion as an instruction for this reply only.
+    if let Some(note) = core.turn_notes.lock().unwrap().remove(thread_id) {
+        wire.push(json!({ "role": "system", "content": note }));
+    }
 
     for _step in 0..MAX_STEPS {
         let mut filter = MoodFilter::default();
@@ -361,36 +399,72 @@ async fn run_tool_call(
         meta
     };
 
-    let item_id = if op.risk == Risk::Confirm {
-        // Wait for the user's decision on exactly this call.
-        let approval = match crate::approval::request(core, thread_id, op, &input) {
-            Ok(a) => a,
-            Err(e) => return json!({ "ok": false, "error": e.message }),
-        };
+    // The same execution repeated (a retried request) returns the first result.
+    let request_id = format!("{thread_id}:{}", call.id);
+    if op.risk != Risk::Read && !call.id.is_empty() {
+        let logged: Option<String> = core
+            .db()
+            .query_row(
+                "SELECT result FROM op_log WHERE request_id = ?1",
+                [&request_id],
+                |r| r.get(0),
+            )
+            .ok();
+        if let Some(text) = logged {
+            return serde_json::from_str(&text).unwrap_or(json!({ "ok": true }));
+        }
+    }
+
+    let gate = crate::capability::gate(core, op);
+    if let crate::capability::Gate::Refuse(reason) = gate {
+        let result = json!({ "ok": false, "error": reason });
         let item = conversation::insert_message(
             &core.db(),
             thread_id,
             "tool",
             "",
             "pending",
-            Some(&meta(
-                json!({ "approval_id": approval.id, "summary": approval.summary }),
-            )),
+            Some(&meta(json!({}))),
+        )
+        .ok();
+        store_tool_result(
+            core,
+            thread_id,
+            item.as_deref(),
+            &result,
+            meta(json!({ "ok": false, "declined": true })),
+        );
+        return result;
+    }
+
+    let item_id = if matches!(gate, crate::capability::Gate::NeedsApproval) {
+        // Wait for the user's decision on exactly this call.
+        let approval = match crate::approval::request(core, thread_id, op, &input) {
+            Ok(a) => a,
+            Err(e) => return json!({ "ok": false, "error": e.message }),
+        };
+        let approval_meta = json!({ "approval_id": approval.id, "summary": approval.summary });
+        let item = conversation::insert_message(
+            &core.db(),
+            thread_id,
+            "tool",
+            "",
+            "pending",
+            Some(&meta(approval_meta.clone())),
         )
         .ok();
         core.emit("conversation.changed", json!({ "thread_id": thread_id }));
-        let decision = crate::approval::wait(core, &approval, cancel).await;
+        let decision = match crate::approval::wait(core, &approval, cancel).await {
+            // Approved: the target must still be what was approved.
+            Ok(()) => crate::approval::revalidate(core, &approval, op, &input),
+            Err(reason) => Err(reason),
+        };
         if let Err(reason) = decision {
             let result = json!({ "ok": false, "declined": true, "error": reason });
-            store_tool_result(
-                core,
-                thread_id,
-                item.as_deref(),
-                &result,
-                meta(
-                    json!({ "approval_id": approval.id, "summary": approval.summary, "ok": false, "declined": true }),
-                ),
-            );
+            let mut closed = approval_meta;
+            closed["ok"] = json!(false);
+            closed["declined"] = json!(true);
+            store_tool_result(core, thread_id, item.as_deref(), &result, meta(closed));
             return result;
         }
         item
@@ -422,6 +496,12 @@ async fn run_tool_call(
             false,
         ),
     };
+    if ok && op.risk != Risk::Read && !call.id.is_empty() {
+        let _ = core.db().execute(
+            "INSERT OR IGNORE INTO op_log(request_id, op, result, created_at) VALUES (?1, ?2, ?3, ?4)",
+            (&request_id, op.name, result.to_string(), crate::core::now()),
+        );
+    }
     store_tool_result(
         core,
         thread_id,
