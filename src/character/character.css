@@ -1,0 +1,67 @@
+.character-surface {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  cursor: grab;
+}
+.character-figure {
+  flex: none;
+  height: 78%;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+.bubble {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 6px;
+  max-height: 24%;
+  overflow: hidden;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(19, 28, 24, 0.86);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.character-controls {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+.character-surface:hover .character-controls,
+.character-controls:focus-within {
+  opacity: 1;
+}
+.character-controls button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(19, 28, 24, 0.86);
+  color: var(--text);
+  cursor: default;
+}
+.character-controls button:hover {
+  background: var(--fill-hover);
+}
+.character-controls button[data-active="true"] {
+  background: var(--action);
+}
+.character-controls svg {
+  width: 15px;
+  height: 15px;
+}

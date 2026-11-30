@@ -1,0 +1,92 @@
+mod agent;
+mod approval;
+mod capability;
+mod character;
+mod context;
+mod conversation;
+mod core;
+mod ops;
+mod persona;
+mod presentation;
+mod profile;
+mod secrets;
+mod settings;
+mod shell;
+mod store;
+mod system;
+
+use crate::core::{Core, OpError};
+use serde_json::{Value, json};
+use std::sync::Arc;
+use tauri::Manager;
+
+/// The single command every surface uses: run one named operation.
+#[tauri::command]
+async fn op(
+    core: tauri::State<'_, Arc<Core>>,
+    name: String,
+    input: Option<Value>,
+) -> Result<Value, OpError> {
+    let core = core.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        ops::execute(&core, &name, input.unwrap_or(Value::Null))
+    })
+    .await
+    .map_err(|e| OpError::internal(e.to_string()))?
+}
+
+/// Restarts the process; used after a restore has been staged.
+#[tauri::command]
+fn app_restart(app: tauri::AppHandle) {
+    app.restart();
+}
+
+fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let identifier = app.config().identifier.clone();
+    let name = profile::profile_name(&identifier);
+    let dir = app.path().app_data_dir()?;
+    // Owning the profile comes before anything reads or writes it.
+    let profile = profile::Profile::open(name, &dir)?;
+    let restored = store::apply_pending_restore(&dir)?;
+    let conn = store::open(&profile.db_path())?;
+    conversation::reconcile_interrupted(&conn)?;
+
+    let handle = app.handle().clone();
+    let core = Core::new(
+        profile,
+        conn,
+        Box::new(secrets::KeyringStore::new(name)),
+        Box::new(move |topic, payload| shell::on_event(&handle, topic, payload)),
+    );
+    if let Some(kept) = restored {
+        settings::patch(
+            &core,
+            "restore",
+            &json!({ "review_pending": true, "kept_file": kept.to_string_lossy() }),
+        )
+        .map_err(|e| e.message)?;
+    }
+    app.manage(core.clone());
+    shell::setup(app, &core)?;
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        // Must be the first plugin: a second launch in the same profile focuses this one.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            shell::show_main(app);
+        }))
+        .invoke_handler(tauri::generate_handler![op, app_restart])
+        .setup(|app| {
+            if let Err(e) = start(app) {
+                eprintln!("Franziska Studio could not start: {e}");
+                std::process::exit(1);
+            }
+            Ok(())
+        })
+        .on_window_event(shell::on_window_event)
+        .run(tauri::generate_context!())
+        .expect("error while running the application");
+}

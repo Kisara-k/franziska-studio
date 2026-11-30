@@ -1,0 +1,82 @@
+/* Design tokens. The source of truth for shared styling values; docs/DESIGN.md records them. */
+:root {
+  /* Surfaces: green-tinted charcoal, stepping up in small increments. */
+  --bg: #0d1411;
+  --surface: #131c18;
+  --surface-raised: #19241f;
+  --surface-overlay: #1e2a24;
+
+  /* Control fills. */
+  --fill: #202d27;
+  --fill-hover: #283830;
+  --fill-pressed: #1b2721;
+  --fill-selected: #24362d;
+  --input: #111916;
+
+  /* Lines. */
+  --line: rgba(190, 230, 210, 0.09);
+  --line-strong: rgba(190, 230, 210, 0.16);
+
+  /* Text. */
+  --text: #e7efea;
+  --text-2: #a2b4ab;
+  --text-3: #7c8f86;
+  --text-on-accent: #f4fbf7;
+
+  /* Accent and status. */
+  --accent: #5fe0a8;
+  --accent-quiet: rgba(95, 224, 168, 0.14);
+  --action: #1d8a5f;
+  --action-hover: #23a070;
+  --action-pressed: #18764f;
+  --danger: #f0736a;
+  --danger-fill: #8c2f2a;
+  --danger-fill-hover: #a53a34;
+  --danger-quiet: rgba(240, 115, 106, 0.13);
+  --warning: #e6b455;
+  --warning-quiet: rgba(230, 180, 85, 0.13);
+  --info: #6fb3e8;
+  --info-quiet: rgba(111, 179, 232, 0.13);
+
+  /* Type. */
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 13.5px;
+  --text-lg: 15px;
+  --text-xl: 19px;
+  --text-2xl: 25px;
+
+  /* Space. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Shape. */
+  --r-control: 5px;
+  --r-panel: 8px;
+  --r-pill: 999px;
+  --control-h: 30px;
+  --row-h: 32px;
+
+  /* Depth and focus. */
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --focus: 0 0 0 2px rgba(95, 224, 168, 0.55);
+
+  /* Motion. */
+  --fast: 110ms;
+  --slow: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --slow: 0ms;
+  }
+}
