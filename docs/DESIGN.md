@@ -12,13 +12,16 @@ grouping may be refined as long as every responsibility listed here stays repres
 
 ## Surfaces
 All surfaces belong to one application and share its state, services and agent (R18, N10). There is
-one primary window; the other surfaces are lightweight and independent of it. There is no
-widget-hosting dashboard and no separate full window per logical function. Dialogs and contextual
-panels are used only where a task benefits (editing an item, confirming an action).
+one primary window and one configuration window; the other surfaces are lightweight and independent
+of them. There is no widget-hosting dashboard and no further full window per logical function.
+Dialogs and contextual panels are used only where a task benefits (editing an item, confirming an
+action). Both full windows draw their own title bar in the application theme (move, double-click to
+maximize, minimize, maximize or restore, close) instead of the system one.
 
 | Id | Surface | Form | Purpose and interaction | Requirements |
 |---|---|---|---|---|
-| U1 | Primary window | One normal window | Hosts the main workspace and the configuration workspace (below) and the shared panels U6 and U7. All persistent management, agent interaction and configuration happen here. | R18 |
+| U1 | Primary window | One normal window | Hosts the main workspace (below) and the shared panels U6 and U7. All persistent management and agent interaction happen here. | R18 |
+| U1a | Configuration window | One normal, non-modal window beside the primary window | Hosts the configuration workspace. Opened from links, the tray, Ctrl+, or a shortcut, at the requested section; closing it hides it with unapplied changes kept. Both windows stay usable while it is open. | R18 |
 | U2 | Desktop character | Independent, small character surface | Optional visible presence, expression and interaction. Hide and show without affecting the agent or services; opens conversation or quick controls. | R12 |
 | U3 | Quick interaction | Lightweight summonable surface | Short text or voice commands and responses without the primary window; same agent, conversation and services. Dismissing it loses no unrelated work. | R10, R14 |
 | U4 | Shortcut wheel | Transient gesture or shortcut surface | Direct configurable actions or agent entry points; dismisses cleanly. A denied or unavailable action says why and offers a path to its configuration. Not a management surface. | R14 |
@@ -30,8 +33,9 @@ panels are used only where a task benefits (editing an item, confirming an actio
 ## Primary window
 
 ### Two workspaces
-The primary window presents two workspaces. They are two interfaces of one application, not two
-applications: they share the same state, services, agent and interface vocabulary.
+The application presents two workspaces, the main workspace in the primary window and the
+configuration workspace in the configuration window. They are two interfaces of one application,
+not two applications: they share the same state, services, agent and interface vocabulary.
 
 - **Main workspace**: being with and talking to the character, and, through the extensions, managing
   personal activities and records and using the application's functional capabilities (destinations
@@ -39,10 +43,10 @@ applications: they share the same state, services, agent and interface vocabular
 - **Configuration workspace**: configuring the application, agent, character, desktop utilities and
   underlying systems (sections C01 to C12).
 
-Each workspace has its own navigation structure, and the window shows one workspace at a time. It
-is always evident which workspace is shown. The shared panels U6 and U7 and the indication of
-running activity (an active timer, pending notifications, running operations) belong to the window,
-not to a workspace, and stay reachable from both.
+Each workspace has its own navigation structure in its own window, and each title bar names its
+workspace. A link to the other workspace brings that window forward at the linked place. The
+indication of running activity (an active timer, pending notifications, running operations) and
+the panels U6 and U7 are reachable from both windows.
 
 ### Ownership between the workspaces
 Personal records, tasks, habits, goals, memories and automation definitions live in the main

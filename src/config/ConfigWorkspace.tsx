@@ -1,7 +1,6 @@
 // The configuration workspace. Self-contained: its only inputs are the section to show and
 // callbacks; it depends on the shared design system and the core, never on main/.
 import {
-  ArrowLeft,
   Bell,
   Blocks,
   Bot,
@@ -74,11 +73,9 @@ const LinksContext = createContext<Links>({ openSection: () => {}, openMain: () 
 export const useConfigLinks = () => useContext(LinksContext);
 
 export function ConfigWorkspace(props: {
-  hidden: boolean;
   section: string;
   anchor: string | null;
   onSection: (section: string) => void;
-  onReturn: () => void;
   onOpenMain: (destination: string, item?: string) => void;
 }) {
   const current = sections.find((s) => s.id === props.section) ?? sections[0];
@@ -87,7 +84,7 @@ export function ConfigWorkspace(props: {
 
   // A link that names a setting brings it into view and marks it briefly.
   useEffect(() => {
-    if (props.hidden || !props.anchor) return;
+    if (!props.anchor) return;
     const el = pane.current?.querySelector<HTMLElement>(`#${CSS.escape(props.anchor)}`);
     if (!el) return;
     el.scrollIntoView({ block: "center" });
@@ -95,20 +92,11 @@ export function ConfigWorkspace(props: {
     target.classList.remove("flash");
     void (target as HTMLElement).offsetWidth;
     target.classList.add("flash");
-  }, [props.anchor, props.section, props.hidden]);
+  }, [props.anchor, props.section]);
 
   return (
-    <div className="workspace" hidden={props.hidden}>
+    <div className="workspace">
       <nav className="sidenav" aria-label="Configuration">
-        <button
-          className="navitem switch"
-          onClick={props.onReturn}
-          aria-label="Back to the main workspace"
-          title="Back (Ctrl+,)"
-        >
-          <ArrowLeft aria-hidden />
-          <span className="navlabel">Back</span>
-        </button>
         {groups.map((group) => (
           <div key={group} style={{ display: "contents" }}>
             <div className="group-label">{group}</div>

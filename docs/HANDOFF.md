@@ -1,7 +1,7 @@
 ---
-updated: 2026-11-30
+updated: 2026-12-01
 branch: main
-history: [2026-11-30-operation-registry-and-provider, 2026-11-30-local-speech-in-core, 2026-11-30-vrm-character-renderer]
+history: [2026-11-30-vrm-character-renderer, 2026-12-01-interface-text-policy, 2026-12-01-config-window-and-titlebar]
 plan: docs/PLAN.md
 ---
 
@@ -22,7 +22,13 @@ interaction), see [PLAN.md](PLAN.md).
 - The dev and test profiles are the only ones checks may touch.
 
 ## State
-- [verified] `pnpm verify` passes: type-check, ESLint, Prettier, 6 Vitest tests, `cargo fmt`,
+- [verified, dev profile, 2026-12-01] Configuration opens in its own non-modal window; links
+  between the windows, close (hides) and Ctrl+, reopen at the same section, maximize and restore;
+  both windows are undecorated with the theme's title bar and keep edge resizing
+  ([record](history/records/2026-12-01-config-window-and-titlebar.md)). Not verified: dragging and
+  resizing with a real mouse. Since then the M1 AC13 check below ("switching to configuration and
+  back") describes the old single-window design and should be rerun as two windows.
+- [verified] `pnpm verify` passes: type-check, ESLint, Prettier, 13 Vitest tests, `cargo fmt`,
   `cargo clippy -D warnings`, 95 Rust tests (1 ignored: the speech round trip, which needs the
   models).
 - [verified] `pnpm app:build` produces `src-tauri/target/release/franziska-studio.exe` and an NSIS
@@ -61,8 +67,8 @@ interaction), see [PLAN.md](PLAN.md).
 - Nothing.
 
 ## Working tree
-- Branch `main`, clean after the commit that follows `20d3bf5` (resource fixes, documentation).
-  Nothing is pushed.
+- Branch `main`, clean after the configuration-window commit. `src/design/` is tracked in every
+  commit since M1; only the root `/design/` folder is ignored. Nothing is pushed.
 - The dev profile (`%APPDATA%\studio.franziska.desktop.dev`) holds test conversations, tasks, the
   speech models and the two sample characters. The test profile holds one sample character. The
   dev profile's provider key is in the Windows credential store under `franziska-studio.dev`.
@@ -87,13 +93,15 @@ interaction), see [PLAN.md](PLAN.md).
 ## Run and verify
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (profiles, driving
 the running app, the speech test) are in [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-11-30, `pnpm verify`, passed.
+Last verification run: 2026-12-01, `pnpm verify`, passed.
 
 ## Gotchas
 - Vite's watcher sometimes misses a file rewritten by a script followed by Prettier; touch the file
   if a change does not appear in the running dev app.
 - A new window label needs a capability file in `src-tauri/capabilities/`, or it cannot receive
-  events or call `op`.
+  events or call `op`. `main` and `config` share `default.json`.
+- `nav.openConfig` in the primary window and `nav.openMain` in the configuration window go through
+  `shell.open` to the other window; they do not change local state.
 - The speech library forces the static C runtime (`src-tauri/.cargo/config.toml`); a new native
   dependency must link with it.
 - Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired.

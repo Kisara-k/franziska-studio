@@ -100,7 +100,7 @@ function JobRow({ job, onNavigate }: { job: Job; onNavigate: () => void }) {
             <button
               className="btn small quiet"
               onClick={() => {
-                nav.handleOpen({ target: job.origin });
+                nav.open({ target: job.origin });
                 onNavigate();
               }}
             >

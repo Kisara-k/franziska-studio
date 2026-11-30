@@ -12,14 +12,66 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Window,
 
 pub const MAIN: &str = "main";
 pub const CHARACTER: &str = "character";
+pub const CONFIG: &str = "config";
 
 const CHARACTER_SIZE: (f64, f64) = (260.0, 380.0);
 
+/// The window background before the page paints, the theme's `--bg`.
+const BACKGROUND: tauri::window::Color = tauri::window::Color(13, 20, 17, 255);
+
+fn bring_forward(window: &tauri::WebviewWindow) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 pub fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN) {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+        bring_forward(&window);
+    }
+}
+
+/// Whether a `shell.open` request is for the configuration workspace: named so, or its target
+/// is a configuration section.
+fn is_config_request(payload: &Value) -> bool {
+    payload["workspace"] == "config"
+        || payload["target"]
+            .as_str()
+            .is_some_and(|t| t.starts_with('C'))
+}
+
+/// Brings the configuration window forward, creating it at the requested place the first time.
+/// An existing window moves there itself, from the `shell.open` event it also receives.
+fn show_config(app: &AppHandle, request: &Value) {
+    if let Some(window) = app.get_webview_window(CONFIG) {
+        bring_forward(&window);
+        return;
+    }
+    let suffix = app
+        .try_state::<Arc<Core>>()
+        .map(|core| profile_suffix(&core.profile.name))
+        .unwrap_or_default();
+    let created =
+        tauri::WebviewWindowBuilder::new(app, CONFIG, tauri::WebviewUrl::App("index.html".into()))
+            .title(format!("Configuration - Franziska Studio{suffix}"))
+            .inner_size(1000.0, 720.0)
+            .min_inner_size(640.0, 480.0)
+            .decorations(false)
+            .background_color(BACKGROUND)
+            .initialization_script(format!("window.__FRANZISKA_OPEN__ = {request};"))
+            .visible(false)
+            .build();
+    match created {
+        Ok(window) => bring_forward(&window),
+        Err(e) => eprintln!("could not create the configuration window: {e}"),
+    }
+}
+
+fn profile_suffix(profile: &str) -> String {
+    if profile == "personal" {
+        String::new()
+    } else {
+        format!(" [{profile} profile]")
     }
 }
 
@@ -27,6 +79,7 @@ pub fn show_main(app: &AppHandle) {
 pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
     let _ = app.emit("core", json!({ "topic": topic, "payload": payload }));
     match topic {
+        "shell.open" if is_config_request(payload) => show_config(app, payload),
         "shell.open" => show_main(app),
         "shell.hide" => {
             if let Some(window) = app.get_webview_window(MAIN) {
@@ -168,6 +221,11 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
                 app.exit(0);
             }
         }
+        // Closing configuration hides it, so a change not yet applied is still there next time.
+        (CONFIG, WindowEvent::CloseRequested { api, .. }) => {
+            api.prevent_close();
+            let _ = window.hide();
+        }
         (CHARACTER, WindowEvent::Moved(position)) => remember_position(app, *position),
         (label, WindowEvent::Moved(position))
             if label.starts_with("widget-") || label == "quick" =>
@@ -211,12 +269,7 @@ fn run_op(app: &AppHandle, name: &'static str, input: Value) {
 
 pub fn setup(app: &mut tauri::App, core: &Arc<Core>) -> tauri::Result<()> {
     let handle = app.handle().clone();
-    let profile = core.profile.name.clone();
-    let suffix = if profile == "personal" {
-        String::new()
-    } else {
-        format!(" [{profile} profile]")
-    };
+    let suffix = profile_suffix(&core.profile.name);
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.set_title(&format!("Franziska Studio{suffix}"));
     }

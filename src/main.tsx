@@ -1,7 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app/App";
+import { App, ConfigApp } from "./app/App";
 import { CharacterWindow } from "./character/CharacterWindow";
 import { NextWidget, QuickSurface, TimerWidget, WheelSurface } from "./surfaces/Surfaces";
 import { ExtraSurfaces } from "./surfaces/ExtraSurfaces";
@@ -11,6 +11,7 @@ import "./design/base.css";
 const label = getCurrentWindow().label;
 const surfaces: Record<string, () => React.ReactNode> = {
   main: () => <App />,
+  config: () => <ConfigApp />,
   character: () => <CharacterWindow />,
   quick: () => <QuickSurface />,
   wheel: () => <WheelSurface />,
