@@ -512,6 +512,11 @@ async fn run_tool_call(
     let name = op.name;
     let input2 = input.clone();
     let thread2 = thread_id.to_string();
+    // For presentation only: the character is seen to act while the operation runs.
+    core.emit(
+        "agent.tool",
+        json!({ "thread_id": thread_id, "op": name, "phase": "start" }),
+    );
     let outcome = tauri::async_runtime::spawn_blocking(move || {
         ops::execute_for_thread(&core2, &thread2, name, input2)
     })
@@ -524,6 +529,10 @@ async fn run_tool_call(
             false,
         ),
     };
+    core.emit(
+        "agent.tool",
+        json!({ "thread_id": thread_id, "op": name, "phase": "done", "ok": ok }),
+    );
     if ok && op.risk != Risk::Read && !call.id.is_empty() {
         let _ = core.db().execute(
             "INSERT OR IGNORE INTO op_log(request_id, op, result, created_at) VALUES (?1, ?2, ?3, ?4)",
