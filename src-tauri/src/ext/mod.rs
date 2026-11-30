@@ -80,16 +80,18 @@ pub fn comment_on_completion(core: &std::sync::Arc<Core>, at: DateTime<Utc>) {
 /// opted in. The sample rides on the scheduler's wake-ups, so it adds no timer of its own.
 pub fn tick_more(core: &Core, at: DateTime<Utc>) -> usize {
     let mut delivered = 0;
-    match personal::fire_habit_reminders(core, at) {
-        Ok(notices) => {
-            for id in notices {
-                notifications::deliver(core, &id, at, None);
-                delivered += 1;
+    if crate::capability::module_enabled(core, "habits") {
+        match personal::fire_habit_reminders(core, at) {
+            Ok(notices) => {
+                for id in notices {
+                    notifications::deliver(core, &id, at, None);
+                    delivered += 1;
+                }
             }
+            Err(e) => eprintln!("scheduler: habits: {}", e.message),
         }
-        Err(e) => eprintln!("scheduler: habits: {}", e.message),
     }
-    if activity::enabled(core) {
+    if crate::capability::module_enabled(core, "activity") && activity::enabled(core) {
         let _ = activity::sample(core, at, activity::foreground());
     }
     delivered

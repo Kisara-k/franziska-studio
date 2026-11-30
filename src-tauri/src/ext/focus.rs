@@ -173,6 +173,15 @@ fn stop(core: &Arc<Core>, at: DateTime<Utc>) -> OpResult {
     by_id(&core.db(), &id)
 }
 
+/// Stops the session if one is running or paused. Used when the Focus module is turned off.
+pub fn stop_if_active(core: &Arc<Core>, at: DateTime<Utc>) -> Result<(), OpError> {
+    let exists = current(&core.db(), at)?.is_some();
+    if exists {
+        stop(core, at)?;
+    }
+    Ok(())
+}
+
 /// Finalizes a running session whose deadline has passed. The completion and its
 /// notification record are written together, once: a session that was paused, stopped or
 /// already completed is no longer `running` and is left alone. Returns notification ids.

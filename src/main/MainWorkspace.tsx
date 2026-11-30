@@ -15,8 +15,11 @@ import {
   Target,
   type LucideIcon,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { nav } from "../app/nav";
+import { errorText } from "../core/api";
+import { destinationVisible, landingDestination, modulesFor, setModule, useModules } from "../core/modules";
+import { Empty, Notice } from "../design/ui";
 import { CharacterHome } from "./CharacterHome";
 import { Conversations } from "./Conversations";
 import { MemoryPage } from "./Memory";
@@ -50,16 +53,58 @@ export function destinationLabel(id: string): string {
   return destinations.find((d) => d.id === id)?.label ?? "";
 }
 
+/** Shown in place of a destination whose modules are all off, for a link that still leads there. */
+function ModuleOff({ destination }: { destination: Destination }) {
+  const { list } = useModules();
+  const [error, setError] = useState<string | null>(null);
+  const keys = modulesFor(destination.id);
+  const names = list.filter((m) => keys.includes(m.key)).map((m) => m.name);
+  return (
+    <div className="page">
+      <div className="page-inner">
+        <Empty icon={<destination.icon aria-hidden />} title={`${destination.label} is turned off`}>
+          {names.length > 1 ? `It shows ${names.join(", ")}, which are off.` : "Its module is off."} Your
+          records are kept.
+          <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
+            <button
+              className="btn primary"
+              onClick={() => setModule(keys[0], true).catch((e) => setError(errorText(e)))}
+            >
+              Turn on {names[0] ?? destination.label}
+            </button>
+            <button className="btn" onClick={() => nav.openConfig("C09")}>
+              Open Modules
+            </button>
+          </div>
+        </Empty>
+        {error && <Notice tone="danger">{error}</Notice>}
+      </div>
+    </div>
+  );
+}
+
 export function MainWorkspace(props: { hidden: boolean; destination: string }) {
+  const { enabled, loaded } = useModules();
+  const shown = destinations.filter((d) => destinationVisible(d.id, enabled));
   const current = destinations.find((d) => d.id === props.destination) ?? destinations[0];
-  const groups = ["Day", "Character", "Personal"].filter((g) => destinations.some((d) => d.group === g));
+  const currentOff = !destinationVisible(current.id, enabled);
+  const groups = ["Day", "Character", "Personal"].filter((g) => shown.some((d) => d.group === g));
+  // When a switch hides the destination in view, move to the character. A later link to a
+  // hidden destination is left alone and shows how to turn it back on.
+  const switches = JSON.stringify(enabled);
+  useEffect(() => {
+    if (!loaded) return;
+    const here = nav.get().destination;
+    const landing = landingDestination(here, JSON.parse(switches));
+    if (landing !== here) nav.openMain(landing);
+  }, [loaded, switches]);
   return (
     <div className="workspace" hidden={props.hidden}>
       <nav className="sidenav" aria-label="Main workspace">
         {groups.map((group) => (
           <div key={group} style={{ display: "contents" }}>
             {groups.length > 1 && <div className="group-label">{group}</div>}
-            {destinations
+            {shown
               .filter((d) => d.group === group)
               .map((d) => (
                 <button
@@ -88,8 +133,9 @@ export function MainWorkspace(props: { hidden: boolean; destination: string }) {
         </button>
       </nav>
       <div className="pane">
-        {/* Every destination stays mounted so its scroll position and inputs survive. */}
-        {destinations.map((d) => (
+        {currentOff && <ModuleOff destination={current} />}
+        {/* Every shown destination stays mounted so its scroll position and inputs survive. */}
+        {shown.map((d) => (
           <div
             key={d.id}
             hidden={d.id !== current.id}
