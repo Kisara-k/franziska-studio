@@ -158,6 +158,7 @@ export default function VrmAvatar(props: Props) {
 
     // ---- state driving the motion ----
     const pointer = { x: 0, y: 0, active: false };
+    let pointerAt = 0;
     const look = { yaw: 0, pitch: 0 };
     const weights: Record<string, number> = {};
     let mouth = 0;
@@ -190,6 +191,7 @@ export default function VrmAvatar(props: Props) {
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
       pointer.active = true;
+      pointerAt = performance.now();
     };
     const onLeave = () => (pointer.active = false);
     const onDown = () => play("hop");
@@ -203,8 +205,11 @@ export default function VrmAvatar(props: Props) {
         if (document.hidden || !live.current.options.followCursor) return;
         const p = await live.current.options.globalCursor!().catch(() => null);
         if (p) {
-          pointer.x = Math.max(-3, Math.min(3, p.x));
-          pointer.y = Math.max(-3, Math.min(3, p.y));
+          const x = Math.max(-3, Math.min(3, p.x));
+          const y = Math.max(-3, Math.min(3, p.y));
+          if (Math.abs(x - pointer.x) + Math.abs(y - pointer.y) > 0.01) pointerAt = performance.now();
+          pointer.x = x;
+          pointer.y = y;
           pointer.active = true;
         }
       }, 120);
@@ -343,7 +348,11 @@ export default function VrmAvatar(props: Props) {
       const dt = Math.min(clock.getDelta(), 0.1);
       if (document.hidden || !el.offsetParent) return;
       acc += dt;
-      const step = 1 / Math.max(10, live.current.options.fps);
+      // A character that is only idling, with nothing to follow, is drawn at a low rate.
+      const resting =
+        live.current.presentation.mode === "idle" && !gesture && performance.now() - pointerAt > 1500;
+      const step =
+        1 / (resting ? Math.min(12, live.current.options.fps) : Math.max(10, live.current.options.fps));
       if (acc < step) return;
       frame();
       animate(acc);

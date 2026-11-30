@@ -1,7 +1,7 @@
 // The character's visual, driven only by the presentation state. One component for the
 // desktop surface, the Character destination and the Character Setup preview.
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Gesture, VrmOptions } from "./VrmAvatar";
 import "./avatar.css";
 
@@ -27,6 +27,8 @@ export interface AvatarOptions {
   followCursor?: boolean;
   fps?: number;
   globalCursor?: VrmOptions["globalCursor"];
+  /** False while the surface showing this avatar is hidden: the renderer is released. */
+  active?: boolean;
   gestures?: (play: (g: Gesture) => void) => void;
 }
 
@@ -49,22 +51,26 @@ export function Avatar(props: {
   );
   if (pack.kind === "model" && pack.model && broken !== pack.id) {
     const fallback = <BuiltinAvatar presentation={presentation} />;
+    // The model and its renderer exist only while this avatar can actually be seen.
+    if (props.options?.active === false) return <div className="avatar-vrm" />;
     return (
-      <Suspense fallback={fallback}>
-        <VrmAvatar
-          modelUrl={convertFileSrc(pack.model)}
-          animations={animations}
-          presentation={presentation}
-          options={{
-            framing: props.options?.framing ?? "upper",
-            followCursor: props.options?.followCursor ?? true,
-            fps: props.options?.fps ?? 30,
-            globalCursor: props.options?.globalCursor,
-          }}
-          gestures={props.options?.gestures}
-          onProblem={fail}
-        />
-      </Suspense>
+      <WhenVisible>
+        <Suspense fallback={fallback}>
+          <VrmAvatar
+            modelUrl={convertFileSrc(pack.model)}
+            animations={animations}
+            presentation={presentation}
+            options={{
+              framing: props.options?.framing ?? "upper",
+              followCursor: props.options?.followCursor ?? true,
+              fps: props.options?.fps ?? 30,
+              globalCursor: props.options?.globalCursor,
+            }}
+            gestures={props.options?.gestures}
+            onProblem={fail}
+          />
+        </Suspense>
+      </WhenVisible>
     );
   }
   if (pack.kind === "images" && pack.images && broken !== pack.id) {
@@ -83,6 +89,24 @@ export function Avatar(props: {
     }
   }
   return <BuiltinAvatar presentation={presentation} />;
+}
+
+/** Mounts its children only while the element is laid out and on screen. */
+function WhenVisible(props: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => setVisible(entries.some((e) => e.isIntersecting)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="avatar-vrm">
+      {visible && props.children}
+    </div>
+  );
 }
 
 const mouths: Record<string, string> = {

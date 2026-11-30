@@ -1,9 +1,9 @@
 ---
 updated: 2026-11-30
 branch: main
-commit: f27d68e
-history: [2026-11-30-initial-stack, 2026-11-30-modular-monolith, 2026-11-30-text-agent-first]
-plan: docs/plans/m1-character-core.md
+commit: 20d3bf5
+history: [2026-11-30-operation-registry-and-provider, 2026-11-30-local-speech-in-core, 2026-11-30-vrm-character-renderer]
+plan: docs/PLAN.md
 ---
 
 # Handoff
@@ -12,61 +12,89 @@ Current development state, written so that work can continue from the repository
 at each handoff (git keeps earlier versions). Durable decisions go to `docs/history/`, not here.
 
 ## Goal
-Deliver what [SPEC.md](SPEC.md) specifies. Next: M1, the character core (see [PLAN.md](PLAN.md) and
-[plans/m1-character-core.md](plans/m1-character-core.md)).
+Deliver what [SPEC.md](SPEC.md) specifies. M1 to M7 are built; next is M8 (automations and proactive
+interaction), see [PLAN.md](PLAN.md).
 
 ## Constraints
-- Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md) and
-  [DESIGN.md](DESIGN.md); intent in [VISION.md](VISION.md); acceptance scenarios in
-  [SCENARIOS.md](SCENARIOS.md).
-- The character and its interactions are the core and come first (M1 to M4); productivity and the
-  other capabilities are extensions from M5.
+- Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md)
+  ("As built" describes the code) and [DESIGN.md](DESIGN.md); scenarios in [SCENARIOS.md](SCENARIOS.md).
+- Every state change goes through an operation in the registry (`src-tauri/src/ops.rs`); the
+  frontend never touches the database. `src/config/` imports nothing from `src/main/`.
+- The dev and test profiles are the only ones checks may touch.
 
 ## State
-- [verified] Documents only; no application code, no build or test commands.
-- [verified] VISION, SPEC (objective, journeys, priorities), PLAN (milestones M1 to M10) and
-  ARCHITECTURE describe a character-first product. The main destination P02 is Character and the
-  configuration section C02 is Character Setup.
-- [verified] The interface is a main workspace (P01 to P12) and a configuration workspace (C01 to
-  C12) in one primary window (SPEC R18, AC13; ARCHITECTURE "Frontend and workspaces").
-- [verified] No milestone depends on a design artifact.
-- [verified] Data protection, privacy and disclosure control are set aside in
-  [DEFERRED.md](DEFERRED.md), outside any milestone; SPEC ids N3 and AC4 went with them, and the
-  configuration section C10 is now Permissions & Context.
-- [proposed] The M1 plan's decisions and assumptions (first model provider, the temporary
-  character visual, close-to-tray) await the owner's confirmation.
-- [verified] Toolchain present: rustc 1.100.0 (MSVC), Node 26.13.0, pnpm 12.16.1, VS 2022 C++
-  tools, WebView2.
-- [reported] The three stack and architecture history records still name the earlier milestone
-  numbers (text agent at M2, voice at M4a); PLAN.md is authoritative for sequencing.
+- [verified] `pnpm verify` passes: type-check, ESLint, Prettier, 6 Vitest tests, `cargo fmt`,
+  `cargo clippy -D warnings`, 95 Rust tests (1 ignored: the speech round trip, which needs the
+  models).
+- [verified] `pnpm app:build` produces `src-tauri/target/release/franziska-studio.exe` and an NSIS
+  installer (9.2 MB). The packaged build needs no development server.
+- [verified, live in the dev profile against the owner's local endpoint, model `gpt-6-luna`]
+  - M1: streaming conversation; cancellation; history after restart; a second launch exits and
+    leaves one process; switching to configuration and back during a reply keeps the conversation
+    and the reply (AC13); backup, staged restore with restart, and the review-pending state.
+  - M2: speech models install as a background job; a spoken reply plays and the state goes
+    thinking, speaking, idle; the microphone opens and closes.
+  - M3: both sample VRM models download and render with transparency in the character window and
+    the previews; expression and mouth movement during speech seen on captures.
+  - M4: the character saved a stated fact and an aspiration through its tools, used no tool for
+    small talk, and recalled the fact in a new conversation.
+  - M5: the character created a task and a linked one-minute session; the session completed once
+    with its notification; it answered about the timer and tasks from tool results.
+  - M6: a plan proposal waited for approval and then appeared in the plan; a global key combination
+    registered; the quick surface and widgets opened.
+  - M7: a reported check-in was recorded as a self-report and the plan left unchanged; a journal
+    entry was saved only after approval; a habit was logged; its reminder fired once.
+- [verified] Idle resource use (AC10), release build in the test profile, `scripts/measure-idle.ps1`,
+  5 runs of 8 s each, process tree of 8 processes, Windows 11, laptop with an RTX 5060, display
+  scaling 125%: character hidden 0% of one core, 520 MB working set; built-in character visible 0%,
+  526 MB; 3D character visible and idle 11.1% (8.6 to 13.5), 944 MB; 3D selected but hidden 0%,
+  762 MB. The memory figure is the sum of working sets and counts shared pages more than once.
+- [not verified] Recognition of a real voice through the microphone; pointer following, gestures
+  and dragging in motion (only still captures were examined); the shortcut wheel and a launch
+  shortcut opening an external target; system notifications appearing on screen (the request is
+  made and recorded); a real sleep and wake of the computer (covered by tests with an explicit
+  clock); the installer; keyboard-only operation and narrow window sizes.
+- [deferred, not built] S31 to S42 branches that need rules (M8), scheduled memory maintenance
+  (S38), proactive follow-ups (S39), reconciliation of newer execution records on restore.
+  S43 stays deferred until those exist.
 
 ## In progress
 - Nothing.
 
 ## Working tree
-- Branch `main`, clean after the commit that follows `f27d68e` (scenario, plan and identifier
-  cleanup).
-- The unmerged branch `design/m0-openpencil` predates this structure and commits binary design
-  files. Nothing depends on it; do not merge it.
+- Branch `main`, clean after the commit that follows `20d3bf5` (resource fixes, documentation).
+  Nothing is pushed.
+- The dev profile (`%APPDATA%\studio.franziska.desktop.dev`) holds test conversations, tasks, the
+  speech models and the two sample characters. The test profile holds one sample character. The
+  dev profile's provider key is in the Windows credential store under `franziska-studio.dev`.
+- A git-ignored shortcut `Franziska Studio.lnk` in the project root points at the release build.
+- The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 
 ## Next steps
-1. Confirm or change the assumptions in [plans/m1-character-core.md](plans/m1-character-core.md).
-2. Start at its task T1: bootstrap Tauri 2.13 per the official steps recorded there, then fill the
-   Commands in AGENTS.md and the README quick start. Extend the deny list in
-   `.claude/settings.json` once real data-profile locations exist.
+1. Use the packaged build and note what breaks or annoys (the unverified items above first).
+2. Write the detailed plan for M8 in `docs/plans/` before starting it: rules (trigger, conditions,
+   authorized action, delivery), the Automations destination, follow-ups and memory maintenance.
+3. Consider generated TypeScript bindings if hand-written result types cause defects.
 
 ## Blockers and open questions
-- None blocking T1 to T4. T5 needs the choice of first model provider and a test credential.
+- None blocking. Open by choice: which voices and languages matter, whether a better character
+  model with authored animations should replace the samples.
 
 ## Relevant files and records
-- Plan: [PLAN.md](PLAN.md), [plans/m1-character-core.md](plans/m1-character-core.md). Specification: [SPEC.md](SPEC.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Interface: [DESIGN.md](DESIGN.md). History: [history/INDEX.md](history/INDEX.md).
+- Plan: [PLAN.md](PLAN.md), archived [plans/archive/m1-character-core.md](plans/archive/m1-character-core.md).
+  M2 to M7 were built from the gates in PLAN.md without separate detailed plans.
+- Decisions: [history/INDEX.md](history/INDEX.md).
 
 ## Run and verify
-Commands are listed under Commands in [../AGENTS.md](../AGENTS.md); they are not repeated here.
-Last verification run: 2026-11-30, `init_project.py check`, `history.py check`,
-`handoff_state.py check` and `instruction_budget.py check` (documents only).
+Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (profiles, driving
+the running app, the speech test) are in [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
+Last verification run: 2026-11-30, `pnpm verify`, passed.
 
 ## Gotchas
-- Scenario ids S01 to S43 live in SCENARIOS.md; user journeys in SPEC.md use J1 to J7.
-- The identifier scheme is in [README.md](README.md): ids are permanent, retired ids (N3, AC4) are
-  not reused, and interface flows are W01 to W10 (F is only for review findings).
+- Vite's watcher sometimes misses a file rewritten by a script followed by Prettier; touch the file
+  if a change does not appear in the running dev app.
+- A new window label needs a capability file in `src-tauri/capabilities/`, or it cannot receive
+  events or call `op`.
+- The speech library forces the static C runtime (`src-tauri/.cargo/config.toml`); a new native
+  dependency must link with it.
+- Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired.

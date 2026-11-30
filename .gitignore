@@ -35,6 +35,9 @@ coverage/
 /design/
 *.fig
 
+# Shortcut to the latest release build (workspace convention)
+*.lnk
+
 # Logs and temporary files
 *.log
 *.tmp

@@ -1,17 +1,17 @@
 ---
-status: proposed
+status: completed
 milestone: M1
 updated: 2026-11-30
 ---
 
 # M1: character core
 
-Implementation plan for M1 in [../PLAN.md](../PLAN.md): the desktop foundation, text conversation
+Implementation plan for M1 in [../PLAN.md](../../PLAN.md): the desktop foundation, text conversation
 with the character, personality, and the character's presence on the desktop with a temporary
-visual. Requirements and criteria are in [../SPEC.md](../SPEC.md) (R10 conversation, R11
+visual. Requirements and criteria are in [../SPEC.md](../../SPEC.md) (R10 conversation, R11
 conversation and support preferences, R12 personality and character, R17 provider, R18 part, N1,
-N6, N7, N9, AC13), the design in [../ARCHITECTURE.md](../ARCHITECTURE.md), the interface in
-[../DESIGN.md](../DESIGN.md).
+N6, N7, N9, AC13), the design in [../ARCHITECTURE.md](../../ARCHITECTURE.md), the interface in
+[../DESIGN.md](../../DESIGN.md).
 
 At the end of M1 the user can launch the application, see the character on the desktop, talk with
 it in text in the primary window, watch it react (idle, thinking, speaking, expression), change its
@@ -51,9 +51,9 @@ and no productivity extension yet.
   for Linux); how reliable hit testing and focus are for a transparent always-on-top window.
 - Prior decisions: `2026-11-30-initial-stack`, `2026-11-30-modular-monolith`,
   `2026-11-30-text-agent-first`. Open contracts come from
-  [../reviews/2026-11-30-architecture-critic.md](../reviews/2026-11-30-architecture-critic.md); F3,
+  [../reviews/2026-11-30-architecture-critic.md](../../reviews/2026-11-30-architecture-critic.md); F3,
   F6 and F7 concern tool calls, due times and timers and are settled in the M5 plan; F2 is set aside
-  with its topic in [../DEFERRED.md](../DEFERRED.md).
+  with its topic in [../DEFERRED.md](../../DEFERRED.md).
 
 ## Settled decisions
 Proposed defaults. Each can be changed before its task starts; later ones cost more to change.
@@ -62,7 +62,7 @@ Proposed defaults. Each can be changed before its task starts; later ones cost m
 |---|---|---|
 | One operation path (F8) | Every state change and query goes through one registry of typed operations in the Rust core (name, input, output, error, risk class, handler), exposed to the frontend as Tauri commands and, from M5, to the agent as tools. TypeScript types are generated from the Rust types; the generator is chosen in T3 from what supports tauri 2.13 (candidates: tauri-specta, ts-rs). | Hand-written duplicate types; database access from the frontend. |
 | Risk class (F1) | Each operation carries a static risk class from M1, although M1 operations (send or cancel a message, change a setting, show or hide the character) need no confirmation. The approval record arrives with the first consequential tools in M5. | Deciding confirmation per call site later. |
-| Agent loop | Rust only, in the core: streaming requests, cancellation, bounded steps. No Python. One provider adapter behind a small trait; the first provider is chosen with the owner (see Assumptions). The request is the conversation as stored; nothing filters what is sent (see [../DEFERRED.md](../DEFERRED.md)). Replies stream to the frontend over a Tauri channel. Credentials are kept in the Windows credential store through a Rust crate chosen in T5 (Tauri has no official plugin for it) and never written to the database, logs or prompts. | A Python sidecar; the Stronghold plugin (a separate password-protected vault, not the OS store); several providers at once. |
+| Agent loop | Rust only, in the core: streaming requests, cancellation, bounded steps. No Python. One provider adapter behind a small trait; the first provider is chosen with the owner (see Assumptions). The request is the conversation as stored; nothing filters what is sent (see [../DEFERRED.md](../../DEFERRED.md)). Replies stream to the frontend over a Tauri channel. Credentials are kept in the Windows credential store through a Rust crate chosen in T5 (Tauri has no official plugin for it) and never written to the database, logs or prompts. | A Python sidecar; the Stronghold plugin (a separate password-protected vault, not the OS store); several providers at once. |
 | Personality | Stored as data (style, support preference, listening versus advising, initiative) and composed into the single response request. Changing it never touches permissions, history or the character visual. | A separate model call for personality. |
 | Presentation state | The core publishes one small state (idle, thinking, speaking, expression) derived from the actual interaction; text, the character surface and later voice all consume it. | The character surface inferring state from text. |
 | Character surface | A second, small, frameless, transparent, always-on-top window of the same frontend, draggable, with its position remembered, declared with its own label and its own minimal capability. It shows a temporary 2D visual with one image or simple animation per state, loaded from a character folder so that replacing the folder replaces the character. Clicking it opens the conversation; it can be hidden without stopping anything. | A 3D renderer now (M3); drawing the character inside the primary window only. |
@@ -176,6 +176,15 @@ detail.
 | Tests, mock runtime, WebDriver | https://tauri.app/develop/tests/ | T1, T9 |
 
 Project documents: requirements R10 to R12, R17, R18 and criteria AC2, AC7, AC8, AC10, AC13 in
-[../SPEC.md](../SPEC.md); scenarios S01, S04 to S06, S17, S26, S28, S29, S40, S42 in
-[../SCENARIOS.md](../SCENARIOS.md); surfaces U1, U2, U8, destinations P02, P03 and sections C01 to
-C03, C05, C11, C12 in [../DESIGN.md](../DESIGN.md); the M1 gate in [../PLAN.md](../PLAN.md).
+[../SPEC.md](../../SPEC.md); scenarios S01, S04 to S06, S17, S26, S28, S29, S40, S42 in
+[../SCENARIOS.md](../../SCENARIOS.md); surfaces U1, U2, U8, destinations P02, P03 and sections C01 to
+C03, C05, C11, C12 in [../DESIGN.md](../../DESIGN.md); the M1 gate in [../PLAN.md](../../PLAN.md).
+
+## Outcome (2026-11-30)
+Built as planned, with these differences, each recorded in
+`docs/history/records/2026-11-30-operation-registry-and-provider.md`: one `op` command over the
+registry instead of one typed command per operation, hand-written TypeScript types instead of
+generated bindings, an OpenAI-compatible provider instead of the Anthropic Messages API (owner's
+request), and events instead of Tauri channels for streaming. Single instance does separate
+profiles on Windows when the identifier differs (verified by a second launch of the dev build).
+The gate checks that were run and those that were not are listed in `docs/HANDOFF.md`.

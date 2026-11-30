@@ -39,7 +39,7 @@ one thing across the whole repository.
 | P | Main-workspace destination | DESIGN.md | P01 to P12 |
 | C | Configuration section | DESIGN.md | C01 to C12 |
 | W | Cross-interface flow | DESIGN.md | W01 to W10 |
-| D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D4 |
+| D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D7 |
 | M | Milestone | PLAN.md | M1 to M10 |
 | T | Task, local to one detailed plan | plans/ | cite as "M1 T3" |
 | F | Review finding, local to one report | reviews/ | cite with the report |
