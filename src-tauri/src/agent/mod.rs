@@ -91,7 +91,7 @@ pub fn provider_config(core: &Core) -> Result<(String, String), OpError> {
     ))
 }
 
-fn resolve_provider(core: &Core) -> Result<Arc<dyn ChatProvider>, String> {
+pub(crate) fn resolve_provider(core: &Core) -> Result<Arc<dyn ChatProvider>, String> {
     if let Some(provider) = core.provider_override.lock().unwrap().clone() {
         return Ok(provider);
     }

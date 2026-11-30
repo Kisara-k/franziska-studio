@@ -37,6 +37,7 @@ tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-opener = "2.7.3"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
 fastembed = { version = "7.8", default-features = false, features = ["ort-load-dynamic", "fancy-regex"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 tempfile = "3"

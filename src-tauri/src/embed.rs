@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 
 /// Stored with every vector. A vector made by another model is ignored and made again.
 pub const MODEL_ID: &str = "multilingual-e5-small-q8";
+#[cfg(test)]
 pub const DIMENSIONS: usize = 384;
 
 /// What a profile needs for local embeddings, with where each file comes from.
@@ -58,6 +59,149 @@ pub fn dir(core: &Core) -> PathBuf {
 
 pub fn installed(dir: &Path) -> bool {
     dir.join(RUNTIME_FILE).is_file() && MODEL_FILES.iter().all(|(name, _)| dir.join(name).is_file())
+}
+
+/// Size of the whole download, for the interface.
+pub const DOWNLOAD_MB: u32 = 150;
+
+/// Downloads one file to `target`, reporting progress on the job. A partial file never
+/// takes the final name.
+async fn download(
+    core: &Core,
+    job: &crate::jobs::Job,
+    url: &str,
+    target: &Path,
+    step: (usize, usize),
+) -> Result<(), String> {
+    use futures_util::StreamExt;
+    use std::io::Write;
+    let name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("file");
+    let part = target.with_extension("part");
+    let response = reqwest::Client::new()
+        .get(url)
+        .send()
+        .await
+        .map_err(|_| format!("{name} could not be downloaded: no connection."))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "{name} could not be downloaded ({}).",
+            response.status()
+        ));
+    }
+    let total = response.content_length();
+    let mut file = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+    let mut stream = response.bytes_stream();
+    let (mut received, mut last_report) = (0u64, std::time::Instant::now());
+    while let Some(chunk) = stream.next().await {
+        if job.cancel.is_cancelled() {
+            drop(file);
+            let _ = std::fs::remove_file(&part);
+            return Err("cancelled".into());
+        }
+        let chunk = chunk.map_err(|_| format!("The download of {name} was interrupted."))?;
+        file.write_all(&chunk).map_err(|e| e.to_string())?;
+        received += chunk.len() as u64;
+        if last_report.elapsed().as_millis() > 400 {
+            last_report = std::time::Instant::now();
+            let fraction = total.map_or(0.0, |t| received as f64 / t as f64);
+            crate::jobs::progress(
+                core,
+                &job.id,
+                Some((step.0 as f64 + fraction) / step.1 as f64),
+                &format!("Downloading {name}"),
+            );
+        }
+    }
+    drop(file);
+    std::fs::rename(&part, target).map_err(|e| e.to_string())
+}
+
+async fn install(core: &Arc<Core>, job: &crate::jobs::Job) -> Result<(), String> {
+    let dir = dir(core);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let steps = MODEL_FILES.len() + 1;
+    for (index, (name, url)) in MODEL_FILES.iter().enumerate() {
+        if !dir.join(name).is_file() {
+            download(core, job, url, &dir.join(name), (index, steps)).await?;
+        }
+    }
+    if !dir.join(RUNTIME_FILE).is_file() {
+        let archive = dir.join("onnxruntime.zip");
+        download(core, job, RUNTIME_ARCHIVE, &archive, (steps - 1, steps)).await?;
+        let (from, to) = (archive.clone(), dir.join(RUNTIME_FILE));
+        tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+            let file = std::fs::File::open(&from).map_err(|e| e.to_string())?;
+            let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+            let mut member = zip
+                .by_name(RUNTIME_MEMBER)
+                .map_err(|e| format!("The runtime archive is not as expected: {e}"))?;
+            let part = to.with_extension("part");
+            let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+            std::io::copy(&mut member, &mut out).map_err(|e| e.to_string())?;
+            drop(out);
+            std::fs::rename(&part, &to).map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        let _ = std::fs::remove_file(&archive);
+    }
+    Ok(())
+}
+
+/// Starts the download as a background job. Afterwards the vectors for what is already
+/// stored are made, so search by meaning works at once.
+pub fn op_install(core: &Arc<Core>, _input: serde_json::Value) -> crate::core::OpResult {
+    use std::sync::atomic::Ordering;
+    if installed(&dir(core)) {
+        return Ok(serde_json::json!({ "installed": true }));
+    }
+    if core.embed_installing.swap(true, Ordering::SeqCst) {
+        return Err(crate::core::OpError::conflict(
+            "The search model is already being installed.",
+        ));
+    }
+    let job = crate::jobs::start(
+        core,
+        "memory.install",
+        "Install the search model",
+        Some("C11"),
+    );
+    let core = core.clone();
+    tauri::async_runtime::spawn(async move {
+        let outcome = install(&core, &job).await;
+        core.embed_installing.store(false, Ordering::SeqCst);
+        match outcome {
+            Ok(()) => {
+                crate::jobs::progress(&core, &job.id, None, "Indexing what is already stored");
+                let indexer = core.clone();
+                let made = tauri::async_runtime::spawn_blocking(move || {
+                    crate::recall::index_pending(&indexer)
+                })
+                .await
+                .unwrap_or(0);
+                let detail = if get(&core).is_some() {
+                    format!("The search model is installed. {made} items were indexed.")
+                } else {
+                    "The files are installed, but the model could not be loaded.".to_string()
+                };
+                let status = if get(&core).is_some() {
+                    "completed"
+                } else {
+                    "failed"
+                };
+                crate::jobs::finish(&core, &job.id, status, &detail);
+            }
+            Err(e) if e == "cancelled" => {
+                crate::jobs::finish(&core, &job.id, "cancelled", "The download was cancelled.")
+            }
+            Err(e) => crate::jobs::finish(&core, &job.id, "failed", &e),
+        }
+        core.emit("memory.learning", serde_json::json!({}));
+    });
+    Ok(serde_json::json!({ "started": true }))
 }
 
 pub struct LocalEmbedder {
@@ -142,8 +286,10 @@ pub fn to_blob(v: &[f32]) -> Vec<u8> {
 
 pub fn from_blob(bytes: &[u8]) -> Vec<f32> {
     bytes
-        .chunks_exact(4)
-        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| f32::from_le_bytes(*c))
         .collect()
 }
 
