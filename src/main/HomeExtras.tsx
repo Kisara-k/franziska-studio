@@ -2,6 +2,7 @@
 import { Check, X } from "lucide-react";
 import { nav } from "../app/nav";
 import { op, useQuery } from "../core/api";
+import { useModule } from "../core/modules";
 import { formatTime } from "../design/ui";
 
 interface Topic {
@@ -14,6 +15,8 @@ interface Topic {
 
 export function HomeExtras() {
   const topics = useQuery<Topic[]>("topic.list", null, ["topic.changed", "conversation.changed"]).data ?? [];
+  // Ongoing topics are part of memory and leave with it.
+  if (!useModule("memory")) return null;
   return (
     <section className="section">
       <div className="row" style={{ justifyContent: "space-between" }}>
