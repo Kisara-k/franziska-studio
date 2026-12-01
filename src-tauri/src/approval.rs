@@ -31,7 +31,9 @@ fn describe(op: &OpDef, input: &Value, target: &Option<Value>) -> String {
         .split(" (")
         .next()
         .unwrap_or(op.description)
-        .to_string();
+        // Descriptions are written for the character; this text is read by the user.
+        .replace("the user's", "your")
+        .replace(" for the user", " for you");
     if let Some(items) = input["tasks"].as_array() {
         let titles: Vec<&str> = items.iter().filter_map(|t| t["title"].as_str()).collect();
         text = format!("Save {} tasks: {}", titles.len(), titles.join("; "));
