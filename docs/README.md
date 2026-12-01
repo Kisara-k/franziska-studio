@@ -43,7 +43,7 @@ one thing across the whole repository.
 | C | Configuration section | DESIGN.md | C01 to C14 (C13 reserved) |
 | W | Cross-interface flow | DESIGN.md | W01 to W10 |
 | D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D7 |
-| M | Milestone | PLAN.md | M1 to M15 |
+| M | Milestone | PLAN.md | M1 to M16 |
 | T | Task, local to one detailed plan | plans/ | cite as "M1 T3" |
 | F | Review finding, local to one report | reviews/ | cite with the report |
 

@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-02
 branch: main
-history: [2026-12-02-memory-section-and-rule-operations, 2026-12-01-journal-memory, 2026-12-01-activity-needs-input]
+history: [2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations, 2026-12-01-journal-memory]
 plan: docs/PLAN.md
 ---
 
@@ -12,7 +12,8 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 
 ## Goal
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
-[PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 and M15 done; no milestone is waiting to start.
+[PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 and M15 done; M16 (adoptions from the reference
+projects) is proposed and waits for the owner to choose its groups.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -59,8 +60,25 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   interface changes were looked at in the dev build. On 2026-12-02 the last three were settled
   ([record](history/records/2026-12-02-memory-section-and-rule-operations.md)): Configuration has a
   Memory section (C14), journal memories are dated by their entry and a rule's remark is told the
-  time (I26, I28 closed), and rules keep their fixed list of operations (I4 accepted). Nothing is
-  open in ISSUES.
+  time (I26, I28 closed), and rules keep their fixed list of operations (I4 accepted).
+- [verified, 2026-12-02] **Usability walk** of the test build on an empty profile, as a new user,
+  through `scripts/devtools.mjs`: every main destination, every Configuration section, the
+  notifications panel, the widgets and the wheel. Eight faults were fixed in `e3556f9` and are
+  under Closed in [ISSUES.md](ISSUES.md) (I29 to I36): dialogs keep focus and save on Enter, a
+  refused reminder keeps its text, four kinds of record ask before deleting, key combinations are
+  entered by pressing them, conversations and tasks can be filtered. Each fix was observed in the
+  running test build; `pnpm verify` passed (24 Vitest, 151 Rust tests, 2 ignored).
+- [open] Eight observations from the same walk were not fixed and are under Open in ISSUES (I37
+  to I44); the two classed important are the missing first-start guidance (I37) and no way to
+  retry a failed reply (I38).
+- [proposed] **M16**: fifteen adoptions from the reference projects in
+  `C:\Dev\Agentic\References\franziska-studio`, in five groups, with twelve ideas rejected
+  ([plan](plans/m16-reference-adoptions.md),
+  [record](history/records/2026-12-02-reference-comparison.md)). Nothing is built. The references
+  were read, not run.
+- [not verified] In the walk: a conversation with a live model, voice, dragging the character,
+  narrow window sizes, keyboard-only use of whole pages, pages holding many records, an
+  input-method composition in the composer (the fix was read, not reproduced).
 - [not verified] The idle reading behind I1 on a machine left idle; the refusal of an empty
   `journal.write` live (the model did not try it again; a test covers it).
 
@@ -79,13 +97,18 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - The dev data is as before the run: 29 chats, 8 remembered items, one journal entry (saved from a
   chat), three open tasks with none planned, no automation rule. The run's records were removed;
   the follow-up rule's run and its notification remain in the history lists.
-- No dev build and no proxy is running: both were started for the run and stopped.
+- No dev build and no proxy is running: both were started for the run and stopped. The test
+  profile's database was set aside for the walk of 2026-12-02 and put back afterwards; the records
+  the walk made went with its temporary database.
 - There is no personal data folder yet: the release build has not been started on this machine.
   The release executable and `Franziska Studio.lnk` are from before M15; run `pnpm app:build` to
   refresh them.
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 
 ## Next steps
+0. The owner decides on M16: which groups to build (recommended order A, B, D1, then C), and
+   whether the two that change SPEC (initiative back-off, "allow for this chat") are wanted. Then
+   the open issues, I37 and I38 first.
 1. Rebuild the release (`pnpm app:build`): the installed executable is from before M15.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
    taught the character helps over weeks; watch the character's motion and drag and resize it by hand.
@@ -107,7 +130,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-01, `pnpm verify`, passed.
+Last verification run: 2026-12-02, `pnpm verify`, passed.
 
 ## Gotchas
 - The core's database is one connection behind a mutex that is not re-entrant: read settings
@@ -133,5 +156,8 @@ Last verification run: 2026-12-01, `pnpm verify`, passed.
   hot update: reload that window to see a change to `orb.ts`.
 - A new window label needs a capability file in `src-tauri/capabilities/`, or it cannot receive
   events or call `op`. `main` and `config` share `default.json`.
+- A dialog's main button must carry the classes `btn primary` inside its `actions`: Enter in a
+  one-line field presses it (`src/design/ui.tsx`, `Dialog`). Do not add a separate Enter handler
+  to a field in a dialog, or the action runs twice.
 - Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired, and M14,
   R19 and C13 are reserved for profiles.
