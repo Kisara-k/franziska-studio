@@ -1,29 +1,31 @@
 ---
-status: active
-milestone: M9
 updated: 2026-12-01
 ---
 
-# M9: integrated alpha
+# Acceptance record
 
-M9 revisits every deferred or partial branch and records the gate scenarios of every milestone
-marked `built`, one by one. Nothing is left to build among destinations and configuration sections:
-all of P01 to P12 and C01 to C12 exist, and the one missing link, a shortcut that runs an automation
-rule (C07), was added on 2026-12-01. No integration is planned; an external activity source stays
-out of scope.
+Where each acceptance scenario of [SCENARIOS.md](SCENARIOS.md) stands: the latest observed
+result and its evidence. This is verification, not construction, so it is not a milestone: it is
+kept current as the application changes, and a milestone in [PLAN.md](PLAN.md) goes from `built`
+to `done` when the scenarios of its gate are all passed here. It took over what was planned as M9
+(integrated alpha), whose building part is complete: all of P01 to P12 and C01 to C12 exist.
 
-## Tasks
-| Id | Task | Done when |
-|---|---|---|
-| T1 | Run each `partial` scenario below as a user in the test profile and record it here | Every row is passed, blocked with its reason, or deferred |
-| T2 | With the owner: S03, S05 (voice), S15, S17, S18, S22, S37, S39, S47 | Recorded as the owner judged them |
-| T3 | Decide the restore branch of S42 (newer exclusions and execution records): build it, or keep it deferred in SPEC with the owner's agreement | Decision recorded in the history |
-| T4 | Run S43 end to end with a live model | Recorded |
-| T5 | When all rows are settled: set M1 to M8 to `done` in PLAN.md, snapshot the handoff | PLAN.md updated |
+## How to keep it
+- Change a row only after running the scenario; give the date, the build and what was observed.
+- Run as a user would, through the interface, in the dev or test profile
+  ([DEVELOPMENT.md](DEVELOPMENT.md), "Testing as a real user"). A stub model never counts as a
+  live check.
+- After a change that touches a scenario's behavior, set its row back to partial until it is run again.
 
-## Scenario record, first pass (2026-12-01)
+## Open
+- With the owner, because a person must judge them: S03 and S05 (voice on a real microphone and
+  speaker), S47 (quality of motion), and the wording judgments of AC9 (S15, S18, S22).
+- Not built, so its branch stays deferred: keeping newer exclusions and execution records when an
+  older backup is restored (S42, N6). S43 does not depend on it.
 
-One line per scenario, as [SCENARIOS.md](../SCENARIOS.md) asks: passed, partial (branches left out
+## Scenario record
+
+One line per scenario, as [SCENARIOS.md](SCENARIOS.md) asks: passed, partial (branches left out
 are named), blocked or deferred, with the evidence. This pass records what the automated tests and
 a short run of the dev build establish. It is **not** the finished M9 gate: most scenarios still
 need a run in the test profile as a user would do it, several need a live model, and the ones
@@ -84,7 +86,7 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 | S35 | passed | `ext::automations::the_overview_states_only_records_of_modules_that_are_on`, `the_character_speaks_only_when_the_rule_and_initiative_allow_it`; dev build: a briefing rule listed the real tasks, plan, habits and last check-in; live: the spoken remark used only those facts | At its scheduled time on a real morning |
 | S36 | partial | `ext::personal::a_habit_reminder_fires_once_and_never_for_a_done_or_paused_habit` | The direct action on the notification |
 | S37 | partial | Built (`review` action, tested for the Reviews module being off) | Defer, dismiss and record as a user; a live reflection (human) |
-| S38 | partial | `learn::*` (seven tests), `ext::automations::memory_maintenance_keeps_to_its_window_when_one_is_set`; live checks of learning are in [the earlier record](../history/records/2026-12-01-live-memory-checks-and-orb-backing.md) | The window observed over a real day |
+| S38 | partial | `learn::*` (seven tests), `ext::automations::memory_maintenance_keeps_to_its_window_when_one_is_set`; live checks of learning are in [the earlier record](history/records/2026-12-01-live-memory-checks-and-orb-backing.md) | The window observed over a real day |
 | S39 | partial | `ext::automations::a_quiet_topic_is_followed_up_once` | A live follow-up judged against the support preference (human) |
 | S40 | passed | `ext::automations::quiet_mode_holds_back_the_notification_and_the_remark_but_not_the_operation`, `a_disabled_rule_a_denied_permission_and_a_module_that_is_off_run_nothing`, `ext::notifications::quiet_mode_holds_back_optional_output_but_not_requested_reminders` | |
 | S41 | passed | `ext::automations::a_failed_operation_is_recorded_as_failed_with_its_reason_and_not_retried`, `a_rule_changed_after_it_was_read_claims_nothing`, `an_interrupted_run_is_marked_and_never_run_again` | The failed job seen in the Background Operations panel |
@@ -94,10 +96,10 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 
 | Id | Status | Evidence | Left out |
 |---|---|---|---|
-| S44 | passed | `ext::scheduler::a_module_that_is_off_dispatches_nothing_and_reports_once_when_turned_on`, `ext::review::a_module_that_is_off_is_absent_from_the_review_and_the_prompt`; running app as recorded in [module switches](../history/records/2026-12-01-module-switches.md) | Reviews and Reflection with Wellbeing off, in the running app (changed today) |
+| S44 | passed | `ext::scheduler::a_module_that_is_off_dispatches_nothing_and_reports_once_when_turned_on`, `ext::review::a_module_that_is_off_is_absent_from_the_review_and_the_prompt`; running app as recorded in [module switches](history/records/2026-12-01-module-switches.md) | Reviews and Reflection with Wellbeing off, in the running app (changed today) |
 | S45 | passed | `tool_tests::a_normal_chat_with_memory_off_still_recalls_and_can_be_found`, `tool_tests::only_a_normal_chat_with_memory_on_saves_even_when_the_model_tries_anyway`; live as in the earlier record | |
 | S46 | passed | `tool_tests::a_private_chat_reads_memory_only_while_its_switch_is_on`, `recall::another_chat_finds_a_normal_chat_and_never_a_private_one`; live as in the earlier record | |
-| S47 | partial | `character::the_orbs_motion_follows_the_system_until_chosen_and_rejects_unknown_values`, Vitest `gestures.test.ts`; running app as in [wave, hop and orb motion](../history/records/2026-12-01-wave-hop-and-orb-motion.md) | Quality of motion watched live (human) |
+| S47 | partial | `character::the_orbs_motion_follows_the_system_until_chosen_and_rejects_unknown_values`, Vitest `gestures.test.ts`; running app as in [wave, hop and orb motion](history/records/2026-12-01-wave-hop-and-orb-motion.md) | Quality of motion watched live (human) |
 
 ## S43: a complete day
 **Deferred.** Every step is built except the restore reconciliation named under S42, which step 6
@@ -106,7 +108,7 @@ that run has not been done. Steps 1, 2 and 5 have their parts covered above (S35
 
 ## What this leaves for the gate
 1. Run the `partial` scenarios as a user in the test profile
-   ([DEVELOPMENT.md](../DEVELOPMENT.md), "Testing as a real user"), one by one, and record each here.
+   ([DEVELOPMENT.md](DEVELOPMENT.md), "Testing as a real user"), one by one, and record each here.
 2. With the owner: S03, S05 (voice), S15, S17, S18, S22, S37, S39 and S47, which need a person.
 3. Decide whether the deferred restore branch of S42 is built in M9 or stays deferred; until then
    AC1 cannot hold for N6 and S43 stays deferred.
