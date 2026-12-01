@@ -283,62 +283,6 @@ pub fn fire_due(
     Ok(notices)
 }
 
-/// After the Reminders module was off: every reminder that came due meanwhile becomes due
-/// now, and the user is told once, in one notification, instead of once per reminder.
-pub fn catch_up_after_off(core: &Core, at: DateTime<Utc>) -> Result<usize, OpError> {
-    let (ids, notice) = {
-        let mut conn = core.db();
-        let tx = conn.transaction()?;
-        let due: Vec<(String, String)> = {
-            let mut stmt = tx.prepare(
-                "SELECT id, text FROM reminders WHERE status = 'scheduled' AND due_at <= ?1 ORDER BY due_at",
-            )?;
-            let rows = stmt.query_map([ts(at)], |r| Ok((r.get(0)?, r.get(1)?)))?;
-            rows.collect::<Result<Vec<_>, _>>()?
-        };
-        if due.is_empty() {
-            return Ok(0);
-        }
-        tx.execute(
-            "UPDATE reminders SET status = 'due', fired_at = ?1, missed = 1 WHERE status = 'scheduled' AND due_at <= ?1",
-            [ts(at)],
-        )?;
-        let mut body: Vec<&str> = due.iter().take(5).map(|(_, text)| text.as_str()).collect();
-        let more = format!("and {} more", due.len().saturating_sub(5));
-        if due.len() > 5 {
-            body.push(&more);
-        }
-        let title = if due.len() == 1 {
-            "1 reminder came due while Reminders was off".to_string()
-        } else {
-            format!("{} reminders came due while Reminders was off", due.len())
-        };
-        let occurrence = format!("reminders-off:{}", ts(at));
-        let notice = notifications::record(
-            &tx,
-            &Intent {
-                kind: "reminder",
-                title: &title,
-                body: &body.join(", "),
-                link: None,
-                occurrence: &occurrence,
-            },
-        )?;
-        tx.commit()?;
-        (
-            due.into_iter().map(|(id, _)| id).collect::<Vec<_>>(),
-            notice,
-        )
-    };
-    if let Some(notice) = notice {
-        notifications::deliver(core, &notice, at, None);
-    }
-    for id in &ids {
-        core.emit("reminder.changed", json!({ "id": id, "due": true }));
-    }
-    Ok(ids.len())
-}
-
 pub fn next_deadline(conn: &Connection) -> Option<DateTime<Utc>> {
     conn.query_row(
         "SELECT min(due_at) FROM reminders WHERE status = 'scheduled'",

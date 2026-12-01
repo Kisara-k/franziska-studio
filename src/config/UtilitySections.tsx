@@ -361,7 +361,7 @@ const WIDGETS: [string, string, string][] = [
   ["habits", "Habits today", "Today's habits with a check for each."],
 ];
 
-const WIDGET_MODULE: Record<string, string> = { timer: "focus", next: "tasks", habits: "habits" };
+const WIDGET_MODULE: Record<string, string> = { habits: "personal" };
 
 export function Widgets() {
   const [widgets] = useSetting<Record<string, boolean>>("widgets");

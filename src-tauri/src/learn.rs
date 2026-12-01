@@ -790,15 +790,12 @@ mod tests {
     }
 
     #[test]
-    fn with_the_setting_or_the_module_off_nothing_is_learned() {
+    fn with_the_setting_off_nothing_is_learned() {
         let (core, _, _dir) = core();
         let thread = chat(&core, "normal");
         said(&core, &thread, "user", "I moved to Bremen last month");
         let stub = script(&core, vec![]);
         crate::settings::patch(&core, "memory", &json!({ "background_learning": false })).unwrap();
-        assert_eq!(learn(&core), "off");
-        crate::settings::patch(&core, "memory", &json!({ "background_learning": true })).unwrap();
-        crate::settings::patch(&core, "modules", &json!({ "memory": false })).unwrap();
         assert_eq!(learn(&core), "off");
         assert!(stub.requests.lock().unwrap().is_empty());
     }

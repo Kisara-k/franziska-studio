@@ -35,25 +35,18 @@ pub fn ops() -> Vec<OpDef> {
 /// Current state for the character's context, so that what it says about the application
 /// matches what is true.
 pub fn context(core: &Core) -> Vec<String> {
-    let mut parts = Vec::new();
-    if crate::capability::module_enabled(core, "focus") {
-        parts.push(focus::summary_for_prompt(core));
-    }
-    if crate::capability::module_enabled(core, "tasks") {
-        parts.push(tasks::summary_for_prompt(core));
-    }
-    if crate::capability::module_enabled(core, "planner") {
-        parts.push(planner::summary_for_prompt(core));
-    }
-    if crate::capability::module_enabled(core, "habits") {
+    let mut parts = vec![
+        focus::summary_for_prompt(core),
+        tasks::summary_for_prompt(core),
+        planner::summary_for_prompt(core),
+    ];
+    if crate::capability::module_enabled(core, "personal") {
         parts.push(personal::habits_for_prompt(core));
     }
     if crate::capability::module_enabled(core, "wellbeing") {
         parts.push(personal::wellbeing_for_prompt(core));
     }
-    if crate::capability::module_enabled(core, "reminders") {
-        parts.push(reminders::summary_for_prompt(core));
-    }
+    parts.push(reminders::summary_for_prompt(core));
     parts.retain(|p| !p.trim().is_empty());
     vec![format!(
         "Current state of the application (authoritative; never contradict it):\n{}",
@@ -84,7 +77,7 @@ pub fn comment_on_completion(core: &std::sync::Arc<Core>, at: DateTime<Utc>) {
 /// opted in. The sample rides on the scheduler's wake-ups, so it adds no timer of its own.
 pub fn tick_more(core: &Core, at: DateTime<Utc>) -> usize {
     let mut delivered = 0;
-    if crate::capability::module_enabled(core, "habits") {
+    if crate::capability::module_enabled(core, "personal") {
         match personal::fire_habit_reminders(core, at) {
             Ok(notices) => {
                 for id in notices {
@@ -95,7 +88,7 @@ pub fn tick_more(core: &Core, at: DateTime<Utc>) -> usize {
             Err(e) => eprintln!("scheduler: habits: {}", e.message),
         }
     }
-    if crate::capability::module_enabled(core, "activity") && activity::enabled(core) {
+    if activity::enabled(core) {
         let _ = activity::sample(core, at, activity::foreground());
     }
     delivered

@@ -1,6 +1,7 @@
-//! Which operations the agent may be offered and how far it may act. Modules can be
-//! switched off, which removes their operations from the agent; the permission policy
-//! decides which of the remaining ones need the user's approval.
+//! Which operations the agent may be offered and how far it may act. A few optional parts
+//! of the application are modules the user can switch off: the character is then not
+//! offered their operations and the interface hides them. Everything else is always on.
+//! The permission policy decides which offered operations need the user's approval.
 
 use crate::core::{Core, OpError, OpResult, parse};
 use crate::ops::{OpDef, Risk};
@@ -13,117 +14,56 @@ pub struct Module {
     pub key: &'static str,
     pub name: &'static str,
     pub summary: &'static str,
-    /// Modules this one cannot work without.
-    pub needs: &'static [&'static str],
+    /// A part of another module: on only while that module is on as well.
+    pub parent: Option<&'static str>,
 }
 
 /// Every module the user can switch. The interface maps these keys to what it shows.
 pub const MODULES: &[Module] = &[
     Module {
-        key: "memory",
-        name: "Memory",
-        summary: "Remembers what matters and recalls it in later conversations.",
-        needs: &[],
-    },
-    Module {
-        key: "tasks",
-        name: "Tasks",
-        summary: "Tasks and projects.",
-        needs: &[],
-    },
-    Module {
-        key: "focus",
-        name: "Focus",
-        summary: "Focus sessions and the timer.",
-        needs: &[],
-    },
-    Module {
-        key: "reminders",
-        name: "Reminders",
-        summary: "Reminders that come due at a time you set.",
-        needs: &[],
-    },
-    Module {
-        key: "planner",
-        name: "Planner",
-        summary: "Day and week plans built from your tasks.",
-        needs: &["tasks"],
-    },
-    Module {
-        key: "habits",
-        name: "Habits",
-        summary: "Routines, their recurrence and their reminders.",
-        needs: &[],
+        key: "personal",
+        name: "Personal",
+        summary: "Habits, the journal, goals and reviews.",
+        parent: None,
     },
     Module {
         key: "wellbeing",
-        name: "Wellbeing",
-        summary: "Check-ins on sleep, mood, energy and stress.",
-        needs: &[],
-    },
-    Module {
-        key: "journal",
-        name: "Journal",
-        summary: "Reflections you choose to save.",
-        needs: &[],
-    },
-    Module {
-        key: "goals",
-        name: "Goals",
-        summary: "Goals and aspirations.",
-        needs: &[],
-    },
-    Module {
-        key: "reviews",
-        name: "Reviews",
-        summary: "Summaries of what the records show over time.",
-        needs: &[],
+        name: "Wellbeing tracking",
+        summary: "Check-ins on sleep, mood, energy and stress, and what helped.",
+        parent: Some("personal"),
     },
     Module {
         key: "activity",
-        name: "Activity",
-        summary: "Recent application activity, when you allow it.",
-        needs: &[],
-    },
-    Module {
-        key: "shortcuts",
-        name: "Shortcuts",
-        summary: "Key combinations and the shortcut wheel.",
-        needs: &[],
-    },
-    Module {
-        key: "automations",
-        name: "Automations",
-        summary: "Rules that act or suggest at a time or after an event.",
-        needs: &[],
+        name: "Activity history",
+        summary: "Records which application and window are in front, so the character can tell what you were doing and suggest breaks. Never screen content.",
+        parent: None,
     },
 ];
 
-/// The module an operation belongs to, by the prefix of its name.
+/// The module an operation belongs to, by the prefix of its name. `None`: always on.
 pub fn module_of(op_name: &str) -> Option<&'static str> {
     Some(match op_name.split('.').next().unwrap_or("") {
-        "task" => "tasks",
-        "focus" => "focus",
-        "reminder" => "reminders",
-        "memory" | "topic" | "exclusion" => "memory",
-        "plan" => "planner",
-        "habit" => "habits",
+        "habit" | "journal" | "goal" | "review" => "personal",
         "checkin" | "outcome" => "wellbeing",
-        "journal" => "journal",
-        "goal" => "goals",
-        "review" => "reviews",
         "activity" => "activity",
-        "shortcut" => "shortcuts",
-        "automation" => "automations",
         _ => return None,
     })
 }
 
-pub fn module_enabled(core: &Core, module: &str) -> bool {
+fn own_switch(core: &Core, module: &str) -> bool {
     settings::get(core, "modules")
         .ok()
-        .and_then(|m| m[module].as_bool())
+        .and_then(|s| s[module].as_bool())
         .unwrap_or(true)
+}
+
+/// Whether a module is on: its own switch, and the switch of the module it belongs to.
+/// A key that names no module is always on.
+pub fn module_enabled(core: &Core, module: &str) -> bool {
+    let Some(m) = MODULES.iter().find(|m| m.key == module) else {
+        return true;
+    };
+    own_switch(core, module) && m.parent.is_none_or(|parent| module_enabled(core, parent))
 }
 
 /// Whether the agent is offered this operation at all.
@@ -131,25 +71,29 @@ pub fn available(core: &Core, op: &OpDef) -> bool {
     module_of(op.name).is_none_or(|module| module_enabled(core, module))
 }
 
-/// Refuses a change to a module that is switched off, whoever asks. Reading stays
-/// possible, so a view that is still open shows what is there instead of failing.
+/// The character cannot change what belongs to a module that is off, also not through an
+/// approval given before it was switched off. The user can: the records are theirs, and
+/// a page or shortcut that still reaches them may change them.
 pub fn check_module(core: &Core, op: &OpDef) -> Result<(), OpError> {
-    if op.risk == Risk::Read {
+    if op.risk == Risk::Read || crate::ops::caller_thread().is_none() {
         return Ok(());
     }
     match module_of(op.name) {
-        Some(key) if !module_enabled(core, key) => {
-            let name = MODULES
-                .iter()
-                .find(|m| m.key == key)
-                .map_or(key, |m| m.name);
-            Err(OpError::new(
-                "module_off",
-                format!("{name} is turned off. Turn it on in Configuration, Modules."),
-            ))
-        }
+        Some(key) if !module_enabled(core, key) => Err(module_off(key)),
         _ => Ok(()),
     }
+}
+
+/// The refusal for a module that is off, naming it.
+pub fn module_off(key: &str) -> OpError {
+    let name = MODULES
+        .iter()
+        .find(|m| m.key == key)
+        .map_or(key, |m| m.name);
+    OpError::new(
+        "module_off",
+        format!("{name} is turned off. Turn it on in Configuration, Modules."),
+    )
 }
 
 fn op_list(core: &Arc<Core>, _input: Value) -> OpResult {
@@ -158,8 +102,8 @@ fn op_list(core: &Arc<Core>, _input: Value) -> OpResult {
             .iter()
             .map(|m| {
                 json!({
-                    "key": m.key, "name": m.name, "summary": m.summary, "needs": m.needs,
-                    "enabled": module_enabled(core, m.key),
+                    "key": m.key, "name": m.name, "summary": m.summary, "parent": m.parent,
+                    "enabled": module_enabled(core, m.key), "own": own_switch(core, m.key),
                 })
             })
             .collect(),
@@ -172,51 +116,35 @@ struct SetInput {
     enabled: bool,
 }
 
-/// Switches one module. Turning a module on also turns on what it needs; turning one off
-/// also turns off what needs it. Returns every module whose state changed.
+/// Switches one module. Turning on a part also turns on the module it belongs to; turning
+/// a module off leaves its parts' own switches as they are, for when it comes back.
+/// Returns every module whose state changed.
 fn op_set(core: &Arc<Core>, input: Value) -> OpResult {
     let input: SetInput = parse(input)?;
-    if !MODULES.iter().any(|m| m.key == input.module) {
+    let Some(module) = MODULES.iter().find(|m| m.key == input.module) else {
         return Err(OpError::invalid(format!("unknown module {}", input.module)));
+    };
+    let mut targets = vec![module.key];
+    if input.enabled
+        && let Some(parent) = module.parent
+    {
+        targets.push(parent);
     }
-    let mut targets = vec![input.module.clone()];
-    let mut i = 0;
-    while i < targets.len() {
-        let current = targets[i].clone();
-        for m in MODULES {
-            let linked = if input.enabled {
-                MODULES
-                    .iter()
-                    .any(|c| c.key == current && c.needs.contains(&m.key))
-            } else {
-                m.needs.contains(&current.as_str())
-            };
-            if linked && !targets.iter().any(|t| t == m.key) {
-                targets.push(m.key.to_string());
-            }
-        }
-        i += 1;
-    }
-    let changed: Vec<String> = targets
-        .into_iter()
-        .filter(|key| module_enabled(core, key) != input.enabled)
-        .collect();
-    if changed.is_empty() {
-        return Ok(json!({ "changed": [] }));
-    }
-    let at = chrono::Utc::now();
-    // A running session cannot outlive its module: it is stopped, with its time kept.
-    if !input.enabled && changed.iter().any(|k| k == "focus") {
-        crate::ext::focus::stop_if_active(core, at)?;
-    }
-    let patch: serde_json::Map<String, Value> = changed
+    let before: Vec<bool> = MODULES
         .iter()
-        .map(|key| (key.clone(), Value::Bool(input.enabled)))
+        .map(|m| module_enabled(core, m.key))
+        .collect();
+    let patch: serde_json::Map<String, Value> = targets
+        .iter()
+        .map(|key| (key.to_string(), Value::Bool(input.enabled)))
         .collect();
     settings::patch(core, "modules", &Value::Object(patch))?;
-    if input.enabled && changed.iter().any(|k| k == "reminders") {
-        crate::ext::reminders::catch_up_after_off(core, at)?;
-    }
+    let changed: Vec<&str> = MODULES
+        .iter()
+        .zip(before)
+        .filter(|(m, was)| module_enabled(core, m.key) != *was)
+        .map(|(m, _)| m.key)
+        .collect();
     core.wake_scheduler();
     Ok(json!({ "changed": changed }))
 }
@@ -267,31 +195,58 @@ mod tests {
     use crate::ops::find;
     use serde_json::json;
 
-    #[test]
-    fn a_disabled_module_is_not_offered_to_the_agent() {
-        let (core, _, _dir) = core();
-        let has = |core: &Core, name: &str| {
-            crate::agent::tool_definitions(core)
-                .iter()
-                .any(|t| t["function"]["name"] == name)
-        };
-        assert!(has(&core, "task_create") && has(&core, "focus_start"));
-        settings::patch(&core, "modules", &json!({ "tasks": false })).unwrap();
-        assert!(!has(&core, "task_create") && has(&core, "focus_start"));
+    fn has(core: &Core, name: &str) -> bool {
+        crate::agent::tool_definitions(core)
+            .iter()
+            .any(|t| t["function"]["name"] == name)
     }
 
     #[test]
-    fn with_memory_off_nothing_remembered_reaches_the_prompt() {
+    fn a_disabled_module_is_not_offered_to_the_agent() {
         let (core, _, _dir) = core();
-        crate::ops::execute(
-            &core,
-            "memory.add",
-            json!({ "kind": "fact", "content": "The cat is called Miso" }),
-        )
-        .unwrap();
-        assert!(crate::context::for_prompt(&core, "none").contains("Miso"));
-        settings::patch(&core, "modules", &json!({ "memory": false })).unwrap();
-        assert!(!crate::context::for_prompt(&core, "none").contains("Miso"));
+        assert!(
+            has(&core, "habit_log") && has(&core, "checkin_record") && has(&core, "task_create")
+        );
+        settings::patch(&core, "modules", &json!({ "wellbeing": false })).unwrap();
+        assert!(has(&core, "habit_log") && !has(&core, "checkin_record"));
+        settings::patch(&core, "modules", &json!({ "personal": false })).unwrap();
+        assert!(!has(&core, "habit_log") && !has(&core, "journal_write"));
+        assert!(has(&core, "task_create") && has(&core, "memory_search"));
+    }
+
+    #[test]
+    fn a_part_is_off_with_its_module_and_comes_back_with_it() {
+        let (core, _, _dir) = core();
+        let set = |module: &str, enabled: bool| {
+            crate::ops::execute(
+                &core,
+                "modules.set",
+                json!({ "module": module, "enabled": enabled }),
+            )
+            .unwrap()
+        };
+        let out = set("personal", false);
+        assert_eq!(out["changed"], json!(["personal", "wellbeing"]));
+        assert!(!module_enabled(&core, "wellbeing"));
+        set("personal", true);
+        assert!(module_enabled(&core, "wellbeing"));
+        // Turning the part on brings back the module it belongs to.
+        set("wellbeing", false);
+        set("personal", false);
+        let out = set("wellbeing", true);
+        assert_eq!(out["changed"], json!(["personal", "wellbeing"]));
+    }
+
+    #[test]
+    fn the_user_may_change_records_of_a_module_that_is_off_and_the_character_may_not() {
+        let (core, _, _dir) = core();
+        settings::patch(&core, "modules", &json!({ "personal": false })).unwrap();
+        let entry = json!({ "body": "A quiet day." });
+        crate::ops::execute(&core, "journal.save", entry.clone()).unwrap();
+        let thread = crate::conversation::create_thread(&core.db(), "A chat").unwrap();
+        let err =
+            crate::ops::execute_for_thread(&core, &thread, "journal.save", entry).unwrap_err();
+        assert_eq!(err.code, "module_off");
     }
 
     /// Membership comes from the name's prefix, so a new operation with a new prefix
@@ -319,6 +274,15 @@ mod tests {
             "notification",
             "quiet",
             "surface",
+            "memory",
+            "topic",
+            "exclusion",
+            "task",
+            "focus",
+            "reminder",
+            "plan",
+            "shortcut",
+            "automation",
         ];
         for op in crate::ops::registry() {
             let prefix = op.name.split('.').next().unwrap();

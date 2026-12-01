@@ -21,10 +21,10 @@ fn ts(at: DateTime<Utc>) -> String {
     at.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
+/// Whether the user turned activity history on. One switch: the Activity history module,
+/// off until the user opts in.
 pub fn enabled(core: &Core) -> bool {
-    settings::get(core, "permissions")
-        .map(|p| p["activity_context"].as_bool().unwrap_or(false))
-        .unwrap_or(false)
+    crate::capability::module_enabled(core, "activity")
 }
 
 fn paused(core: &Core) -> bool {
@@ -219,7 +219,7 @@ fn op_recent(core: &Arc<Core>, _input: Value) -> OpResult {
     if !enabled(core) {
         return Ok(json!({
             "available": false,
-            "note": "Activity context is turned off, so there is no record of what was on screen. Say so; do not guess. Tasks and focus sessions are still available.",
+            "note": "Activity history is turned off, so there is no record of what was on screen. Say so; do not guess. Tasks and focus sessions are still available.",
         }));
     }
     let now = Utc::now();
@@ -285,7 +285,7 @@ mod tests {
     #[test]
     fn unchanged_activity_extends_one_record_and_a_long_gap_starts_another() {
         let (core, _, _dir) = core();
-        settings::patch(&core, "permissions", &json!({ "activity_context": true })).unwrap();
+        settings::patch(&core, "modules", &json!({ "activity": true })).unwrap();
         sample(&core, t(0), seen("Code", "main.rs")).unwrap();
         sample(&core, t(30), seen("Code", "main.rs")).unwrap();
         sample(&core, t(60), seen("Browser", "Docs")).unwrap();
@@ -308,7 +308,7 @@ mod tests {
     #[test]
     fn pausing_stops_capture_and_deleting_removes_records() {
         let (core, _, _dir) = core();
-        settings::patch(&core, "permissions", &json!({ "activity_context": true })).unwrap();
+        settings::patch(&core, "modules", &json!({ "activity": true })).unwrap();
         sample(&core, t(0), seen("Code", "a")).unwrap();
         execute(&core, "activity.pause", json!({ "paused": true })).unwrap();
         assert!(!sample(&core, t(30), seen("Mail", "b")).unwrap());

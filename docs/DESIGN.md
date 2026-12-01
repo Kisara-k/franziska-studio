@@ -59,7 +59,7 @@ affects, while the policy behind it has a single home in configuration.
 |---|---|
 | Conversations, the character's ongoing topics and follow-ups (P02, P03) | Communication style, support and initiative (C03), character appearance and presence (C02), voice (C04), model connection (C05) |
 | Reminders and notification history (U6) | Notification preferences, quiet mode and interruption policy (C06) |
-| Activity records, pausing capture, deleting records (P10) | Whether activity context is observed at all (C10) || Automation rules: triggers, conditions, actions, enablement, results (P12) | Shortcut assignments that invoke a rule (C07), delivery policy (C06), capability availability and scoped permissions (C09) |
+| Activity records, pausing capture, deleting records (P10) | Whether activity is observed at all (C09) || Automation rules: triggers, conditions, actions, enablement, results (P12) | Shortcut assignments that invoke a rule (C07), delivery policy (C06), capability availability and scoped permissions (C09) |
 | Timer, next task and habit state shown by widgets (P04 to P06) | Which widgets exist and how they behave (C08) |
 
 ### Moving between the workspaces
@@ -84,7 +84,7 @@ affects, while the policy behind it has a single home in configuration.
 | Voice input or output unavailable (P03, U3) | C04 Voice |
 | Character and conversation behavior (P02, P03); character surface controls (U2) | C03 Personality; C02 Character Setup |
 | Notification and reminder panel (U6) | C06 Notifications |
-| Activity History (P10) | C10 Permissions |
+| Activity History (P10) | C09 Modules |
 | Automations (P12): a rule's shortcut, delivery or capability dependency | C07, C06 or C09 |
 | Wheel action denied, unassigned or in conflict (U4) | C07 Shortcuts |
 | Widget controls (U5) | C08 Widgets |
@@ -132,8 +132,8 @@ can be configured independently of one another: changing one never changes anoth
 | C06 | Notifications | Notification preferences per kind, quiet mode and its schedule, interruption policy for unsolicited output, the policy for reminders missed while the application was not running. | Governs delivery, never whether an authorized operation or state change happens (N4). Reminders themselves are managed in U6. | R15, R18, N4 |
 | C07 | Shortcuts | Create, edit, assign and disable shortcuts for internal operations, scoped desktop actions, agent invocation and automation sequences; hotkeys; wheel contents; conflict and permission feedback. | Links to automation rules in P12 instead of editing them. Deterministic shortcuts need no model. | R14 |
 | C08 | Widgets | Which widgets are enabled, shown or hidden individually, and their placement and behavior. | Widgets show shared state; they hold no settings of the features they display. | R14 |
-| C09 | Modules | One switch per module with what it shows and what it needs, and presets that set several switches at once; tool and integration configuration, health and status. | Capability management; no marketplace. A module that is off leaves the navigation, Today, widgets, key combinations, the agent's tools and the schedule; its records are kept. A link to a hidden destination offers to turn its module on. | R17 |
-| C10 | Permissions | Activity context opt-in; global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
+| C09 | Modules | One switch each for Personal (Habits, Reflection, Goals, Reviews), its part Wellbeing tracking, and Activity history (off by default; it is the opt-in for observing activity), with what each shows; tool and integration configuration, health and status. | Capability management; no marketplace. Everything else is always on. A module that is off leaves the navigation, Today, widgets, the agent's tools and the schedule; its records are kept and the user can still change or delete them. A link to a hidden destination offers to turn its module on. | R17 |
+| C10 | Permissions | Global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
 | C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. A Memory group: whether new chats update memory, whether conversations are learned from in the background, and the download of the model for search by meaning. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
 | C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. Shows no more private content than the logs hold. | R18, N9 |
 

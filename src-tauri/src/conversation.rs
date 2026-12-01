@@ -269,10 +269,9 @@ fn new_chats_update_memory(core: &Core) -> bool {
 
 /// Whether background learning is allowed at all right now.
 pub fn background_learning_on(core: &Core) -> bool {
-    crate::capability::module_enabled(core, "memory")
-        && crate::settings::get(core, "memory")
-            .map(|m| m["background_learning"].as_bool().unwrap_or(true))
-            .unwrap_or(true)
+    crate::settings::get(core, "memory")
+        .map(|m| m["background_learning"].as_bool().unwrap_or(true))
+        .unwrap_or(true)
 }
 
 #[derive(Deserialize)]

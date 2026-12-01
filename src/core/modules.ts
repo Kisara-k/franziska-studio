@@ -1,102 +1,55 @@
-// Which modules are on, and what each one shows. The core owns the switches and refuses
-// changes to a module that is off; this file decides only what the interface offers.
+// Which optional modules are on, and what each one shows. The core owns the switches;
+// this file decides only what the interface offers. Everything not listed here is always on.
 import { op, useQuery } from "./api";
 
 export interface ModuleInfo {
   key: string;
   name: string;
   summary: string;
-  needs: string[];
+  /** The module this one is a part of; it is on only while that one is on too. */
+  parent: string | null;
+  /** On, counting its parent. */
   enabled: boolean;
+  /** Its own switch, whatever its parent says. */
+  own: boolean;
 }
 
 export type Enabled = Record<string, boolean>;
 
-/** A destination is shown while at least one of its modules is on. Others are always shown. */
-export const DESTINATION_MODULES: Record<string, string[]> = {
-  P01: ["tasks", "focus", "planner", "reminders", "habits", "wellbeing"],
-  P04: ["planner"],
-  P05: ["tasks"],
-  P06: ["habits"],
-  P07: ["journal", "wellbeing"],
-  P08: ["goals"],
-  P09: ["reviews"],
-  P10: ["activity"],
-  P11: ["memory"],
-  P12: ["automations"],
+/** A destination listed here is shown only while its module is on. Others are always shown. */
+export const DESTINATION_MODULES: Record<string, string> = {
+  P06: "personal",
+  P07: "personal",
+  P08: "personal",
+  P09: "personal",
+  P10: "activity",
 };
 
 /** What a module adds to the interface, named for the Modules page. */
 export const MODULE_SHOWS: Record<string, string> = {
-  memory: "Personal Memory, ongoing topics, remembering and recall in conversation",
-  tasks: "Tasks, task lists on Today, the next-task widget",
-  focus: "The focus timer on Today, the timer widget",
-  reminders: "Reminders on Today and in the notifications panel",
-  planner: "Planner, the day plan on Today",
-  habits: "Habits, habits on Today, the habits widget",
-  wellbeing: "Check-ins in Reflection and on Today",
-  journal: "The journal in Reflection",
-  goals: "Goals",
-  reviews: "Reviews",
-  activity: "Activity History",
-  shortcuts: "Key combinations and the shortcut wheel",
-  automations: "Automations, and what its rules do and report",
+  personal: "Habits, Reflection (the journal), Goals and Reviews, habits on Today, the habits widget",
+  wellbeing: "Check-ins and what helped in Reflection, the check-in on Today, wellbeing in reviews",
+  activity: "Activity History, break and resume suggestions from activity",
 };
 
+/** True for any key the core does not list as a module: those parts are always on. */
 export function isOn(enabled: Enabled, key: string): boolean {
   return enabled[key] !== false;
 }
 
 export function destinationVisible(id: string, enabled: Enabled): boolean {
-  const modules = DESTINATION_MODULES[id];
-  return !modules || modules.some((key) => isOn(enabled, key));
+  const module = DESTINATION_MODULES[id];
+  return !module || isOn(enabled, module);
 }
 
-/** The modules to turn on to bring a hidden destination back. */
-export function modulesFor(id: string): string[] {
-  return DESTINATION_MODULES[id] ?? [];
+/** The module to turn on to bring a hidden destination back. */
+export function moduleFor(id: string): string | undefined {
+  return DESTINATION_MODULES[id];
 }
 
 /** Where to go when the current destination has just been hidden: the character. */
 export function landingDestination(id: string, enabled: Enabled): string {
   return destinationVisible(id, enabled) ? id : "P02";
-}
-
-export interface Preset {
-  id: string;
-  label: string;
-  hint: string;
-  /** Module keys that are on; every other module is off. `null` means all. */
-  on: string[] | null;
-}
-
-export const PRESETS: Preset[] = [
-  { id: "everything", label: "Everything", hint: "Every module on.", on: null },
-  {
-    id: "companion",
-    label: "Companion",
-    hint: "The character, conversation and memory only.",
-    on: ["memory"],
-  },
-  {
-    id: "productivity",
-    label: "Productivity",
-    hint: "Tasks, focus, reminders, planner and shortcuts.",
-    on: ["tasks", "focus", "reminders", "planner", "shortcuts"],
-  },
-];
-
-/** The switches a preset changes, turning modules on before turning others off. */
-export function presetChanges(preset: Preset, modules: ModuleInfo[]): { module: string; enabled: boolean }[] {
-  const wanted = (key: string) => preset.on === null || preset.on.includes(key);
-  const changes = modules
-    .filter((m) => m.enabled !== wanted(m.key))
-    .map((m) => ({ module: m.key, enabled: wanted(m.key) }));
-  return [...changes.filter((c) => c.enabled), ...changes.filter((c) => !c.enabled)];
-}
-
-export function activePreset(modules: ModuleInfo[]): string | null {
-  return PRESETS.find((p) => presetChanges(p, modules).length === 0)?.id ?? null;
 }
 
 export function setModule(module: string, enabled: boolean) {

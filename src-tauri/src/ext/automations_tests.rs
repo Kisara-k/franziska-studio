@@ -191,23 +191,26 @@ fn a_disabled_rule_a_denied_permission_and_a_module_that_is_off_run_nothing() {
     tick(&core, at("2030-01-08", "08:00"));
     assert_eq!(statuses(&core), ["skipped"]);
     assert!(task_titles(&core).is_empty());
+}
 
-    settings::patch(&core, "permissions", &json!({ "unattended_actions": true })).unwrap();
+#[test]
+fn a_review_rule_is_blocked_while_personal_is_off() {
+    let (core, _, _dir) = core();
+    add(
+        &core,
+        at("2030-01-07", "07:00"),
+        morning(json!({ "kind": "review" })),
+    );
     execute(
         &core,
         "modules.set",
-        json!({ "module": "automations", "enabled": false }),
+        json!({ "module": "personal", "enabled": false }),
     )
     .unwrap();
-    assert_eq!(tick(&core, at("2030-01-09", "08:00")), 0);
-    assert_eq!(statuses(&core).len(), 1);
-    assert!(task_titles(&core).is_empty());
-    let refused = execute(
-        &core,
-        "automation.save",
-        morning(json!({ "kind": "overview" })),
-    );
-    assert_eq!(refused.unwrap_err().code, "module_off");
+    let rule = &rules(&core.db(), true).unwrap()[0];
+    assert!(blocked(&core, rule).unwrap().contains("Personal"));
+    tick(&core, at("2030-01-07", "08:00"));
+    assert_eq!(statuses(&core), ["skipped"]);
 }
 
 #[test]
@@ -241,12 +244,8 @@ fn a_failed_operation_is_recorded_as_failed_with_its_reason_and_not_retried() {
         at("2030-01-07", "07:00"),
         morning(json!({ "kind": "operation", "op": "focus.start", "input": { "minutes": 25 } })),
     );
-    execute(
-        &core,
-        "modules.set",
-        json!({ "module": "focus", "enabled": false }),
-    )
-    .unwrap();
+    // A session the user started is still running when the rule wants to start one.
+    execute(&core, "focus.start", json!({ "minutes": 600 })).unwrap();
     assert_eq!(tick(&core, at("2030-01-07", "08:00")), 1);
     let all = runs(&core.db(), None, 10).unwrap();
     assert_eq!(all[0]["status"], "failed");
@@ -254,7 +253,7 @@ fn a_failed_operation_is_recorded_as_failed_with_its_reason_and_not_retried() {
         all[0]["detail"]
             .as_str()
             .unwrap()
-            .contains("Focus is turned off"),
+            .contains("already running"),
         "{all:?}"
     );
     let jobs = execute(&core, "job.list", Value::Null).unwrap();
@@ -348,17 +347,24 @@ fn the_overview_states_only_records_of_modules_that_are_on() {
         text.contains("1 open task") && text.contains("Walk") && text.contains("stress 5/5"),
         "{text}"
     );
-    for module in ["wellbeing", "tasks"] {
+    let off = |module: &str| {
         execute(
             &core,
             "modules.set",
             json!({ "module": module, "enabled": false }),
         )
         .unwrap();
-    }
+    };
+    off("wellbeing");
     let text = overview(&core, Utc::now());
     assert!(
-        !text.contains("check-in") && !text.contains("task") && text.contains("Walk"),
+        !text.contains("check-in") && text.contains("1 open task") && text.contains("Walk"),
+        "{text}"
+    );
+    off("personal");
+    let text = overview(&core, Utc::now());
+    assert!(
+        !text.contains("Walk") && text.contains("1 open task"),
         "{text}"
     );
 }
@@ -443,7 +449,7 @@ fn a_break_is_suggested_once_per_long_stretch_and_needs_permission() {
     );
     // Activity context is not permitted: the rule stays idle.
     assert_eq!(tick(&core, now), 0);
-    settings::patch(&core, "permissions", &json!({ "activity_context": true })).unwrap();
+    settings::patch(&core, "modules", &json!({ "activity": true })).unwrap();
     assert_eq!(tick(&core, now), 1);
     assert_eq!(tick(&core, now + Duration::minutes(1)), 0);
     let body: String = core

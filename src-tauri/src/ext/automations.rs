@@ -207,24 +207,16 @@ fn refresh_event_flag(core: &Core) {
 
 /// What a rule cannot do right now and why, for the interface. `None` when it can run.
 fn blocked(core: &Core, rule: &Rule) -> Option<String> {
-    let on = |module: &str| module_enabled(core, module);
     let needs = |module: &str, name: &str| {
-        (!on(module)).then(|| format!("Needs the {name} module, which is off."))
+        (!module_enabled(core, module))
+            .then(|| format!("Needs {name}, which is off (Configuration, Modules)."))
     };
     let by_trigger = match rule.trigger {
-        Trigger::FocusCompleted => needs("focus", "Focus"),
-        Trigger::TaskCompleted => needs("tasks", "Tasks"),
-        Trigger::Activity { .. } => needs("activity", "Activity").or_else(|| {
-            (!super::activity::enabled(core)).then(|| {
-                "Needs activity context, which is not permitted (Configuration, Permissions)."
-                    .to_string()
-            })
-        }),
-        Trigger::TopicIdle { .. } => needs("memory", "Memory"),
-        Trigger::Time { .. } | Trigger::DayStart => None,
+        Trigger::Activity { .. } => needs("activity", "Activity history"),
+        _ => None,
     };
     by_trigger.or_else(|| match &rule.action {
-        Action::Review => needs("reviews", "Reviews"),
+        Action::Review => needs("personal", "Personal"),
         Action::Operation { .. } => (!unattended_allowed(core))
             .then(|| "Unattended actions are turned off (Configuration, Permissions).".to_string()),
         _ => None,
@@ -478,27 +470,19 @@ fn clock_text(text: &str) -> String {
         .unwrap_or_default()
 }
 
-/// The day as the records have it, in plain sentences. Only modules that are on take
-/// part, and nothing is stated that is not a record.
+/// The day as the records have it, in plain sentences. Personal records take part only
+/// while their module is on, and nothing is stated that is not a record.
 pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
-    let on = |module: &str| module_enabled(core, module);
-    let (tasks_on, planner_on, reminders_on, habits_on, wellbeing_on) = (
-        on("tasks"),
-        on("planner"),
-        on("reminders"),
-        on("habits"),
-        on("wellbeing"),
+    let (personal_on, wellbeing_on) = (
+        module_enabled(core, "personal"),
+        module_enabled(core, "wellbeing"),
     );
-    let plan = if planner_on {
-        super::planner::summary_for_prompt(core)
-    } else {
-        String::new()
-    };
+    let plan = super::planner::summary_for_prompt(core);
     let local = at.with_timezone(&Local);
     let today = local.format("%Y-%m-%d").to_string();
     let mut lines = Vec::new();
     let conn = core.db();
-    if tasks_on {
+    {
         let open: i64 = conn
             .query_row(
                 "SELECT count(*) FROM tasks WHERE status = 'open'",
@@ -529,7 +513,7 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
     if !plan.is_empty() {
         lines.push(plan);
     }
-    if reminders_on {
+    {
         let day_end =
             local_instant(local.date_naive() + Duration::days(1), NaiveTime::MIN).unwrap_or(at);
         let due: Vec<String> = conn
@@ -548,7 +532,7 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
             lines.push(format!("Reminders today: {}.", due.join(", ")));
         }
     }
-    if habits_on {
+    if personal_on {
         let open: Vec<String> = personal::habits(&conn, &today)
             .unwrap_or_default()
             .iter()
@@ -582,16 +566,14 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
 /// Something to pick up again: the task of the last focus session if it is still open,
 /// otherwise the last recorded activity before today. Facts only; nothing is launched.
 fn resume_point(core: &Core, at: DateTime<Utc>) -> Option<String> {
-    let activity_on = module_enabled(core, "activity") && super::activity::enabled(core);
-    let focus_on = module_enabled(core, "focus") && module_enabled(core, "tasks");
+    let activity_on = super::activity::enabled(core);
     let conn = core.db();
     let day = |when: &str| {
         instant(when)
             .map(|d| d.with_timezone(&Local).format("%A").to_string())
             .unwrap_or_default()
     };
-    if focus_on
-        && let Ok(Some((title, when))) = conn
+    if let Ok(Some((title, when))) = conn
             .query_row(
                 "SELECT t.title, s.finished_at FROM focus_sessions s JOIN tasks t ON t.id = s.task_id
                  WHERE s.status IN ('completed', 'stopped') AND t.status = 'open' AND s.finished_at < ?1
@@ -689,8 +671,8 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
             )
         }
         Action::Review => {
-            if !module_enabled(core, "reviews") {
-                return Outcome::skipped("The Reviews module is off.");
+            if !module_enabled(core, "personal") {
+                return Outcome::skipped("Personal is off.");
             }
             done(
                 "Your day in review",
@@ -736,24 +718,19 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
             ),
             None => Outcome::skipped("Nothing recorded to pick up."),
         },
-        Action::FollowUp => {
-            if !module_enabled(core, "memory") {
-                return Outcome::skipped("The Memory module is off.");
-            }
-            done(
-                "Following up",
-                due.subject.clone(),
-                Some(format!(
-                    "(An ongoing topic has been quiet for a while: \"{}\". What you noted about it: {}. Offer one short, optional check-in about it, in keeping with the user's support preference. Do not use any tool.)",
-                    due.subject,
-                    if due.extra.is_empty() {
-                        "nothing yet"
-                    } else {
-                        &due.extra
-                    }
-                )),
-            )
-        }
+        Action::FollowUp => done(
+            "Following up",
+            due.subject.clone(),
+            Some(format!(
+                "(An ongoing topic has been quiet for a while: \"{}\". What you noted about it: {}. Offer one short, optional check-in about it, in keeping with the user's support preference. Do not use any tool.)",
+                due.subject,
+                if due.extra.is_empty() {
+                    "nothing yet"
+                } else {
+                    &due.extra
+                }
+            )),
+        ),
     }
 }
 
@@ -887,9 +864,6 @@ fn run(
 /// Finalizes every rule occurrence that is due at `at`. Called by the scheduler, which has
 /// already checked that no restored backup awaits review.
 pub fn tick(core: &Arc<Core>, at: DateTime<Utc>) -> usize {
-    if !module_enabled(core, "automations") {
-        return 0;
-    }
     let list = match rules(&core.db(), true) {
         Ok(list) => list,
         Err(e) => {

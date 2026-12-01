@@ -1,10 +1,10 @@
 // C06 Notifications, C09 Modules, C10 Permissions.
 import { useState } from "react";
 import { nav } from "../app/nav";
-import { errorText, op } from "../core/api";
-import { activePreset, MODULE_SHOWS, presetChanges, PRESETS, setModule, useModules } from "../core/modules";
+import { errorText } from "../core/api";
+import { MODULE_SHOWS, setModule, useModules } from "../core/modules";
 import { useSetting } from "../core/state";
-import { Confirm, Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Notice, Segmented, Setting, Toggle } from "../design/ui";
 
 interface NotificationSetting {
   enabled: boolean;
@@ -150,37 +150,12 @@ export function Notifications() {
 export function Modules() {
   const { list, loaded } = useModules();
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  // Turning Focus off stops a running session, so that is asked first.
-  const [stopFocus, setStopFocus] = useState(false);
   if (!loaded) return null;
-  const nameOf = (key: string) => list.find((m) => m.key === key)?.name ?? key;
-
-  const apply = async (changes: { module: string; enabled: boolean }[]) => {
+  const toggle = (key: string, enabled: boolean) => {
     setError(null);
-    setNote(null);
-    try {
-      const also: string[] = [];
-      for (const change of changes) {
-        const result = await setModule(change.module, change.enabled);
-        also.push(...result.changed.filter((key) => !changes.some((c) => c.module === key)));
-      }
-      if (also.length > 0 && changes.length === 1) {
-        const verb = changes[0].enabled ? "turned on as well, because it is needed" : "turned off as well";
-        setNote(`${[...new Set(also)].map(nameOf).join(", ")} ${verb}.`);
-      }
-    } catch (e) {
-      setError(errorText(e));
-    }
+    setModule(key, enabled).catch((e) => setError(errorText(e)));
   };
-  const toggle = async (key: string, enabled: boolean) => {
-    if (key === "focus" && !enabled && (await op("focus.current").catch(() => null))) {
-      setStopFocus(true);
-      return;
-    }
-    await apply([{ module: key, enabled }]);
-  };
-  const current = activePreset(list);
+  const parts = (key: string) => list.filter((m) => m.parent === key);
 
   return (
     <>
@@ -188,63 +163,42 @@ export function Modules() {
         <div>
           <h1>Modules</h1>
           <p>
-            A module that is off leaves the interface, the character's tools and the schedule. Its records are
-            kept and return when you turn it on.
+            Optional parts of the application. One that is off leaves the interface, the character's tools and
+            the schedule; its records are kept and you can still delete them. Tasks, the planner, focus,
+            reminders, memory, shortcuts and automations are always on.
           </p>
         </div>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
-      {note && <Notice>{note}</Notice>}
       <section className="section">
-        <h2>Presets</h2>
-        <div className="row" style={{ flexWrap: "wrap", marginTop: 6 }}>
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              className={`btn ${current === preset.id ? "primary" : ""}`}
-              aria-pressed={current === preset.id}
-              title={preset.hint}
-              onClick={() => apply(presetChanges(preset, list))}
-            >
-              {preset.label}
-            </button>
+        {list
+          .filter((m) => !m.parent)
+          .map((m) => (
+            <div key={m.key}>
+              <Setting title={m.name} hint={`${m.summary} Shows: ${MODULE_SHOWS[m.key] ?? m.name}.`}>
+                <span className={`chip ${m.enabled ? "ok" : ""}`}>{m.enabled ? "On" : "Off"}</span>
+                <Toggle label={m.name} checked={m.enabled} onChange={(v) => toggle(m.key, v)} />
+              </Setting>
+              {parts(m.key).map((part) => (
+                <div key={part.key} style={{ paddingLeft: 24 }}>
+                  <Setting
+                    title={part.name}
+                    hint={`${part.summary} Shows: ${MODULE_SHOWS[part.key] ?? part.name}.${
+                      m.enabled ? "" : ` Off while ${m.name} is off.`
+                    }`}
+                  >
+                    <Toggle
+                      label={part.name}
+                      checked={part.own}
+                      disabled={!m.enabled}
+                      onChange={(v) => toggle(part.key, v)}
+                    />
+                  </Setting>
+                </div>
+              ))}
+            </div>
           ))}
-        </div>
-        <p className="hint">
-          A preset only sets the switches below. The character and conversation are always on.
-        </p>
       </section>
-      <section className="section">
-        <h2>Modules</h2>
-        {list.map((m) => (
-          <Setting
-            key={m.key}
-            title={m.name}
-            hint={
-              <>
-                {m.summary} Shows: {MODULE_SHOWS[m.key] ?? m.name}.
-                {m.needs.length > 0 && ` Needs ${m.needs.map(nameOf).join(", ")}.`}
-              </>
-            }
-          >
-            <span className={`chip ${m.enabled ? "ok" : ""}`}>{m.enabled ? "On" : "Off"}</span>
-            <Toggle label={m.name} checked={m.enabled} onChange={(v) => toggle(m.key, v)} />
-          </Setting>
-        ))}
-      </section>
-      {stopFocus && (
-        <Confirm
-          title="Turn off Focus?"
-          confirmLabel="Stop the session and turn off"
-          onClose={() => setStopFocus(false)}
-          onConfirm={() => {
-            setStopFocus(false);
-            void apply([{ module: "focus", enabled: false }]);
-          }}
-        >
-          A focus session is running. Turning Focus off stops it; the time so far is kept.
-        </Confirm>
-      )}
       <Notice
         action={
           <button className="btn small" onClick={() => nav.openConfig("C10")}>
@@ -252,7 +206,7 @@ export function Modules() {
           </button>
         }
       >
-        How far the character may act with these is set in Permissions.
+        How far the character may act is set in Permissions.
       </Notice>
     </>
   );
@@ -260,7 +214,6 @@ export function Modules() {
 
 interface PermissionSetting {
   agent_actions: "ask_consequential" | "ask_all" | "read_only";
-  activity_context: boolean;
   unattended_actions: boolean;
 }
 
@@ -312,19 +265,6 @@ export function Permissions() {
             label="Unattended actions by rules"
             checked={p.unattended_actions}
             onChange={(unattended_actions) => set({ unattended_actions })}
-          />
-        </Setting>
-      </section>
-      <section className="section" id="activity-context">
-        <h2>Activity context</h2>
-        <Setting
-          title="Observe which application is in front"
-          hint="Off by default. When on, the name of the active application and window title is recorded at intervals so the character can help you resume work. Pause and delete records in Activity History."
-        >
-          <Toggle
-            label="Observe the active application"
-            checked={p.activity_context}
-            onChange={(activity_context) => set({ activity_context })}
           />
         </Setting>
       </section>
