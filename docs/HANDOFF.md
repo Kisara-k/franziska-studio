@@ -57,7 +57,20 @@ done, M8 next (automations and proactive interaction). M14 (profiles) was built 
   S38 (memory maintenance) exists as background learning; M8 adds its scheduling policy.
 
 ## In progress
-- Nothing.
+- **M8 on branch `feat/m8-automations`, stopped mid-task (usage limit).** Plan:
+  [plans/m8-automations.md](plans/m8-automations.md). Written but never compiled and not wired in:
+  `src-tauri/src/ext/automations.rs` and `src-tauri/migrations/007_automations.sql`. Still to do:
+  replace the `erased` helper in `save` with a plain generic function; add `pub mod automations`
+  and its `ops()` to `ext/mod.rs`; call `automations::tick` and `next_deadline` from
+  `ext/scheduler.rs` and `automations::reconcile` from `extensions::start`; add
+  `event_rules: AtomicBool` to `Core` and wake the scheduler after a successful write in
+  `ops::execute` when it is set; add the `automations` module to `capability::MODULES`,
+  `module_of` (prefix `automation`) and the `modules` setting; add `unattended_actions`
+  (permissions), `automations` (notifications, and its kind in `notifications::deliver`); append
+  the migration to `store::MIGRATIONS`; then tests T2 to T4, the learning window (T5), the
+  interface (T6) and the documents (T7). M9 and M10 not started.
+- On `main` (done, verified): the module leak fixes and
+  [the modularity decision](history/records/2026-12-01-modularity-assessed.md).
 
 ## Working tree
 - Branch `main`. The local branch `feat/m14-profiles` (tip `190ceb0`) holds profiles; do not
