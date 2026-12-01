@@ -41,7 +41,7 @@ not two applications: they share the same state, services, agent and interface v
   personal activities and records and using the application's functional capabilities (destinations
   P01 to P12).
 - **Configuration workspace**: configuring the application, agent, character, desktop utilities and
-  underlying systems (sections C01 to C12).
+  underlying systems (sections C01 to C14).
 
 Each workspace has its own navigation structure in its own window, and each title bar names its
 workspace. A link to the other workspace brings that window forward at the linked place. The
@@ -134,7 +134,8 @@ can be configured independently of one another: changing one never changes anoth
 | C08 | Widgets | Which widgets are enabled, shown or hidden individually, and their placement and behavior. | Widgets show shared state; they hold no settings of the features they display. | R14 |
 | C09 | Modules | One switch each for Personal (Habits, Reflection, Goals, Reviews), its part Wellbeing tracking, and Activity history (off by default; it is the opt-in for observing activity), with what each shows; tool and integration configuration, health and status. | Capability management; no marketplace. Everything else is always on. A module that is off leaves the navigation, Today, widgets, the agent's tools and the schedule; its records are kept and the user can still change or delete them. A link to a hidden destination offers to turn its module on. | R17 |
 | C10 | Permissions | Global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
-| C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. A Memory group: whether new chats update memory, whether conversations are learned from in the background, and the download of the model for search by meaning. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
+| C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
+| C14 | Memory | How the character comes to remember: whether new chats update memory, whether conversations and the journal are learned from in the background and between which times, and the download of the model for search by meaning. Listed with the character's other settings, after Personality. | Settings only; the remembered items are inspected and corrected in P11, which links here and is linked from here. C13 is reserved. | R13 |
 | C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. Shows no more private content than the logs hold. | R18, N9 |
 
 ## Shared panels and desktop surfaces

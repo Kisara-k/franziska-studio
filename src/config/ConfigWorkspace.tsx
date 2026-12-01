@@ -4,6 +4,7 @@ import {
   Bell,
   Blocks,
   Bot,
+  Brain,
   Database,
   Keyboard,
   LayoutGrid,
@@ -18,6 +19,7 @@ import {
 import { type ComponentType, createContext, useContext, useEffect, useRef } from "react";
 import { CharacterSetup, Personality, Providers } from "./CharacterSections";
 import { DataBackups, Diagnostics, General } from "./CoreSections";
+import { MemorySettings } from "./MemorySettings";
 import { Modules, Notifications, Permissions } from "./PolicySections";
 import { Shortcuts, Widgets } from "./UtilitySections";
 import { Voice } from "./VoiceSection";
@@ -37,6 +39,8 @@ export const sections: Section[] = [
   { id: "C01", label: "General", icon: Wrench, group: "Application", component: General },
   { id: "C02", label: "Character Setup", icon: Palette, group: "Character", component: CharacterSetup },
   { id: "C03", label: "Personality", icon: SlidersHorizontal, group: "Character", component: Personality },
+  // C13 is reserved; the id says nothing about the order.
+  { id: "C14", label: "Memory", icon: Brain, group: "Character", component: MemorySettings },
   { id: "C04", label: "Voice", icon: Mic, group: "Character", component: Voice },
   { id: "C05", label: "AI Providers", icon: Bot, group: "Character", component: Providers },
   { id: "C06", label: "Notifications", icon: Bell, group: "Utilities", component: Notifications },

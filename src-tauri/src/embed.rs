@@ -168,7 +168,7 @@ pub fn op_install(core: &Arc<Core>, _input: serde_json::Value) -> crate::core::O
         core,
         "memory.install",
         "Install the search model",
-        Some("C11"),
+        Some("C14"),
     );
     let core = core.clone();
     tauri::async_runtime::spawn(async move {

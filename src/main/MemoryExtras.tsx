@@ -123,7 +123,7 @@ export function LearningSection() {
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h2>Learning from conversations and the journal</h2>
         <span className="row">
-          <button className="btn quiet small" onClick={() => nav.openConfig("C11", "memory")}>
+          <button className="btn quiet small" onClick={() => nav.openConfig("C14", "memory")}>
             Settings
           </button>
           {status.enabled && (
