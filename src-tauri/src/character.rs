@@ -50,7 +50,7 @@ fn read_pack(core: &Core, name: &str) -> Option<Value> {
 }
 
 pub fn packs(core: &Core) -> Vec<Value> {
-    let mut all = vec![json!({ "id": BUILTIN, "name": "Built-in", "kind": "builtin" })];
+    let mut all = vec![json!({ "id": BUILTIN, "name": "Furina", "kind": "builtin" })];
     if let Ok(entries) = fs::read_dir(core.profile.characters_dir()) {
         let mut names: Vec<String> = entries
             .flatten()

@@ -65,6 +65,9 @@ Sequential: T2 to T5 all touch the rig or the character window.
 **State on 2026-12-02:** T1 to T6 are built and checked as the
 [record](../history/records/2026-12-02-character-behavior-apart-from-rendering.md) says under
 "Verification". What is left is under "Open questions" and the record's "not verified" list.
+T5's vector character was removed the same day at the owner's word and replaced by a full-body
+character drawn from a sprite sheet
+([record](../history/records/2026-12-02-built-in-character-from-a-sprite-sheet.md)).
 
 ## Open questions
 - Live2D: whether the owner accepts Live2D's license terms for the runtime and a sample model.

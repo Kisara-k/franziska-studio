@@ -1,12 +1,14 @@
 // The character's visual, driven only by the presentation state. One component for the
 // desktop surface, the Character destination and the Character Setup preview. What the
-// character does is worked out in behavior/; each renderer here only draws it: the 3D
-// model (VrmAvatar) and the built-in vector character (BuiltinAvatar).
+// character does is worked out apart from how it is drawn: a 3D model (VrmAvatar, from
+// behavior/performer) or the built-in 2D character, a sheet of drawn frames (SpriteAvatar,
+// from sprite/director).
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { BuiltinAvatar } from "./BuiltinAvatar";
 import type { Gesture } from "./gestures";
 import type { OrbMotion } from "./orb";
+import { furina } from "./sprite/furina";
+import SpriteAvatar from "./SpriteAvatar";
 import type { VrmOptions } from "./VrmAvatar";
 import "./avatar.css";
 
@@ -41,7 +43,7 @@ export interface AvatarOptions {
   orbIntensity?: number;
   orbMotion?: OrbMotion;
   hitTest?: VrmOptions["hitTest"];
-  /** Being carried, sitting and where the seat is: see `VrmOptions`. A 3D character only. */
+  /** Being carried, sitting and where the seat is: see `VrmOptions`. Images have neither. */
   carried?: VrmOptions["carried"];
   sitting?: boolean;
   seat?: VrmOptions["seat"];
@@ -98,19 +100,12 @@ function Figure(props: {
     () => Object.fromEntries(Object.entries(pack.animations ?? {}).map(([k, v]) => [k, convertFileSrc(v)])),
     [pack.animations],
   );
-  const builtin = (
-    <BuiltinAvatar
-      presentation={presentation}
-      followCursor={props.options?.followCursor}
-      gestures={props.options?.gestures}
-    />
-  );
   if (pack.kind === "model" && pack.model && broken !== pack.id) {
     // The model and its renderer exist only while this avatar can actually be seen.
     if (props.options?.active === false) return <div className="avatar-vrm" />;
     return (
       <WhenVisible>
-        <Suspense fallback={<BuiltinAvatar presentation={presentation} />}>
+        <Suspense fallback={null}>
           <VrmAvatar
             modelUrl={convertFileSrc(pack.model)}
             animations={animations}
@@ -150,7 +145,22 @@ function Figure(props: {
       );
     }
   }
-  return builtin;
+  // The built-in character, also shown when a chosen one cannot be.
+  if (props.options?.active === false) return <div className="avatar-vrm" />;
+  return (
+    <SpriteAvatar
+      set={furina}
+      presentation={presentation}
+      options={{
+        followCursor: props.options?.followCursor,
+        globalCursor: props.options?.globalCursor,
+        hitTest: props.options?.hitTest,
+        carried: props.options?.carried,
+        seat: props.options?.seat,
+      }}
+      gestures={props.options?.gestures}
+    />
+  );
 }
 
 /** Mounts its children only while the element is laid out and on screen. */
