@@ -5,6 +5,7 @@ import { useState } from "react";
 import { nav, useView } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { addDays, dayLabel, minutesText, todayDate, type FocusSession } from "../core/ext";
+import { useModule } from "../core/modules";
 import { Confirm, Dialog, Empty, Field, Notice, formatTime } from "../design/ui";
 
 export interface Habit {
@@ -425,7 +426,21 @@ function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose
 }
 
 export function JournalWellbeingPage() {
-  const [view, setView] = useView("P07", { tab: "journal" });
+  const [stored, setView] = useView("P07", { tab: "journal" });
+  // Reflection holds two modules. Each subview exists only while its module is on, so
+  // turning Wellbeing off removes check-ins here even when the journal keeps the page.
+  const journalOn = useModule("journal");
+  const wellbeingOn = useModule("wellbeing");
+  const tabs = [
+    ...(journalOn ? [["journal", "Journal"]] : []),
+    ...(wellbeingOn
+      ? [
+          ["wellbeing", "Wellbeing"],
+          ["helped", "What helped"],
+        ]
+      : []),
+  ];
+  const view = { tab: tabs.some(([key]) => key === stored.tab) ? stored.tab : (tabs[0]?.[0] ?? "") };
   const journal = useQuery<JournalEntry[]>("journal.list", null, ["journal.changed"]).data ?? [];
   const checkins = useQuery<Checkin[]>("checkin.list", { days: 60 }, ["checkin.changed"]).data ?? [];
   const outcomes =
@@ -448,11 +463,7 @@ export function JournalWellbeingPage() {
           )}
         </div>
         <div className="tabs" role="tablist">
-          {[
-            ["journal", "Journal"],
-            ["wellbeing", "Wellbeing"],
-            ["helped", "What helped"],
-          ].map(([key, label]) => (
+          {tabs.map(([key, label]) => (
             <button
               key={key}
               role="tab"

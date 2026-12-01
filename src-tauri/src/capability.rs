@@ -287,6 +287,45 @@ mod tests {
         assert!(!crate::context::for_prompt(&core, "none").contains("Miso"));
     }
 
+    /// Membership comes from the name's prefix, so a new operation with a new prefix
+    /// would silently escape every switch. Each prefix is therefore listed here, either
+    /// under a module or as deliberately always available.
+    #[test]
+    fn every_operation_prefix_is_under_a_module_or_listed_as_always_available() {
+        const ALWAYS: &[&str] = &[
+            "settings",
+            "modules",
+            "thread",
+            "conversation",
+            "persona",
+            "agent",
+            "provider",
+            "approval",
+            "presentation",
+            "character",
+            "shell",
+            "backup",
+            "restore",
+            "diagnostics",
+            "job",
+            "voice",
+            "notification",
+            "quiet",
+            "surface",
+        ];
+        for op in crate::ops::registry() {
+            let prefix = op.name.split('.').next().unwrap();
+            match module_of(op.name) {
+                Some(key) => assert!(MODULES.iter().any(|m| m.key == key), "{}", op.name),
+                None => assert!(
+                    ALWAYS.contains(&prefix),
+                    "{} is under no module: map its prefix in module_of, or list it here",
+                    op.name
+                ),
+            }
+        }
+    }
+
     #[test]
     fn the_permission_policy_gates_by_risk() {
         let (core, _, _dir) = core();
