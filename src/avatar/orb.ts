@@ -54,6 +54,17 @@ const glowTexture = () =>
     ctx.fillRect(0, 0, size, size);
   });
 
+const backingTexture = () =>
+  sprite((ctx, size) => {
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0, "rgba(6,14,24,0.78)");
+    g.addColorStop(0.45, "rgba(6,14,24,0.62)");
+    g.addColorStop(0.75, "rgba(6,14,24,0.22)");
+    g.addColorStop(1, "rgba(6,14,24,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  });
+
 const squareTexture = () =>
   sprite((ctx, size) => {
     ctx.fillStyle = "rgba(255,255,255,0.9)";
@@ -153,6 +164,19 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
   const haloMaterial = new THREE.SpriteMaterial({ map: glow, color: tint, opacity: 0.5, ...additive });
   const halo = new THREE.Sprite(haloMaterial);
 
+  // A soft dark backing, drawn first and blended normally. Additive light adds nothing to
+  // a bright wallpaper; with this behind it the orb reads on any background, and on a dark
+  // one the backing itself cannot be seen.
+  const backingMaterial = new THREE.SpriteMaterial({
+    map: backingTexture(),
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+  });
+  const backing = new THREE.Sprite(backingMaterial);
+  backing.scale.setScalar(radius * 4.4);
+  backing.renderOrder = -1;
+
   // Small square motes drifting around it.
   const moteSeeds = Array.from({ length: MOTES }, (_, i) => ({
     angle: (i / MOTES) * Math.PI * 2 + Math.sin(i * 12.9) * 0.6,
@@ -175,7 +199,7 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
 
   const spinning = new THREE.Group();
   spinning.add(nodes, links);
-  group.add(halo, core, spinning, shell, ...rings, motes);
+  group.add(backing, halo, core, spinning, shell, ...rings, motes);
   group.renderOrder = 10;
 
   let time = 0;
@@ -292,8 +316,10 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
         coreMaterial,
         haloMaterial,
         moteMaterial,
+        backingMaterial,
       ])
         material.dispose();
+      backingMaterial.map?.dispose();
       glow.dispose();
       square.dispose();
     },
