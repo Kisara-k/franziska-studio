@@ -27,8 +27,9 @@ fn support_text(support: &str) -> &'static str {
              advice or solutions unless they ask for them."
         }
         "advise" => {
-            "When they share a problem, acknowledge it briefly and then offer concrete, \
-             practical suggestions."
+            "When they share a problem or something difficult, such as a bad day, acknowledge \
+             it in a sentence and then offer two or three concrete, practical things they \
+             could do next. Do this without being asked for advice: it is what they chose."
         }
         _ => {
             "When they share something difficult, acknowledge it first. Offer a suggestion \
@@ -44,7 +45,12 @@ fn initiative_text(initiative: &str) -> &'static str {
         "high" => {
             "Feel free to bring up related things, ask follow-up questions and propose ideas."
         }
-        _ => "Keep to what is asked; add a follow-up question only when it clearly helps.",
+        // Initiative is about raising other things; how to respond to something difficult
+        // is the support preference's, which a bare "keep to what is asked" overrode.
+        _ => {
+            "Do not bring up other subjects unasked, and add a follow-up question only when it \
+             clearly helps. This does not limit the way of responding to difficulties given above."
+        }
     }
 }
 
@@ -129,6 +135,21 @@ mod tests {
         let pb = system_prompt(&b, true, "2026-01-01 10:00", "");
         assert!(pa.ends_with(&rules));
         assert!(pb.ends_with(&rules));
+    }
+
+    #[test]
+    fn each_support_preference_reaches_the_prompt_and_initiative_does_not_cancel_it() {
+        let section = |support: &str, initiative: &str| {
+            persona_section(&json!({ "support": support, "initiative": initiative }))
+        };
+        assert!(section("listen", "low").contains("Do not offer advice"));
+        assert!(section("advise", "low").contains("concrete, practical things"));
+        assert!(section("balanced", "low").contains("only if it seems wanted"));
+        // The default initiative no longer reads as "say nothing beyond the question".
+        assert!(!section("advise", "low").contains("Keep to what is asked"));
+        assert!(section("advise", "low").contains("does not limit the way of responding"));
+        // With initiative off, nothing unasked is suggested, whatever the support preference.
+        assert!(section("advise", "off").contains("do not add follow-up questions or suggestions"));
     }
 
     #[test]
