@@ -854,7 +854,7 @@ fn remember_schema() -> Value {
         "type": "object",
         "properties": {
             "kind": { "type": "string", "enum": KINDS, "description": "fact, preference, aspiration (a hope or wish; never turn it into a task), experience, circumstance (temporary situation) or interpretation (your own reading of them)" },
-            "content": { "type": "string", "description": "One short sentence about the user, written in the third person." },
+            "content": { "type": "string", "description": "One short sentence that begins with \"The user\"." },
             "tentative": { "type": "boolean", "description": "True if this is your inference and the user did not state it." },
             "source_excerpt": { "type": "string", "description": "The user's own words this is based on." }
         },
