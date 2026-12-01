@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-01
 branch: main
-history: [2026-12-01-milestone-status-in-plan, 2026-12-01-wave-hop-and-orb-motion, 2026-12-01-profiles-set-aside]
+history: [2026-12-01-automation-rules, 2026-12-01-modularity-assessed, 2026-12-01-milestone-status-in-plan]
 plan: docs/PLAN.md
 ---
 
@@ -12,9 +12,9 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 
 ## Goal
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
-[PLAN.md](PLAN.md): M1 to M7 built (gates not recorded one by one; M9 records them), M11 to M13
-done, M8 next (automations and proactive interaction). M14 (profiles) was built and set aside; see
-[DEFERRED.md](DEFERRED.md).
+[PLAN.md](PLAN.md): M1 to M8 built (gates not recorded one by one), M11 to M13 done, M9 active
+(recording those gates: [plans/m9-integrated-alpha.md](plans/m9-integrated-alpha.md)), M10 ongoing
+([ISSUES.md](ISSUES.md)). M14 (profiles) was built and set aside; see [DEFERRED.md](DEFERRED.md).
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -28,8 +28,18 @@ done, M8 next (automations and proactive interaction). M14 (profiles) was built 
 
 ## State
 - [verified, 2026-12-01] `pnpm verify` passes: type-check, ESLint, Prettier, 23 Vitest tests,
-  `cargo fmt`, `cargo clippy -D warnings`, 116 Rust tests (2 ignored: the speech and the embedding
+  `cargo fmt`, `cargo clippy -D warnings`, 135 Rust tests (2 ignored: the speech and the embedding
   round trips, which need their models).
+- [verified, tests and dev build] **M8**: automation rules, the Automations destination (P12), the
+  learning window, unattended-action permission and a shortcut that runs a rule
+  ([record](history/records/2026-12-01-automation-rules.md)). In the running dev build a rule made
+  from the daily briefing template, run once, listed the real records; with the live model its
+  spoken remark used only those facts. Not looked at running: the rule editor beyond the briefing
+  template, the new settings switches, the shortcut editor's "Run a rule".
+- [verified, tests] **Module leaks**: a module that is off no longer reaches the prompt or the
+  review, and Reflection hides Wellbeing when it is off
+  ([record](history/records/2026-12-01-modularity-assessed.md)). Not looked at in the running app.
+- [verified, live model, dev data] S01, S02 and S10 through the character (three requests).
 - [verified, live model, dev data] **M12, what was open**: the reply in each chat mode, cross-chat
   search, background learning and "Learn now"; the search-model download from Configuration, Data
   in the test data ([record](history/records/2026-12-01-live-memory-checks-and-orb-backing.md)).
@@ -52,32 +62,24 @@ done, M8 next (automations and proactive interaction). M14 (profiles) was built 
 - [not verified] Dragging and resizing the character with a real mouse; the quality of motion
   watched live; recognition of a real voice; a real sleep and wake; the installer; keyboard-only
   operation and narrow window sizes.
-- [deferred, not built] S31 to S42 branches that need rules (M8), proactive follow-ups (S39),
-  reconciliation of newer execution records on restore. S43 stays deferred until those exist.
-  S38 (memory maintenance) exists as background learning; M8 adds its scheduling policy.
+- [deferred, not built] Reconciliation of newer exclusions and execution records when an older
+  backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
-- **M8 on branch `feat/m8-automations`, stopped mid-task (usage limit).** Plan:
-  [plans/m8-automations.md](plans/m8-automations.md). Written but never compiled and not wired in:
-  `src-tauri/src/ext/automations.rs` and `src-tauri/migrations/007_automations.sql`. Still to do:
-  replace the `erased` helper in `save` with a plain generic function; add `pub mod automations`
-  and its `ops()` to `ext/mod.rs`; call `automations::tick` and `next_deadline` from
-  `ext/scheduler.rs` and `automations::reconcile` from `extensions::start`; add
-  `event_rules: AtomicBool` to `Core` and wake the scheduler after a successful write in
-  `ops::execute` when it is set; add the `automations` module to `capability::MODULES`,
-  `module_of` (prefix `automation`) and the `modules` setting; add `unattended_actions`
-  (permissions), `automations` (notifications, and its kind in `notifications::deliver`); append
-  the migration to `store::MIGRATIONS`; then tests T2 to T4, the learning window (T5), the
-  interface (T6) and the documents (T7). M9 and M10 not started.
-- On `main` (done, verified): the module leak fixes and
-  [the modularity decision](history/records/2026-12-01-modularity-assessed.md).
+- **M9**: the first pass of the scenario record is written from the automated tests and a short
+  dev-build run. 9 scenarios are recorded as passed, 2 blocked, the rest partial with the branch
+  left out named. Tasks T1 to T5 in [plans/m9-integrated-alpha.md](plans/m9-integrated-alpha.md).
 
 ## Working tree
 - Branch `main`. The local branch `feat/m14-profiles` (tip `190ceb0`) holds profiles; do not
   merge it without the owner (see [DEFERRED.md](DEFERRED.md)). Nothing was pushed; `git status`
   reports `main` ahead of and behind `origin/main`, which was not investigated.
-- The dev and test data were taken back from schema 7 to 6 after profiles were set aside: one set
-  of chats and memory, nothing lost. The dev data holds the test conversations and 8 remembered
+- The dev data is at schema 7 (the automation tables of migration 007; no rule is left in it); the
+  test data is still at 6 and migrates at its next start. The profiles branch numbers its own
+  migration 007 and would have to be renumbered. Earlier, both were taken back from the profiles
+  schema to 6 after profiles were set aside: one set of chats and memory, nothing lost.
+- A dev build (`pnpm app:dev`) that this session did not start was running during the work and was
+  left running; it was used for the checks. The dev data holds the test conversations and 8 remembered
   items from the live checks, the speech and embedding models and three characters; the test data
   holds one remembered item and the embedding model.
 - There is no personal data folder yet: the release build has not been started on this machine.
@@ -89,9 +91,12 @@ done, M8 next (automations and proactive interaction). M14 (profiles) was built 
    and resize it by hand.
 2. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`): an idle
    3D character with a moving orb is now drawn at 20 frames a second instead of 12.
-3. Write the detailed plan for M8 in `docs/plans/` before starting it. When a milestone finishes,
-   set its status in PLAN.md and copy this handoff to `handoffs/archive/`
-   ([record](history/records/2026-12-01-milestone-status-in-plan.md)).
+3. M9 T1: run the `partial` scenarios as a user in the test profile and record each; T2 needs the
+   owner. Decide the restore branch of S42 (T3).
+4. Look at what was not seen running: Reviews and Reflection with Wellbeing off, the rule editor's
+   other triggers and actions, the three new settings switches, a shortcut that runs a rule.
+5. When a milestone finishes, set its status in PLAN.md and copy this handoff to
+   `handoffs/archive/` ([record](history/records/2026-12-01-milestone-status-in-plan.md)).
 
 ## Blockers and open questions
 - None blocking. Open by choice: whether a
