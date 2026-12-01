@@ -71,6 +71,14 @@ scheduler did not yet serve. Requirements stay in [../SPEC.md](../SPEC.md).
 
 Sequential; one writer.
 
+## Status
+T1 to T7 are done and verified as stated in
+[the decision record](../history/records/2026-12-01-automation-rules.md): Rust tests with an
+explicit clock, and P12 in the running dev build (a rule made from the daily briefing template,
+run once, reported the real records). Left for the M9 gate, which records scenarios one by one:
+S33 to S35, S37 and S39 with a live model for the spoken part; a break suggestion against real
+use; a time rule across a real sleep and wake. Not built: a shortcut that invokes a rule (C07).
+
 ## Verification
 S31, S32, S36 and S42 are already served by the scheduler and stay covered by its tests. S33 to S35,
 S37, S39 to S41: Rust tests with an explicit clock and the stub provider, then the running dev

@@ -132,7 +132,7 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | `recall`, `embed`, `learn` | Reading only: ranking memory and finding earlier normal chats by keyword (FTS5) and meaning (vectors), fused by rank. The one boundary to the local embedding model. Background learning (the second way memory is written): one bounded job per quiet chat, reading eligible user messages after that chat's watermark |
 | `presentation`, `character`, `voice` | The one presentation state; character packs and sample downloads; the speech worker thread (capture, recognition, sentence-by-sentence speech, levels for lip movement) |
 | `jobs` | Background jobs with status, progress and cancellation |
-| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, check-ins, journal, goals, outcomes), `review`, `activity`, and `scheduler` |
+| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, check-ins, journal, goals, outcomes), `review`, `activity`, `automations` (rules and their runs), and `scheduler` |
 | `shell` | Windows, tray, lifecycle, key combinations. Holds no application state |
 
 | Folder (`src/`) | Holds |
@@ -150,6 +150,19 @@ is finalized once in the transaction that records its notification. It wakes at 
 and at least every 30 seconds; that wake-up also takes the activity sample when the user opted in.
 Nothing is dispatched while a restored backup awaits review.
 
+**Automations.** Rules are rows (`rules`), evaluated on the same tick after focus and reminders:
+each rule answers which occurrences are due since its cursor (a time of day, the day's start, a
+completed session or task read from its durable record, a stretch of recorded activity, a quiet
+topic). An occurrence is claimed in `rule_runs` under a unique id before anything executes, and the
+claim re-checks that the rule is still enabled and unchanged. The order of checks is the policy
+precedence: restore review, module, rule enabled, the unattended-action permission, conditions; then
+the deterministic action; then delivery policy on its notification; then, only for a rule that lets
+the character speak, initiative, quiet mode and a configured model. An operation action names one of
+a fixed list of reversible operations with its exact input; no rule operation is offered to the
+character, so only the user saves a rule. A successful change wakes the scheduler when an event rule
+is enabled (one atomic read otherwise). Memory maintenance is not a rule: the learning loop has an
+optional time window.
+
 **Profiles.** `pnpm app:dev` and the test overlay change the application identifier, which selects
 the data directory (`%APPDATA%\studio.franziska.desktop[.dev|.test]`), the credential-store service
 name and the single-instance scope. Notifications from a dev or test profile are marked.
@@ -165,9 +178,9 @@ without it search is keyword only. Decisions:
 [chat memory modes](history/records/2026-12-01-chat-memory-modes.md),
 [layered memory](history/records/2026-12-01-layered-memory.md).
 
-**Not built yet.** Automation rules and the Automations destination (M8), proactive follow-ups and
-scheduled memory maintenance (M8), reconciliation of newer execution records on restore beyond
-suspending dispatch until review, and generated bindings.
+**Not built yet.** Reconciliation of newer execution records on restore beyond suspending dispatch
+until review, rules that chain into other rules, a shortcut that invokes a rule, and generated
+bindings.
 
 ## Dependencies
 Allowed direction (a responsibility diagram, not a process layout):
@@ -354,6 +367,8 @@ initial recommendations, not measured results.
 | D8 | A module that is off leaves the interface, the tools and the schedule; the core refuses its changes | accepted | 2026-12-01-module-switches |
 | D9 | Chat memory modes enforced in the core; memory layered in SQLite with hybrid search, local embeddings and background learning | accepted | 2026-12-01-chat-memory-modes, 2026-12-01-layered-memory |
 | D10 | Full-body character in a click-through window, and the orb as a code-drawn state effect without a bloom pass | accepted | 2026-12-01-full-body-and-orb |
+| D11 | Automation rules as rows evaluated on the scheduler tick, with a closed set of triggers and actions and one run record per occurrence; no event bus or workflow engine | accepted | 2026-12-01-automation-rules |
+| D12 | Module boundaries kept as they are: leaks fixed at the point of use, no extension descriptors, file splits or renderer contract until a second renderer or a blocked change calls for them | accepted | 2026-12-01-modularity-assessed |
 ### Changeability without overengineering
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.
 A replacement should be localized where practical, not costless.
