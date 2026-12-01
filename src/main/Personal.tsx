@@ -671,7 +671,7 @@ export function JournalWellbeingPage() {
             setDeletingEntry(null);
           }}
         >
-          The entry "{deletingEntry.title || dayLabel(deletingEntry.date)}" is deleted and cannot be brought
+          This entry ({deletingEntry.title || dayLabel(deletingEntry.date)}) is deleted and cannot be brought
           back. What the character remembered from it stays; to remove that as well, use Delete source in
           Personal Memory.
         </Confirm>

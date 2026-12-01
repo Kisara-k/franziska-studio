@@ -1109,7 +1109,7 @@ mod tests {
         assert!(core.approvals.lock().unwrap().is_empty());
         assert_eq!(
             ask("journal.write", json!({ "body": "A good day." })).unwrap(),
-            "Save a journal entry for the user: \"A good day.\""
+            "Save a journal entry for you: \"A good day.\""
         );
         assert_eq!(
             ask(
