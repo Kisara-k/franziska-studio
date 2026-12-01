@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 milestone: M8
 updated: 2026-12-01
 ---

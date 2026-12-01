@@ -30,9 +30,9 @@ new milestone takes the next unused number.
 | M5 | First extension: tasks, focus timer and reminders, directly and through the character | R01 (part), R02 (timer), R03 (basic), R10 (task execution), R15, N2, N5, N10 | M1 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
 | M6 | Planning, shortcuts, widgets, quick interaction | R01, R02, R03, R14 | M5 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
 | M7 | Personal management, wellbeing and activity context | R04 to R09 | M5; M6 for replanning and widgets | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
-| M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | built ([evidence](history/records/2026-12-01-automation-rules.md)) | [m8-automations](plans/m8-automations.md) |
-| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | active | [m9-integrated-alpha](plans/m9-integrated-alpha.md) |
-| M10 | Evolve through use | all | a usable baseline | active (ongoing; the list is [ISSUES.md](ISSUES.md)) | |
+| M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | built ([evidence](history/records/2026-12-01-automation-rules.md)) | [m8-automations](plans/archive/m8-automations.md) |
+| M9 | Integrated alpha. Its building part is complete; what remained was running the scenarios, which is now the standing [acceptance record](ACCEPTANCE.md), not a milestone. The id stays reserved. | none | | moved out | |
+| M10 | Evolve through use. A standing practice, not a milestone: see "Outside the milestones". The id stays reserved. | none | | moved out | |
 | M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | [m11-modules-memory-character](plans/archive/m11-modules-memory-character.md) |
 | M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md), [live checks](history/records/2026-12-01-live-memory-checks-and-orb-backing.md)) | same plan |
 | M13 | Full-body character and the orb | R12, N9 | M3 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | same plan |
@@ -40,8 +40,9 @@ new milestone takes the next unused number.
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
-[SCENARIOS.md](SCENARIOS.md) requires; M9 records them); `done` (gate run and its results recorded
-where the link points); `set aside`. Each milestone leaves the repository working and demonstrable.
+[SCENARIOS.md](SCENARIOS.md) requires; the [acceptance record](ACCEPTANCE.md) holds them); `done`
+(gate run and its results recorded where the link points); `set aside`; `moved out` (no longer a
+milestone; the row says where it went). No milestone is open: everything specified is built. Each milestone leaves the repository working and demonstrable.
 
 ## Sequencing rules
 - M1 to M4 together are the character; no extension is a prerequisite for any of them. M2, M3 and
@@ -116,27 +117,35 @@ cancellation and offline. Timers and reminders survive restart and sleep without
 second launch dispatches nothing. Backup and restore cover the new records. AC13 repeated with a
 running timer. Scenarios: S02, S07 (decomposition), S10 to S12, S27 to S32, S42.
 
-### M6 to M9: later extensions
+### M6 to M8: later extensions
 | Id | Gate in brief | Scenarios |
 |---|---|---|
 | M6 | Plans reflect real tasks and approved changes; manual plan editing is reliable before the character plans; deterministic shortcuts run without a model; widgets and quick interaction use the same services. | S07 to S15 (task, time and history parts), S23 to S25 |
 | M7 | Each slice works directly first, then through the character. Dated context is not treated as current; wellbeing may influence a proposed plan but never changes it; aspirations do not silently become tasks; activity observation is opt-in. | S09, S13 to S18, S21, S22, S25 (habit widget) |
 | M8 | The scheduler and events grow into configurable rules, with the Automations destination and the full notification and background-operation panels. Eligibility, optional generation and delivery are separate; policy precedence, quiet hours, missed events and failures are verified; forgetting survives scheduled reprocessing. | S26 (as applicable), S27 to S42 |
-| M9 | Remaining destinations, sections and module configuration; integrations added one at a time; every deferred or partial branch revisited, and the gate scenarios of every milestone marked `built` recorded one by one. No email, no audio-native model. | S43, plus all earlier scenarios again |
-
-### M10: evolve through use
-Keep a working release in regular use and note what is observed in [ISSUES.md](ISSUES.md). This
-milestone has no end state and is never `done`. Classify issues as blocking (wrong behavior, data or
-security), important (repeated friction) or refinement; fix blockers at once. Measure before large
-rewrites and change the design where use contradicts it.
 
 ### M11 to M13: modules, memory modes, full-body character
 Requested on 2026-12-01 ahead of M8. Gates: S44 (M11), S45 and S46 (M12), S47 with a repeated idle
 measurement (M13). M12 delivers the memory maintenance job of S38 as a bounded job; M8 adds only
 its scheduling policy.
 
+## Outside the milestones
+Work that verifies or tends what is built instead of building it. None of it has a gate or an end
+state, and none of it blocks a milestone from starting.
+
+### Acceptance record
+Formerly M9. [ACCEPTANCE.md](ACCEPTANCE.md) holds the latest observed result of every scenario,
+S43 included, and is brought up to date after changes. A milestone marked `built` becomes `done`
+when the scenarios of its gate are all passed there.
+
+### Evolve through use
+Formerly M10. Keep a working release in regular use and note what is observed in
+[ISSUES.md](ISSUES.md). Classify issues as blocking (wrong behavior, data or security), important
+(repeated friction) or refinement; fix blockers at once. Measure before large rewrites and change
+the design where use contradicts it.
+
 ### Personal-use readiness
-Not a milestone. Before relying on a build with real personal data (normally right after M1): a
+Before relying on a build with real personal data (normally right after M1): a
 launchable build that needs no development server, isolated personal, dev and test data, backup and
 restore verified in isolation, correct tray, quit and restart behavior, and a tested update and
 recovery procedure. Keep a known working release and a compatible backup. Repeat the affected

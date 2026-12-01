@@ -4,7 +4,7 @@ updated: 2026-12-01
 
 # Issues found in use
 
-The working list for M10 (evolve through use): what breaks, annoys or could be better once the
+The working list for evolving through use ([PLAN.md](PLAN.md), "Outside the milestones"): what breaks, annoys or could be better once the
 application is in regular use. It is a list of observations, not a plan and not requirements;
 required behavior stays in [SPEC.md](SPEC.md), and a fix that involves a real decision gets a
 history record.
