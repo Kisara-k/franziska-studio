@@ -30,6 +30,12 @@ history record.
 | I5 | important | `main` is ahead of and behind `origin/main`; not investigated. Nothing has been pushed since. | Git | 2026-12-01 |
 | I6 | refinement | With support set to "advise", a message about a bad day got only acknowledgement and a question, the same as "listen". A practical question did get advice. | `persona.rs` `support_text` | 2026-12-01 |
 | I8 | refinement | The approval card for saving several tasks reads "Create many task needs your approval". | approval card label for `task.create_many` | 2026-12-01 |
+| I11 | important | Turning Automations back on lets each event rule act on every focus session or task completed while it was off, five per tick, because rule cursors do not move while the module is off. Known from the code. | `ext/automations.rs` `completed_records`, `capability.rs` `op_set` | 2026-12-01 |
+| I12 | important | With a module off, its records cannot be edited or deleted, even by the user (every write is refused). For Activity this also stops the 30-day pruning, which runs only when a sample is taken. Known from the code. | `capability.rs` `check_module`, `ext/activity.rs` `sample` | 2026-12-01 |
+| I13 | refinement | A rule whose action runs an operation of a module that is off is not marked as blocked; it fails on every run with a failure notification. Known from the code. | `ext/automations.rs` `blocked` | 2026-12-01 |
+| I14 | refinement | With Shortcuts off its configuration section is still shown, and its buttons fail with "turned off". A shortcut bound to an operation of a module that is off fails only when run. Known from the code. | `src/config/UtilitySections.tsx`, `ext/shortcuts.rs` | 2026-12-01 |
+| I15 | refinement | Turning Focus off stops a running session before the switch is saved; if saving fails, the session is stopped and Focus stays on. Known from the code. | `capability.rs` `op_set` | 2026-12-01 |
+| I16 | refinement | In a private chat that uses memory, with the Memory module off, the character is told it can still use what it remembers, though nothing remembered is given to it. Known from the code. | `context.rs` `mode_note` | 2026-12-01 |
 
 ## Accepted
 Checked by the owner and left as it is.
