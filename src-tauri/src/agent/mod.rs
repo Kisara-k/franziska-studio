@@ -113,7 +113,7 @@ fn offered(core: &Core, op: &OpDef, flags: &conversation::Flags) -> bool {
     crate::capability::available(core, op)
         && match op.name {
             "memory.remember" | "topic.note" => flags.may_write(),
-            "memory.search" | "memory.search_chats" => flags.may_read(),
+            "memory.search" | "memory.search_chats" | "journal.read" => flags.may_read(),
             _ => true,
         }
 }

@@ -379,6 +379,95 @@ fn op_journal_list(core: &Arc<Core>, _input: Value) -> OpResult {
     Ok(Value::Array(rows.collect::<Result<Vec<_>, _>>()?))
 }
 
+/// The longest period one reading covers, and how much entry text it returns.
+const READ_DAYS: i64 = 92;
+const READ_DEFAULT_DAYS: i64 = 30;
+const READ_CHARS: usize = 12_000;
+
+#[derive(Deserialize)]
+struct ReadInput {
+    from: Option<String>,
+    to: Option<String>,
+}
+
+/// The journal of a period, for the character: newest first and bounded, saying what was
+/// left out and how many days have no entry, so that an answer can state its gaps. An
+/// entry saved from a private chat, or from a chat that no longer exists, is not shown.
+fn read_journal(core: &Core, input: ReadInput, today: NaiveDate) -> OpResult {
+    let given = |date: Option<String>| -> Result<Option<NaiveDate>, OpError> {
+        date.filter(|d| !d.trim().is_empty())
+            .map(|d| valid_date(&d))
+            .transpose()
+    };
+    let to = given(input.to)?.unwrap_or(today);
+    let asked_from = given(input.from)?;
+    let mut from = asked_from.unwrap_or(to - Duration::days(READ_DEFAULT_DAYS));
+    if from > to {
+        return Err(OpError::invalid("from must not be after to"));
+    }
+    let shortened = (to - from).num_days() >= READ_DAYS;
+    if shortened {
+        from = to - Duration::days(READ_DAYS - 1);
+    }
+    let day = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
+    let conn = core.db();
+    let mut stmt = conn.prepare(
+        "SELECT j.date, j.title, j.body FROM journal j
+         WHERE j.date BETWEEN ?1 AND ?2
+           AND (j.thread_id IS NULL
+                OR EXISTS (SELECT 1 FROM threads t WHERE t.id = j.thread_id AND t.mode = 'normal'))
+         ORDER BY j.date DESC, j.created_at DESC",
+    )?;
+    let rows: Vec<(String, String, String)> = stmt
+        .query_map((day(from), day(to)), |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })?
+        .collect::<Result<_, _>>()?;
+    let days: std::collections::HashSet<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+    let empty_days = (to - from).num_days() + 1 - days.len() as i64;
+    let mut used = 0;
+    let mut entries = Vec::new();
+    for (date, title, body) in &rows {
+        let length = body.chars().count();
+        // Always the newest entry, cut if it alone is too long; then whole entries only.
+        if entries.is_empty() && length > READ_CHARS {
+            let cut: String = body.chars().take(READ_CHARS).collect();
+            entries.push(json!({ "date": date, "title": title, "body": cut, "cut_short": true }));
+            break;
+        }
+        if used + length > READ_CHARS {
+            break;
+        }
+        used += length;
+        entries.push(json!({ "date": date, "title": title, "body": body }));
+    }
+    let omitted = rows.len() - entries.len();
+    let mut note = "These are the user's own journal entries. Quote what you rely on with its date, and say what is missing: days without an entry, and entries that were not read.".to_string();
+    if omitted > 0 {
+        note.push_str(&format!(
+            " {omitted} older {} in this period not read here; ask for a shorter period ending before {} to read them.",
+            if omitted == 1 { "entry was" } else { "entries were" },
+            entries.last().and_then(|e| e["date"].as_str()).unwrap_or("")
+        ));
+    }
+    if shortened {
+        note.push_str(&format!(
+            " One reading covers at most {READ_DAYS} days, so this one starts on {}.",
+            day(from)
+        ));
+    }
+    Ok(json!({
+        "from": day(from), "to": day(to),
+        "entries": entries, "omitted": omitted, "empty_days": empty_days, "note": note,
+    }))
+}
+
+fn op_journal_read(core: &Arc<Core>, input: Value) -> OpResult {
+    let input: ReadInput = parse(if input.is_null() { json!({}) } else { input })?;
+    crate::memory::guard_read(core)?;
+    read_journal(core, input, Local::now().date_naive())
+}
+
 fn op_journal_delete(core: &Arc<Core>, input: Value) -> OpResult {
     let input: IdInput = parse(input)?;
     core.db()
@@ -605,6 +694,16 @@ fn journal_schema() -> Value {
     json!({ "type": "object", "properties": { "title": { "type": "string" }, "body": { "type": "string", "description": "The entry, in the user's voice" } }, "required": ["body"] })
 }
 
+fn journal_read_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "from": { "type": "string", "description": "First day, YYYY-MM-DD; 30 days before the last day when omitted" },
+            "to": { "type": "string", "description": "Last day, YYYY-MM-DD; today when omitted. At most 92 days in one reading." }
+        }
+    })
+}
+
 fn goal_schema() -> Value {
     json!({
         "type": "object",
@@ -658,6 +757,13 @@ pub fn ops() -> Vec<OpDef> {
         )
         .tool(journal_schema),
         OpDef::new("journal.list", "Journal entries", Risk::Read, op_journal_list),
+        OpDef::new(
+            "journal.read",
+            "Read the user's journal entries of a period. Use it when they ask about a stretch of time: what kept getting in the way, how a week went, what they wrote about something. Changes nothing.",
+            Risk::Read,
+            op_journal_read,
+        )
+        .tool(journal_read_schema),
         OpDef::new("journal.delete", "Delete a journal entry", Risk::Write, op_journal_delete),
         OpDef::new(
             "goal.save",
@@ -829,6 +935,149 @@ mod tests {
             crate::ops::find("journal.write").unwrap().risk,
             Risk::Confirm
         );
+    }
+
+    fn day(date: &str) -> NaiveDate {
+        valid_date(date).unwrap()
+    }
+
+    fn read(core: &Arc<Core>, from: Option<&str>, to: Option<&str>, today: &str) -> Value {
+        let input = ReadInput {
+            from: from.map(str::to_string),
+            to: to.map(str::to_string),
+        };
+        read_journal(core, input, day(today)).unwrap()
+    }
+
+    #[test]
+    fn reading_the_journal_covers_a_period_newest_first_and_states_its_gaps() {
+        let (core, _, _dir) = core();
+        for (date, body) in [
+            ("2030-01-02", "Too many meetings again."),
+            ("2030-01-05", "Slept badly, got little done."),
+            ("2030-01-05", "Evening: a walk helped."),
+            ("2030-02-20", "Outside the month."),
+        ] {
+            execute(&core, "journal.save", json!({ "date": date, "body": body })).unwrap();
+        }
+        let out = read(&core, Some("2030-01-01"), Some("2030-01-07"), "2030-03-01");
+        let dates: Vec<&str> = out["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["date"].as_str().unwrap())
+            .collect();
+        assert_eq!(dates, ["2030-01-05", "2030-01-05", "2030-01-02"]);
+        assert_eq!(out["omitted"], 0);
+        // Seven days, two of them with entries.
+        assert_eq!(out["empty_days"], 5);
+        // Without a range: the 30 days up to today.
+        let recent = read(&core, None, None, "2030-03-01");
+        assert_eq!(recent["from"], "2030-01-30");
+        assert_eq!(recent["entries"].as_array().unwrap().len(), 1);
+        // A longer period than one reading covers is shortened, and says so.
+        let long = read(&core, Some("2029-01-01"), Some("2030-03-01"), "2030-03-01");
+        assert_eq!(long["from"], "2029-11-30");
+        assert!(long["note"].as_str().unwrap().contains("at most 92 days"));
+        assert!(
+            read_journal(
+                &core,
+                ReadInput {
+                    from: Some("2030-02-01".into()),
+                    to: Some("2030-01-01".into())
+                },
+                day("2030-03-01")
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn reading_the_journal_stops_at_its_cap_and_counts_what_it_left_out() {
+        let (core, _, _dir) = core();
+        let long = "word ".repeat(READ_CHARS / 5 / 2 + 10);
+        for date in ["2030-01-03", "2030-01-02", "2030-01-01"] {
+            execute(&core, "journal.save", json!({ "date": date, "body": long })).unwrap();
+        }
+        let out = read(&core, Some("2030-01-01"), Some("2030-01-03"), "2030-01-03");
+        assert_eq!(out["entries"].as_array().unwrap().len(), 1);
+        assert_eq!(out["entries"][0]["date"], "2030-01-03");
+        assert_eq!(out["omitted"], 2);
+        assert!(
+            out["note"]
+                .as_str()
+                .unwrap()
+                .contains("2 older entries were")
+        );
+        // One entry longer than everything a reading returns is cut, not dropped.
+        execute(
+            &core,
+            "journal.save",
+            json!({ "date": "2030-01-04", "body": "x".repeat(READ_CHARS + 50) }),
+        )
+        .unwrap();
+        let out = read(&core, Some("2030-01-04"), Some("2030-01-04"), "2030-01-04");
+        assert_eq!(out["entries"][0]["cut_short"], true);
+        assert_eq!(
+            out["entries"][0]["body"].as_str().unwrap().len(),
+            READ_CHARS
+        );
+    }
+
+    #[test]
+    fn the_journal_is_read_only_where_memory_may_be_read_and_never_shows_a_private_chats_entry() {
+        let (core, _, _dir) = core();
+        let chat = |mode: &str| {
+            execute(&core, "thread.create", json!({ "mode": mode })).unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        let (normal, private, gone) = (chat("normal"), chat("private"), chat("normal"));
+        let today = today();
+        execute(&core, "journal.save", json!({ "body": "Typed by me." })).unwrap();
+        for (thread, body) in [
+            (&normal, "From a normal chat."),
+            (&private, "From a private chat."),
+            (&gone, "From a chat since deleted."),
+        ] {
+            crate::ops::execute_for_thread(&core, thread, "journal.write", json!({ "body": body }))
+                .unwrap();
+        }
+        execute(&core, "thread.delete", json!({ "id": gone })).unwrap();
+        let bodies = |thread: &str| -> Vec<String> {
+            crate::ops::execute_for_thread(&core, thread, "journal.read", json!({})).unwrap()
+                ["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["body"].as_str().unwrap().to_string())
+                .collect()
+        };
+        let seen = bodies(&normal);
+        assert_eq!(seen.len(), 2, "{seen:?} on {today}");
+        assert!(seen.contains(&"Typed by me.".to_string()));
+        assert!(seen.contains(&"From a normal chat.".to_string()));
+        // A private chat that uses memory reads the same; with memory use off, nothing.
+        assert_eq!(bodies(&private).len(), 2);
+        execute(
+            &core,
+            "thread.set_memory",
+            json!({ "id": private, "on": false }),
+        )
+        .unwrap();
+        let refused =
+            crate::ops::execute_for_thread(&core, &private, "journal.read", json!({})).unwrap_err();
+        assert_eq!(refused.code, "memory_not_used");
+        // The offer follows the same rule, and Personal being off withdraws it.
+        let offered = |thread: &str| {
+            crate::agent::tool_definitions_for(&core, &crate::context::flags(&core, thread))
+                .iter()
+                .any(|t| t["function"]["name"] == "journal_read")
+        };
+        assert!(offered(&normal) && !offered(&private));
+        crate::settings::patch(&core, "modules", &json!({ "personal": false })).unwrap();
+        assert!(!offered(&normal));
     }
 
     #[test]
