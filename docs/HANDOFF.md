@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-01
+updated: 2026-12-02
 branch: main
-history: [2026-12-01-journal-memory, 2026-12-01-activity-needs-input, 2026-12-01-issue-tickets-tracked]
+history: [2026-12-02-memory-section-and-rule-operations, 2026-12-01-journal-memory, 2026-12-01-activity-needs-input]
 plan: docs/PLAN.md
 ---
 
@@ -56,14 +56,17 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - Nothing. The issues found by the M15 run and the older open ones were fixed in groups on
   2026-12-01 and are under Closed in [ISSUES.md](ISSUES.md) with their commits: I1, I3, I8, I17 to
   I25, I27. `pnpm verify` passed afterwards (20 Vitest, 151 Rust tests, 2 ignored), and the
-  interface changes were looked at in the dev build. Still open: I4 (waits for a request), I26 (where memory settings live, a design
-  question for the owner), I28 (usefulness over weeks).
+  interface changes were looked at in the dev build. On 2026-12-02 the last three were settled
+  ([record](history/records/2026-12-02-memory-section-and-rule-operations.md)): Configuration has a
+  Memory section (C14), journal memories are dated by their entry and a rule's remark is told the
+  time (I26, I28 closed), and rules keep their fixed list of operations (I4 accepted). Nothing is
+  open in ISSUES.
 - [not verified] The idle reading behind I1 on a machine left idle; the refusal of an empty
   `journal.write` live (the model did not try it again; a test covers it).
 
 ## Working tree
-- Branch `main`, with `feat/m15-journal-memory` and `fix/issues-from-m15-run` merged into it and
-  deleted. Activity is now recorded only while there is input
+- Branch `main`, with `feat/m15-journal-memory`, `fix/issues-from-m15-run` and `fix/open-issues`
+  merged into it and deleted. Activity is now recorded only while there is input
   ([record](history/records/2026-12-01-activity-needs-input.md)). The
   local branch `feat/m14-profiles` (tip `190ceb0`) holds profiles; do not merge it without the
   owner (see [DEFERRED.md](DEFERRED.md)). Nothing was pushed.
@@ -83,9 +86,9 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 
 ## Next steps
-1. Decide I26 (a Memory entry in Configuration or not).
+1. Rebuild the release (`pnpm app:build`): the installed executable is from before M15.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
-   taught the character helps (I28); watch the character's motion and drag and resize it by hand.
+   taught the character helps over weeks; watch the character's motion and drag and resize it by hand.
 3. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`).
 4. Work down "Open" in [ACCEPTANCE.md](ACCEPTANCE.md): the scenarios that need the owner, a
    restart or a real sleep; the restore branch of S42 is not built.
