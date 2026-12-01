@@ -26,7 +26,7 @@ history record.
 | Id | Class | Observed | Where | Since |
 |---|---|---|---|---|
 | I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. Wait for a real request. | `ext/automations.rs` `RULE_OPERATIONS` | 2026-12-01 |
-| I5 | important | `main` is 27 commits ahead of `origin/main` and not behind it, by the local copy of the remote branch (`git rev-list --left-right --count main...origin/main`, 2026-12-01; the remote was not fetched). Nothing has been pushed; pushing is the owner's call. | Git | 2026-12-01 |
+| I5 | important | `main` is 36 commits ahead of `origin/main` and not behind it, by the local copy of the remote branch (`git rev-list --left-right --count main...origin/main`, 2026-12-01; the remote was not fetched). Nothing has been pushed; pushing is the owner's call. | Git | 2026-12-01 |
 | I26 | refinement | Memory settings are under Configuration, Data; there is no entry named Memory in Configuration, and looking for one finds nothing. Personal Memory's "Settings" link does lead there. Left open: where a section lives is a design decision (DESIGN, C01 to C12) for the owner. | Configuration navigation | 2026-12-01 |
 | I28 | refinement | M15, from use: whether journal memory helps over weeks is not known yet. A follow-up remark opened with "Morning!" at 22:40, echoing the chat it was added to (seen once). The guidance now asks for the day a strategy was tried (`f6914c2`); whether replies then name it was not checked. | `persona.rs` guidance; `automations.rs` follow-up | 2026-12-01 |
 
