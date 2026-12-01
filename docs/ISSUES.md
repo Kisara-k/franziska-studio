@@ -27,7 +27,6 @@ history record.
 | I3 | refinement | A notification from an automation carries a link to its rule that the notifications panel does not follow. | `src/app/Panels.tsx` | 2026-12-01 |
 | I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. Wait for a real request. | `ext/automations.rs` `RULE_OPERATIONS` | 2026-12-01 |
 | I5 | important | `main` is ahead of and behind `origin/main`; not investigated. Nothing has been pushed since. | Git | 2026-12-01 |
-| I6 | refinement | With support set to "advise", a message about a bad day got only acknowledgement and a question, the same as "listen". A practical question did get advice. | `persona.rs` `support_text` | 2026-12-01 |
 | I8 | refinement | The approval card for saving several tasks reads "Create many task needs your approval". | approval card label for `task.create_many` | 2026-12-01 |
 
 ## Accepted
@@ -41,6 +40,7 @@ Checked by the owner and left as it is.
 | Id | Class | Observed | Fixed in |
 |---|---|---|---|
 | I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `2d60cda`, `f063ed2` |
+| I6 | refinement | With support set to "advise", a message about a bad day got only acknowledgement and vague comfort, close to "listen". The advise line spoke of "a problem" and the default initiative said "keep to what is asked". | the commit that adds this line (M15 T1) |
 | I9 | important | The Reviews page kept showing a module's section after the module was switched off, until something else refreshed it. | the commit that adds this line |
 | I10 | important | The timer widget's pause, resume and stop buttons had no accessible name. | the commit that adds this line |
 | I2 | refinement | Reflection asked the core for check-ins while Wellbeing was off. | the commit that adds this line |
