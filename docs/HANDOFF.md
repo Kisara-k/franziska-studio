@@ -78,7 +78,7 @@ aside; see [DEFERRED.md](DEFERRED.md).
 3. Write the detailed plan for M8 in `docs/plans/` before starting it.
 
 ## Blockers and open questions
-- None blocking. Open by choice: whether the orb's dark backing should be a setting; whether a
+- None blocking. Open by choice: whether a
   better model with authored animations should become the suggested character.
 
 ## Relevant files and records
@@ -101,7 +101,9 @@ Last verification run: 2026-12-01, `pnpm verify`, passed.
   In a dev build `window.__avatar` in the character window plays a gesture and reports the right
   arm, palm, feet and orb position, for checking motion by numbers.
 - In three.js a group's `renderOrder` applies to all inside it, nested groups included: the orb's
-  inner group must share its order or the dark backing covers the glow.
+  inner group must share its order or the outlines cover the glow. The orb has no dark backing any
+  more ([record](history/records/2026-12-01-orb-astral-look.md)); call `orb.resize` with the
+  view's CSS size.
 - A release build for the test profile (`pnpm tauri build --config src-tauri/tauri.test.conf.json
   --no-bundle`) overwrites the personal release executable; run `pnpm app:build` afterwards.
 - Vite's watcher sometimes misses a file rewritten by a script followed by Prettier; touch the file
