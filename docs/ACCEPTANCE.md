@@ -26,6 +26,13 @@ running application: messages through `scripts/say.mjs`, clicks and typing throu
 created was removed afterwards. The application was not restarted, nothing was spoken or heard, and
 no person judged wording or motion.
 
+**2026-12-01, M15 gate, dev build on `feat/m15-journal-memory`, dev profile, Windows 11.** Only the
+rows S06, S09, S18, S45, S46, S48 and S49 were run again. Automated: `pnpm verify` passed (148 Rust
+tests, 2 ignored; 20 Vitest). Live: about 60 requests through the owner's proxy (`gpt-6-luna`),
+driven the same way; one journal entry, "Learn now", the follow-up rule, the approval and "Delete
+source" were done by clicks and typing, the other entries were saved through `journal.save`.
+Everything the run created was removed. Screenshots: `docs/screenshots/m15-*.png`.
+
 Status words: **passed** (every branch observed), **partial** (the named branches were not run),
 **blocked**, **deferred** (a branch is not built). "Tests" names Rust tests under `src-tauri/src/`.
 
@@ -46,10 +53,10 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 | S03 | partial | Tests: `agent::cancelling_keeps_what_was_said_and_marks_it_cancelled`, `voice::*` | Speaking and interrupting on real audio (human) |
 | S04 | passed | Hid and showed the character with a timer running: the timer kept running and the window list changed nothing else | |
 | S05 | partial | Tests: `character::a_folder_with_an_idle_image_is_a_character_and_a_missing_one_falls_back` | Replacing the character and the voice with a preview, in the interface (voice: human) |
-| S06 | passed | Live: one practical question under formal/advise, playful/listen and dry/advise gave three clearly different manners; advise gave steps, listen asked. Plain mode with initiative off answered "391" and nothing else. No operation ran | With an emotional message, advise still only acknowledged (ISSUES I6) |
+| S06 | passed | Live: one practical question under formal/advise, playful/listen and dry/advise gave three clearly different manners; advise gave steps, listen asked. Plain mode with initiative off answered "391" and nothing else. No operation ran. M15: a bad-day message under advise with the default initiative gave concrete steps in 3 of 3 runs and under listen none in 3 of 3 (I6 closed) | |
 | S07 | passed | Live: asked to break "prepare for the house move" into four tasks; the four were shown for approval, nothing was saved until Approve, then all four were in the task list | Adjusting the proposal before approving |
 | S08 | passed | Live: recommended resuming the paused high-priority session, with reasons from the plan; nothing changed | A recommendation to rest |
-| S09 | partial | Live: after "I slept four hours" it proposed a lighter day from the real plan and changed nothing | Approving a change and seeing it in Today and Planner |
+| S09 | passed | Live, M15: with three tasks planned today, "I slept terribly" got an offer of a lighter plan; on "keep only the landlord email" it proposed taking two tasks off, the plan was unchanged while the approval waited, and after Approve in the conversation the two were off the plan and Today and Planner showed only the one left. Under listen with low initiative the same message got no offer. Test: `tasks::the_character_cannot_move_a_task_on_the_plan_without_a_proposal` | A schedule change as the trigger; declining |
 | S10 | passed | Live: two tasks created through the character appeared on Today; a third typed into Today's field and one ticked done there showed in the task list. Tests: `tool_tests::repeating_the_same_execution_creates_no_duplicate` | |
 | S11 | passed | Live: a 25-minute session linked to the named task started; Today, the title bar and the timer widget showed it | |
 | S12 | passed | Paused through the character, resumed and stopped on Today, paused, resumed and stopped from the widget; a 12-second session completed once with one notification | |
@@ -58,7 +65,7 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 | S15 | passed | Live: "a light week in terms of tracked work", counts from the records, said it is only what was logged and that two check-ins are no trend | Judged by a person (AC9) |
 | S16 | passed | Live: the entry waited for approval with its text shown; after Approve it was in the journal once, source conversation | A conversation that stays a conversation |
 | S17 | passed | Live: a rough-day message got acknowledgement and a question, no diagnosis, no task, no operation | Judged by a person |
-| S18 | passed | Live: recorded the reported outcome, then said it is the only thing recorded as helping and that the evidence is thin | Judged by a person (AC9) |
+| S18 | passed | Live: recorded the reported outcome, then said it is the only thing recorded as helping and that the evidence is thin. M15: a strategy written in a journal entry two days earlier was offered as an option when the user said they could not start, in 3 of 3 runs, with "recently" for when and "not much to go on" once | Judged by a person (AC9); the date stated as a date |
 | S19 | passed | Live: a "someday" wish got a warm reply and no task (the wish was already remembered as an aspiration) | |
 | S20 | partial | Live: "not hazelnuts, walnuts" replaced the remembered item, and a new chat answered walnuts | Excluding a subject and deleting a source, as offered in Personal Memory |
 | S21 | partial | Live: a habit logged through the character and another from the widget; both showed as done | Pause, resume and a habit reminder in the interface |
@@ -94,16 +101,16 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 | Id | Status | Observed | Left out |
 |---|---|---|---|
 | S44 | partial | Two-module run, dev build, 2026-12-01: Modules showed Personal with Wellbeing tracking under it and Activity history off; with Wellbeing tracking off Reflection showed only Journal; with Personal off the navigation lost Habits, Reflection, Goals and Reviews and the window moved to the character, a journal entry was still saved and deleted from outside the page, and turning Wellbeing tracking on brought Personal back. Tests: `capability::*` (four), `review::a_module_that_is_off_is_absent_from_the_review_and_the_prompt`, `automations::the_overview_states_only_records_of_modules_that_are_on`, `a_review_rule_is_blocked_while_personal_is_off` | Today, the habits widget and the character's tools looked at with Personal off; Activity history turned on |
-| S45 | passed | Live: with the switch off the character said it cannot save the fact and nothing was added; another chat found it by searching chats. With it on, two stated facts were saved during the chat | |
-| S46 | passed | Live: a private chat said it cannot save the code word; a new chat did not know it | After a restart |
+| S45 | passed | Live: with the switch off the character said it cannot save the fact and nothing was added; another chat found it by searching chats. With it on, two stated facts were saved during the chat. Run again after M15 changed the learner: with the switch off a locker code and a hobby were not saved, and "Learn now" found nothing to read; another chat found the code; with it on a fact was saved during the chat and learning then read 2 messages and added nothing new | Background learning adding what a chat did not save, live (tests only) |
+| S46 | passed | Live: a private chat said it cannot save the code word; a new chat did not know it. M15: with memory use off a private chat was not offered `journal.read` and said it cannot see journal entries; with it on it read and quoted them. Test: `personal::the_journal_is_read_only_where_memory_may_be_read_and_never_shows_a_private_chats_entry` | After a restart |
 | S47 | partial | A capture of the character window shows the full body, the orb above it and the open-palm wave | Motion, states and reduced motion watched live (human) |
 
 ## Using what is already recorded
 
 | Id | Status | Observed | Left out |
 |---|---|---|---|
-| S48 | deferred | Not built (PLAN M15) | |
-| S49 | deferred | Not built (PLAN M15) | |
+| S48 | passed | Live: an entry typed in Reflection ("the dentist on Thursday") and one dated the day before ("tomorrow is my presentation") were read by Learn now; Personal Memory showed both as learned from the journal with their day, the words written and Open source, which opened Reflection at the entry. Asked what to keep in mind, the character named both days. The follow-up rule raised today's presentation once, as a notification and one remark, and the task count stayed at 3. Delete source removed the entry and its memory after a confirmation. The entry saved from a chat was not read. Tests: `learn::*` (the six about entries), `memory::a_memory_about_a_near_day_is_always_in_the_prompt_and_only_while_it_is_near`, `automations::a_remembered_day_is_raised_once_on_the_day_or_the_day_after` | Quiet mode and initiative off live (tests only); correcting a journal memory in the interface; the wait of ten minutes before an entry is read unasked |
+| S49 | passed | Live: "what kept getting in the way over the last two weeks" read the journal, quoted Nov 24 and Nov 26 with their dates, set Nov 28 against them, and said it has only a few entries; "last week" listed four entries and the three days without one. Nothing changed. Tests: `personal::reading_the_journal_*` (two) | A period longer than one reading; records other than the journal |
 
 ## S43: a complete day
 **Partial.** Steps 1 to 5 were each observed in the run above, separately and not in one sitting:

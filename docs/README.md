@@ -16,6 +16,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 | [plans/](plans/README.md) | Detailed milestone plans; finished ones move to `plans/archive/` | A milestone starts or finishes |
 | [ACCEPTANCE.md](ACCEPTANCE.md) | The latest observed result of every acceptance scenario, with its evidence | A scenario is run, or a change touches one |
 | [ISSUES.md](ISSUES.md) | Observations from using the application, classed blocking, important or refinement | Something is noticed in use, or an issue is fixed |
+| [issues/](issues/README.md) | A ticket file for an issue that needs steps to reproduce or a screenshot (screenshots in `screenshots/`) | Such an issue is found or fixed |
 | [HANDOFF.md](HANDOFF.md) | Where the work stands right now and how to resume | Before stopping work |
 | [handoffs/archive/](handoffs/archive/README.md) | Snapshots of past handoffs at milestone boundaries | A milestone finishes |
 | [history/](history/README.md) | Why things are as they are: dated, append-only records (including decision records) with an index | After a significant decision or finding |

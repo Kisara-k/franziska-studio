@@ -174,9 +174,17 @@ private chat, or a normal chat with its memory switch off, is closed to both: th
 never sees a private chat, because its messages are never indexed and every query filters on the
 mode as well. Meaning vectors need the embedding model, which is downloaded on request and runs in
 ONNX Runtime loaded from a DLL in the profile (the speech library links its own static copy);
-without it search is keyword only. Decisions:
+without it search is keyword only. Background learning has two sources: quiet chats, and journal
+entries the user typed (read once, and again when the body changes; never an entry saved from a
+chat, and nothing new while Personal is off). An item records its source, a chat (`source_thread`)
+or an entry (`source_journal`), and deleting the source removes every item learned from it. An item
+about one particular day carries that day (`concerns_on`): it is in the prompt from two days before
+to two days after, and the follow-up rule raises it once (`raised_at`). The profile is written from
+chats only. The character reads the journal of a period through `journal.read`, bounded and under
+the same reading guard as memory search. Decisions:
 [chat memory modes](history/records/2026-12-01-chat-memory-modes.md),
-[layered memory](history/records/2026-12-01-layered-memory.md).
+[layered memory](history/records/2026-12-01-layered-memory.md),
+[journal memory](history/records/2026-12-01-journal-memory.md).
 
 **Not built yet.** Reconciliation of newer execution records on restore beyond suspending dispatch
 until review, rules that chain into other rules, a shortcut that invokes a rule, and generated
