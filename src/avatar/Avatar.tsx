@@ -3,7 +3,8 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { OrbMotion } from "./orb";
-import type { Gesture, VrmOptions } from "./VrmAvatar";
+import type { Gesture } from "./gestures";
+import type { VrmOptions } from "./VrmAvatar";
 import "./avatar.css";
 
 // The 3D renderer is a separate chunk: it is loaded only when a model is in use.

@@ -6,7 +6,7 @@ import { EyeOff, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../avatar/Avatar";
 import { plainText } from "../design/mdparse";
-import type { Gesture } from "../avatar/VrmAvatar";
+import type { Gesture } from "../avatar/gestures";
 import { op, useEvent } from "../core/api";
 import { useCharacter, usePresentation } from "../core/state";
 import { CharacterExtras } from "./CharacterExtras";
