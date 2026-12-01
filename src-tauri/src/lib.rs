@@ -12,6 +12,7 @@ mod jobs;
 mod learn;
 mod memory;
 mod ops;
+mod perch;
 mod persona;
 mod presentation;
 mod profile;
@@ -95,7 +96,9 @@ pub fn run() {
             op,
             app_restart,
             shell::character_passthrough,
-            shell::character_pointer
+            shell::character_pointer,
+            perch::character_drop,
+            perch::character_lift
         ])
         .setup(|app| {
             if let Err(e) = start(app) {

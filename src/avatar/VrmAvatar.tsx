@@ -1,14 +1,18 @@
-// The rendered character: a VRM model drawn with three.js and animated in code from the
-// presentation state. Loaded only when a 3D character is in use.
-import { VRM, VRMExpressionPresetName, VRMHumanBoneName, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+// The rendered character: a VRM model drawn with three.js. What it does comes from the
+// performer (behavior/), which bones take it from the rig (vrm/rig); this file owns the
+// scene, the loading, the inputs and the frame loop. Loaded only when a 3D character is in use.
+import { VRM, VRMHumanBoneName, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { createVRMAnimationClip, VRMAnimation, VRMAnimationLoaderPlugin } from "@pixiv/three-vrm-animation";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onEvent } from "../core/api";
 import type { Presentation } from "./Avatar";
-import { HOP_LENGTH, hopAt, WAVE_ELBOW, WAVE_LENGTH, WAVE_UPPER, wavePose } from "./gestures";
+import { createPerformer, type Performance } from "./behavior/performer";
+import type { Gesture } from "./gestures";
 import { createOrb, motionAmount, type OrbMotion } from "./orb";
+import { createHitTest } from "./vrm/hit";
+import { createRig, type Rig } from "./vrm/rig";
 
 export interface VrmOptions {
   /** "upper" frames head to waist, "full" the whole body. */
@@ -28,9 +32,16 @@ export interface VrmOptions {
    * character or the orb. The desktop window uses it to let clicks elsewhere pass through.
    */
   hitTest?: (test: ((x: number, y: number) => boolean) | null) => void;
+  /** Asked every frame whether the character is being carried, and how fast (pixels per second). */
+  carried?: () => { held: boolean; vx: number };
+  /** The character sits on an edge instead of standing. */
+  sitting?: boolean;
+  /**
+   * Receives a function telling where the character's seat is: the height of the surface
+   * it would sit on and of the top of its head, as fractions of the view's height from the top.
+   */
+  seat?: (where: (() => { seat: number; head: number } | null) | null) => void;
 }
-
-export type Gesture = "wave" | "nod" | "hop";
 
 interface Props {
   modelUrl: string;
@@ -44,17 +55,8 @@ interface Props {
   onReady?: () => void;
 }
 
-const EXPRESSIONS: Record<string, VRMExpressionPresetName | null> = {
-  neutral: null,
-  happy: "happy",
-  sad: "sad",
-  angry: "angry",
-  surprised: "surprised",
-  relaxed: "relaxed",
-};
-
-const damp = (current: number, target: number, rate: number, dt: number) =>
-  current + (target - current) * (1 - Math.exp(-rate * dt));
+/** Frames per second while nothing moves but breathing and the slow sway. */
+const REST_RATE = 20;
 
 export default function VrmAvatar(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -97,13 +99,14 @@ export default function VrmAvatar(props: Props) {
     const headAt = new THREE.Vector3();
 
     let vrm: VRM | null = null;
+    let rig: Rig | null = null;
     let mixer: THREE.AnimationMixer | null = null;
     const clips: Record<string, THREE.AnimationAction> = {};
     let activeClip: THREE.AnimationAction | null = null;
+    let oneShot: THREE.AnimationAction | null = null;
     let headX = 0;
     let headY = 1.4;
     let height = 1.6;
-    let mirror = 1;
 
     const resize = () => {
       const w = el.clientWidth;
@@ -161,22 +164,27 @@ export default function VrmAvatar(props: Props) {
         loaded.scene.traverse((o) => (o.frustumCulled = false));
         scene.add(loaded.scene);
         vrm = loaded;
-        // A VRM 0.x model is turned to face the viewer, which mirrors its bones' x and z.
-        mirror = loaded.meta.metaVersion === "0" ? -1 : 1;
         if (loaded.lookAt) loaded.lookAt.target = lookTarget;
         loaded.scene.updateMatrixWorld(true);
         const head = loaded.humanoid.getNormalizedBoneNode("head");
         if (head) ({ x: headX, y: headY } = head.getWorldPosition(new THREE.Vector3()));
-        // The wave turns the forearm and the hand about their length before bending them,
-        // which needs the twist applied first.
-        for (const name of ["rightLowerArm", "rightHand"] as const)
-          loaded.humanoid.getNormalizedBoneNode(name)?.rotation.reorder("ZYX");
         const box = new THREE.Box3().setFromObject(loaded.scene);
         height = Math.max(box.max.y, headY + 0.12);
+        rig = createRig(loaded, height);
         lookTarget.position.set(0, headY, 2);
         frame();
+        live.current.options.hitTest?.(
+          createHitTest(loaded, camera, () =>
+            live.current.options.orb ? [[orb.group.position, orb.extent * 0.75]] : [],
+          ),
+        );
         // User-supplied animations replace the built-in motion of the state they are named for.
         mixer = new THREE.AnimationMixer(loaded.scene);
+        mixer.addEventListener("finished", (e) => {
+          if (e.action !== oneShot) return;
+          oneShot = null;
+          e.action.stop();
+        });
         for (const [name, url] of Object.entries(live.current.animations ?? {})) {
           loader.load(url, (g) => {
             const animation = (g.userData.vrmAnimations as VRMAnimation[] | undefined)?.[0];
@@ -194,55 +202,92 @@ export default function VrmAvatar(props: Props) {
       },
     );
 
-    // ---- state driving the motion ----
+    // ---- what the performance is worked out from ----
+    const performer = createPerformer();
+    let performance_: Performance | null = null;
     const pointer = { x: 0, y: 0, active: false };
     let pointerAt = 0;
-    const look = { yaw: 0, pitch: 0 };
-    const weights: Record<string, number> = {};
-    let mouth = 0;
     let voiceLevel = 0;
     let voiceAt = 0;
-    let blink = 0;
-    let nextBlink = 2;
-    let gesture: { name: Gesture; t: number } | null = null;
-    let hopPose = { crouch: 0, lift: 0, air: 0 };
-    let time = 0;
-    // Arms hang about 15 degrees out from the body, enough to clear a flared skirt or coat.
-    const armDown = { value: 1.31 };
+    let frames = 0;
+    // Development only: a state, a seat or a carry set from a script instead of the application.
+    const forced: {
+      presentation?: Partial<Presentation>;
+      sitting?: boolean;
+      carried?: { held: boolean; vx: number };
+    } = {};
 
     function play(name: Gesture) {
       // The orb answers a greeting or a hop with a quick spin.
-      if (name !== "nod") orb.nudge();
+      if (name === "wave" || name === "hop") orb.nudge();
       if (name === "wave" && clips.wave) {
-        clips.wave.reset().setLoop(THREE.LoopOnce, 1).play();
+        oneShot = clips.wave.reset().setLoop(THREE.LoopOnce, 1).fadeIn(0.25).play();
         return;
       }
-      gesture = { name, t: 0 };
+      performer.play(name);
     }
     live.current.gestures?.(play);
-    // Development builds expose the pose for scripts/devtools.mjs: play a gesture, and read
-    // where the right arm points and which way its palm faces, in view space (z toward the viewer).
+    live.current.options.seat?.(() => {
+      const hips = vrm?.humanoid.getRawBoneNode("hips");
+      if (!hips) return null;
+      // The surface is a little under the hip joint.
+      const at = hips.getWorldPosition(new THREE.Vector3());
+      at.y -= height * 0.05;
+      const fromTop = (point: THREE.Vector3) => (1 - point.project(camera).y) / 2;
+      return { seat: fromTop(at), head: fromTop(new THREE.Vector3(0, height, 0)) };
+    });
+    // Development builds expose the performance for scripts/devtools.mjs: play a gesture, set
+    // a state, and read where the right arm points and which way its palm faces, in view
+    // space (z toward the viewer).
     if (import.meta.env.DEV) {
       const along = (name: VRMHumanBoneName, local: THREE.Vector3) => {
-        const node = vrm?.humanoid.getNormalizedBoneNode(name);
+        const node = rig?.bone(name);
         if (!node) return null;
         const v = local.clone().applyQuaternion(node.getWorldQuaternion(new THREE.Quaternion()));
         return [v.x, v.y, v.z].map((n) => Math.round(n * 100) / 100);
       };
+      const round = (n: number) => Math.round(n * 1000) / 1000;
       (window as unknown as Record<string, unknown>).__avatar = {
         play,
-        pose: () => ({
-          gesture: gesture && { ...gesture },
-          // The rig points the right arm along -x at rest (+x for a VRM 0.x model's own frame,
-          // which is turned to face the viewer), and its palms face down.
-          upperArm: along("rightUpperArm", new THREE.Vector3(-mirror, 0, 0)),
-          lowerArm: along("rightLowerArm", new THREE.Vector3(-mirror, 0, 0)),
-          palm: along("rightHand", new THREE.Vector3(0, -1, 0)),
-          feet: (["leftFoot", "rightFoot"] as const).map(
-            (name) => Math.round((bone(name)?.getWorldPosition(new THREE.Vector3()).y ?? 0) * 1000) / 1000,
-          ),
-          orb: orb.group.position.toArray().map((n) => Math.round(n * 1000) / 1000),
-        }),
+        /** Overrides the state, the seat or the carry; null gives each back to the application. */
+        set: (presentation: Partial<Presentation> | null) =>
+          (forced.presentation = presentation ?? undefined),
+        sit: (sitting: boolean | null) => (forced.sitting = sitting ?? undefined),
+        carry: (carried: { held: boolean; vx: number } | null) => (forced.carried = carried ?? undefined),
+        /** The numbers behind the current frame. */
+        state: () => {
+          const p = performance_;
+          if (!p) return null;
+          return {
+            frames,
+            busy: p.busy,
+            playing: p.playing,
+            lid: round(p.lid),
+            eye: [round(p.gaze.eyeYaw), round(p.gaze.eyePitch)],
+            head: [round(p.gaze.headYaw), round(p.gaze.headPitch)],
+            face: Object.fromEntries(Object.entries(p.face).map(([k, v]) => [k, round(v)])),
+            mouth: round(p.mouth.open),
+            states: [round(p.posture.listening), round(p.posture.thinking), round(p.posture.speaking)],
+            sit: round(p.sit),
+            held: [round(p.held.weight), round(p.held.swing)],
+          };
+        },
+        pose: () => {
+          const mirror = rig?.mirror ?? 1;
+          return {
+            gesture: performance_?.playing ?? null,
+            // The rig points the right arm along -x at rest (+x for a VRM 0.x model's own frame,
+            // which is turned to face the viewer), and its palms face down.
+            upperArm: along("rightUpperArm", new THREE.Vector3(-mirror, 0, 0)),
+            lowerArm: along("rightLowerArm", new THREE.Vector3(-mirror, 0, 0)),
+            palm: along("rightHand", new THREE.Vector3(0, -1, 0)),
+            feet: (["leftFoot", "rightFoot"] as const).map(
+              (name) =>
+                Math.round((rig?.bone(name)?.getWorldPosition(new THREE.Vector3()).y ?? 0) * 1000) / 1000,
+            ),
+            orb: orb.group.position.toArray().map((n) => Math.round(n * 1000) / 1000),
+          };
+        },
       };
     }
 
@@ -284,79 +329,33 @@ export default function VrmAvatar(props: Props) {
       }, 120);
     }
 
-    const bone = (name: VRMHumanBoneName) => vrm?.humanoid.getNormalizedBoneNode(name) ?? null;
-    /** Sets a bone's rotation, written for a model that faces the viewer natively. */
-    const turn = (name: VRMHumanBoneName, x: number, y: number, z: number) =>
-      bone(name)?.rotation.set(x * mirror, y, z * mirror);
-
-    // Whether a point of the view is on the character: discs around the main joints and
-    // the points between them, projected to the view. Cheap, and good enough to decide
-    // where a click belongs.
-    const JOINTS: [VRMHumanBoneName, number][] = [
-      ["head", 0.2],
-      ["neck", 0.14],
-      ["chest", 0.19],
-      ["spine", 0.18],
-      ["hips", 0.19],
-      ["leftUpperLeg", 0.13],
-      ["rightUpperLeg", 0.13],
-      ["leftLowerLeg", 0.11],
-      ["rightLowerLeg", 0.11],
-      ["leftFoot", 0.12],
-      ["rightFoot", 0.12],
-      ["leftUpperArm", 0.1],
-      ["rightUpperArm", 0.1],
-      ["leftLowerArm", 0.09],
-      ["rightLowerArm", 0.09],
-      ["leftHand", 0.1],
-      ["rightHand", 0.1],
-    ];
-    const CHAINS: VRMHumanBoneName[][] = [
-      ["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot"],
-      ["hips", "rightUpperLeg", "rightLowerLeg", "rightFoot"],
-      ["chest", "leftUpperArm", "leftLowerArm", "leftHand"],
-      ["chest", "rightUpperArm", "rightLowerArm", "rightHand"],
-    ];
-    const world = new THREE.Vector3();
-    const hit = (x: number, y: number): boolean => {
-      if (!vrm) return true;
-      const fov = (camera.fov * Math.PI) / 180;
-      const near = (point: THREE.Vector3, radius: number) => {
-        const depth = camera.position.z - point.z;
-        const p = point.clone().project(camera);
-        const r = radius / (depth * Math.tan(fov / 2));
-        return ((x - p.x) * camera.aspect) ** 2 + (y - p.y) ** 2 <= r * r;
-      };
-      if (live.current.options.orb && near(orb.group.position, orb.extent * 0.75)) return true;
-      const at = (name: VRMHumanBoneName) =>
-        vrm!.humanoid.getRawBoneNode(name)?.getWorldPosition(world).clone();
-      for (const [name, radius] of JOINTS) {
-        const p = at(name);
-        if (p && near(p, radius)) return true;
-      }
-      for (const chain of CHAINS) {
-        for (let i = 0; i + 1 < chain.length; i++) {
-          const [a, b] = [at(chain[i]), at(chain[i + 1])];
-          if (a && b && (near(a.clone().lerp(b, 0.33), 0.12) || near(a.clone().lerp(b, 0.66), 0.12)))
-            return true;
-        }
-      }
-      return false;
-    };
-    live.current.options.hitTest?.(hit);
-
     const offTool = onEvent("agent.tool", (p: { phase: string; ok?: boolean }) => {
       if (p.phase === "start") orb.burst();
       else if (p.ok === false) orb.falter();
     });
 
-    function animate(dt: number) {
-      if (!vrm) return;
-      time += dt;
-      const { mode, expression } = live.current.presentation;
-      const opts = live.current.options;
+    const presentation = (): Presentation => ({ ...live.current.presentation, ...forced.presentation });
 
-      // A user animation for this state takes over the body; face and eyes stay procedural.
+    function animate(dt: number) {
+      if (!vrm || !rig) return;
+      const { mode, expression } = presentation();
+      const opts = live.current.options;
+      const hasAudio = performance.now() - voiceAt < 250;
+      const carried = forced.carried ?? opts.carried?.() ?? { held: false, vx: 0 };
+      const p = performer.update(dt, {
+        mode,
+        expression,
+        pointer: opts.followCursor && pointer.active ? pointer : null,
+        pointerAge: (performance.now() - pointerAt) / 1000,
+        voice: hasAudio ? voiceLevel : null,
+        held: carried.held,
+        vx: carried.vx,
+        sitting: forced.sitting ?? !!opts.sitting,
+      });
+      performance_ = p;
+      frames++;
+
+      // A user animation for this state takes over the body; face and eyes stay generated.
       const wanted = clips[mode] ?? clips.idle ?? null;
       if (wanted !== activeClip) {
         if (wanted) wanted.reset().fadeIn(0.4).play();
@@ -364,141 +363,15 @@ export default function VrmAvatar(props: Props) {
         activeClip = wanted;
       }
       mixer?.update(dt);
-      const procedural = !activeClip;
-
-      // Eyes and head follow the pointer, or drift a little on their own.
-      const follow = opts.followCursor && pointer.active;
-      let yawTarget = follow ? pointer.x * 0.5 : Math.sin(time * 0.31) * 0.06;
-      let pitchTarget = follow ? pointer.y * 0.16 : Math.sin(time * 0.23) * 0.03;
-      if (mode === "thinking") {
-        yawTarget = 0.28;
-        pitchTarget = 0.22;
-      }
-      look.yaw = damp(look.yaw, Math.max(-0.7, Math.min(0.7, yawTarget)), 6, dt);
-      look.pitch = damp(look.pitch, Math.max(-0.22, Math.min(0.22, pitchTarget)), 6, dt);
-      lookTarget.position.set(Math.tan(look.yaw) * 2, headY + Math.tan(look.pitch) * 2, 2);
-
-      if (procedural) {
-        const breath = Math.sin(time * 1.7);
-        const sway = Math.sin(time * 0.6);
-        const talk = mode === "speaking" ? 1 : 0;
-        const hips = bone("hips");
-        turn("spine", 0.012 * breath + (mode === "listening" ? 0.05 : 0), sway * 0.012, sway * 0.01);
-        turn("chest", 0.015 * breath, 0, 0);
-        const nod =
-          gesture?.name === "nod" ? Math.sin(gesture.t * 9) * 0.16 * Math.max(0, 1 - gesture.t / 1.2) : 0;
-        const tilt = mode === "thinking" ? 0.13 : mode === "listening" ? -0.08 : 0;
-        turn("neck", -look.pitch * 0.25, look.yaw * 0.3, 0);
-        turn(
-          "head",
-          -look.pitch * 0.45 + nod + talk * Math.sin(time * 5.3) * 0.02,
-          look.yaw * 0.5,
-          tilt + talk * Math.sin(time * 2.1) * 0.02,
-        );
-        // A hop is crouch, spring up with straight legs, land and give: the hips drop by
-        // what the bent knees take off the legs, so the feet stay on the floor except in the air.
-        hopPose = gesture?.name === "hop" ? hopAt(gesture.t) : { crouch: 0, lift: 0, air: 0 };
-        const crouch = hopPose.crouch * 0.5;
-
-        // Lower body: the weight moves slowly from one leg to the other. The hips slide
-        // and tip toward the standing leg while both legs lean back the other way, so the
-        // feet stay where they are; the free leg's knee softens.
-        const shift = Math.sin(time * 0.42) * (mode === "thinking" ? 0.5 : 1);
-        const legLength = Math.max(0.3, (hips?.userData.restY ?? height * 0.52) as number);
-        const slide = shift * 0.016;
-        const lean = Math.atan2(slide, legLength);
-        const tip = shift * 0.022;
-        const sink = legLength * (1 - Math.cos(crouch / 2));
-        if (hips) {
-          hips.position.y =
-            (hips.userData.restY ??= hips.position.y) +
-            hopPose.lift -
-            sink +
-            breath * 0.002 -
-            Math.abs(shift) * 0.003;
-          hips.position.x = (hips.userData.restX ??= hips.position.x) + slide * mirror;
-          turn("hips", 0, sway * 0.015, tip);
-        }
-        const soften = (side: number) => Math.max(0, shift * side) * 0.09 + crouch;
-        (["left", "right"] as const).forEach((name, i) => {
-          const side = i === 0 ? 1 : -1;
-          const knee = soften(side);
-          turn(`${name}UpperLeg`, -knee * 0.5, 0, lean - tip);
-          turn(`${name}LowerLeg`, knee, 0, 0);
-          // In the air the toes point down a little.
-          turn(`${name}Foot`, -knee * 0.5 + hopPose.air * 0.25, 0, -lean);
-        });
-
-        // Arms: relaxed at the sides, with small state-dependent poses.
-        const wave = gesture?.name === "wave" ? wavePose(gesture.t) : { raise: 0, swing: 0, flick: 0 };
-        const waving = wave.raise;
-        const think = mode === "thinking" ? 1 : 0;
-        const d = armDown.value - hopPose.air * 0.3;
-        turn("leftUpperArm", 0, 0, -d + 0.02 * breath + talk * 0.05 * Math.sin(time * 2.3));
-        turn("leftLowerArm", 0, -0.12 - talk * 0.25 * (0.5 + 0.5 * Math.sin(time * 2.9)), 0);
-        // Right arm: down at rest, bent toward the chin while thinking. To wave, the upper arm
-        // goes out and a little forward to just below the shoulder, the elbow bends so the
-        // forearm stands up, forearm and wrist turn the palm to the viewer, and the forearm
-        // swings side to side about the elbow with the hand trailing it.
-        const ruZ = d + waving * (WAVE_UPPER - d) - think * 0.25 * (1 - waving);
-        turn("rightUpperArm", think * -0.5 * (1 - waving), waving * 0.25, ruZ + 0.02 * breath);
-        turn(
-          "rightLowerArm",
-          waving * -0.7,
-          (0.12 + think * 1.9 + talk * 0.2 * (0.5 + 0.5 * Math.sin(time * 2.5 + 1))) * (1 - waving),
-          waving * (WAVE_ELBOW - WAVE_UPPER) + wave.swing,
-        );
-        turn("rightHand", waving * -0.85, 0, wave.flick);
-        // The head tips toward the raised hand and the chest leans a touch away from it.
-        bone("head")?.rotateZ(waving * 0.07 * mirror);
-        bone("chest")?.rotateZ(-waving * 0.03 * mirror);
-      }
-      if (gesture) {
-        gesture.t += dt;
-        const length = gesture.name === "wave" ? WAVE_LENGTH : gesture.name === "hop" ? HOP_LENGTH : 1.3;
-        if (gesture.t > length) gesture = null;
-      }
-
-      // Face: expression, blink and mouth.
-      const manager = vrm.expressionManager;
-      if (manager) {
-        for (const [name, preset] of Object.entries(EXPRESSIONS)) {
-          if (!preset) continue;
-          const target =
-            name === expression
-              ? gesture?.name === "wave"
-                ? 0.5
-                : 0.75
-              : gesture?.name === "wave" && name === "happy"
-                ? 0.6
-                : 0;
-          weights[preset] = damp(weights[preset] ?? 0, target, 7, dt);
-          manager.setValue(preset, weights[preset]);
-        }
-        nextBlink -= dt;
-        if (nextBlink <= 0) {
-          blink = 1;
-          nextBlink = 2.2 + Math.random() * 3.5;
-        }
-        blink = Math.max(0, blink - dt * 7);
-        const eyesClosedByFace = (weights.happy ?? 0) + (weights.relaxed ?? 0) > 0.4;
-        manager.setValue("blink", eyesClosedByFace ? 0 : Math.sin(Math.min(1, blink) * Math.PI));
-
-        // Lips follow the actual speech level when there is audio, a soft flap otherwise.
-        const hasAudio = performance.now() - voiceAt < 250;
-        let mouthTarget = 0;
-        if (hasAudio) mouthTarget = Math.min(1, voiceLevel * 7);
-        else if (mode === "speaking")
-          mouthTarget = 0.25 + 0.3 * Math.abs(Math.sin(time * 9.5)) * (0.6 + 0.4 * Math.sin(time * 3.1));
-        mouth = damp(mouth, mouthTarget, 22, dt);
-        manager.setValue("aa", mouth * 0.9);
-        manager.setValue("oh", hasAudio ? Math.max(0, 0.3 - mouth) * 0.3 * Math.min(1, voiceLevel * 20) : 0);
-      }
+      if (!activeClip && !oneShot) rig.pose(p);
+      lookTarget.position.set(Math.tan(p.gaze.eyeYaw) * 2, headY + Math.tan(p.gaze.eyePitch) * 2, 2);
+      rig.face(p);
       vrm.update(dt);
+
       if (opts.orb) {
         const motion = motionAmount(opts.orbMotion);
         // The orb's spring pulls it toward its place above the head as the head moves.
-        const head = bone("head");
+        const head = rig.bone("head");
         const target = orbHome.clone();
         if (head && motion > 0) {
           head.getWorldPosition(headAt);
@@ -508,22 +381,17 @@ export default function VrmAvatar(props: Props) {
         if (motion > 0) {
           const stiffness = 55;
           const damping = 6.5;
-          const p = orb.group.position;
-          orbVelocity.addScaledVector(target.clone().sub(p), stiffness * dt);
+          const at = orb.group.position;
+          orbVelocity.addScaledVector(target.clone().sub(at), stiffness * dt);
           orbVelocity.multiplyScalar(Math.exp(-damping * dt));
-          p.addScaledVector(orbVelocity, dt);
+          at.addScaledVector(orbVelocity, dt);
           // Never far from home, whatever the frame rate did.
-          p.sub(orbHome).clampLength(0, 0.08).add(orbHome);
+          at.sub(orbHome).clampLength(0, 0.08).add(orbHome);
         } else {
           orb.group.position.copy(orbHome);
           orbVelocity.set(0, 0, 0);
         }
-        orb.update(dt, {
-          mode,
-          level: performance.now() - voiceAt < 250 ? voiceLevel : 0,
-          intensity: opts.orbIntensity ?? 1,
-          motion,
-        });
+        orb.update(dt, { mode, level: hasAudio ? voiceLevel : 0, intensity: opts.orbIntensity ?? 1, motion });
       }
     }
 
@@ -536,15 +404,15 @@ export default function VrmAvatar(props: Props) {
       const dt = Math.min(clock.getDelta(), 0.1);
       if (document.hidden || !el.offsetParent) return;
       acc += dt;
-      // A character that is only idling, with nothing to follow, is drawn at a low rate;
-      // a little higher while the orb above it moves, as the orb alone is drawn.
+      // A character that only breathes and sways is drawn at a low rate. Anything a low rate
+      // would spoil (a blink, a glance, a change of state, a gesture, the mouth, a pointer
+      // to follow) is drawn at the full one for as long as it lasts.
       const resting =
-        live.current.presentation.mode === "idle" && !gesture && performance.now() - pointerAt > 1500;
-      const { orb: withOrb, orbMotion } = live.current.options;
-      const restRate = withOrb && motionAmount(orbMotion) > 0 ? 20 : 12;
-      const step =
-        1 / (resting ? Math.min(restRate, live.current.options.fps) : Math.max(10, live.current.options.fps));
-      if (acc < step) return;
+        presentation().mode === "idle" && !performance_?.busy && performance.now() - pointerAt > 1500;
+      const fps = Math.max(10, live.current.options.fps);
+      // The display hands out frames at its own rate: a step a few milliseconds short of
+      // one of them would otherwise wait for the next and halve the rate.
+      if (acc < 1 / (resting ? Math.min(REST_RATE, fps) : fps) - 0.004) return;
       frame();
       animate(acc);
       acc = 0;
@@ -560,6 +428,7 @@ export default function VrmAvatar(props: Props) {
       offLevel();
       offTool();
       live.current.options.hitTest?.(null);
+      live.current.options.seat?.(null);
       orb.dispose();
       observer.disconnect();
       el.removeEventListener("pointermove", onMove);

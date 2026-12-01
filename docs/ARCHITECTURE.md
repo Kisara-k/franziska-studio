@@ -73,7 +73,7 @@ are fixed at the M1 bootstrap.
 | Context and memory | Selects relevant current state, approved activity, personal facts and conversation history, tracking recency, provenance, inferences and explicit corrections. | `src-tauri/src/` |
 | Events, scheduler and jobs | Dispatches due actions, holds durable schedule and job state, reports status, handles cancellation and recovery. No LLM in the deterministic timer and reminder path. | `src-tauri/src/` |
 | Policy | Enforces action permissions and confirmations and evaluates interruption delivery. Persona preferences may inform it but never override it. | `src-tauri/src/` |
-| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/avatar/` (built-in 2D visual, image folders, three.js VRM renderer with generated full-body motion, and the orb in `orb.ts`, drawn in the character's scene or on its own) |
+| Presentation | Renders actual response and action state as text, optional voice and optional character, with independent preferences and no duplicate execution. | `src/avatar/`: what the character does is worked out in `behavior/` (pure modules: blink, gaze, face, mouth, posture, held, composed by `performer.ts`; no three.js, no DOM), and each renderer only draws it: the three.js VRM renderer (`VrmAvatar.tsx` with `vrm/rig.ts`) and the built-in vector character (`BuiltinAvatar.tsx`); also image folders and the orb in `orb.ts`. Sitting on other windows is `src-tauri/src/perch.rs` |
 | Persistence | Versioned schema, transactions, module-scoped queries, local files, backups and recovery. | `src-tauri/src/` |
 
 **Frontend and workspaces.** One frontend codebase serves the primary window and every lightweight
@@ -376,7 +376,8 @@ initial recommendations, not measured results.
 | D9 | Chat memory modes enforced in the core; memory layered in SQLite with hybrid search, local embeddings and background learning | accepted | 2026-12-01-chat-memory-modes, 2026-12-01-layered-memory |
 | D10 | Full-body character in a click-through window, and the orb as a code-drawn state effect without a bloom pass | accepted | 2026-12-01-full-body-and-orb |
 | D11 | Automation rules as rows evaluated on the scheduler tick, with a closed set of triggers and actions and one run record per occurrence; no event bus or workflow engine | accepted | 2026-12-01-automation-rules |
-| D12 | Module boundaries kept as they are: leaks fixed at the point of use, no extension descriptors, file splits or renderer contract until a second renderer or a blocked change calls for them | accepted | 2026-12-01-modularity-assessed |
+| D12 | Module boundaries kept as they are: leaks fixed at the point of use, no extension descriptors, file splits or renderer contract until a second renderer or a blocked change calls for them (the renderer part is superseded by D13) | accepted | 2026-12-01-modularity-assessed |
+| D13 | The character's behavior is computed apart from its rendering and shared by the 3D and the vector character; it sits on other windows through one poll of that window's edges, with no walking | accepted | 2026-12-02-character-behavior-apart-from-rendering |
 ### Changeability without overengineering
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.
 A replacement should be localized where practical, not costless.
