@@ -28,10 +28,10 @@ export interface VrmOptions {
   orbIntensity?: number;
   orbMotion?: OrbMotion;
   /**
-   * Receives a test for whether a point of the view (-1 to 1 on both axes, y up) is on the
-   * character or the orb. The desktop window uses it to let clicks elsewhere pass through.
+   * Receives a test for whether a point of the window (CSS pixels) is on the character or
+   * the orb. The desktop window uses it to let clicks elsewhere pass through.
    */
-  hitTest?: (test: ((x: number, y: number) => boolean) | null) => void;
+  hitTest?: (test: ((clientX: number, clientY: number) => boolean) | null) => void;
   /** Asked every frame whether the character is being carried, and how fast (pixels per second). */
   carried?: () => { held: boolean; vx: number };
   /** The character sits on an edge instead of standing. */
@@ -173,11 +173,16 @@ export default function VrmAvatar(props: Props) {
         rig = createRig(loaded, height);
         lookTarget.position.set(0, headY, 2);
         frame();
-        live.current.options.hitTest?.(
-          createHitTest(loaded, camera, () =>
-            live.current.options.orb ? [[orb.group.position, orb.extent * 0.75]] : [],
-          ),
+        const onFigure = createHitTest(loaded, camera, () =>
+          live.current.options.orb ? [[orb.group.position, orb.extent * 0.75]] : [],
         );
+        live.current.options.hitTest?.((clientX, clientY) => {
+          const rect = el.getBoundingClientRect();
+          return onFigure(
+            ((clientX - rect.left) / rect.width) * 2 - 1,
+            -(((clientY - rect.top) / rect.height) * 2 - 1),
+          );
+        });
         // User-supplied animations replace the built-in motion of the state they are named for.
         mixer = new THREE.AnimationMixer(loaded.scene);
         mixer.addEventListener("finished", (e) => {

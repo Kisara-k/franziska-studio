@@ -215,8 +215,9 @@ mod native {
     use windows::Win32::System::Threading::GetCurrentProcessId;
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetClassNameW, GetSystemMetrics, GetWindowTextLengthW,
-        GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SM_SWAPBUTTON,
+        EnumWindows, GWL_EXSTYLE, GetClassNameW, GetSystemMetrics, GetWindowLongW,
+        GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+        SM_SWAPBUTTON, WS_EX_TRANSPARENT,
     };
     use windows::core::BOOL;
 
@@ -276,7 +277,12 @@ mod native {
                 (
                     pid == GetCurrentProcessId(),
                     GetWindowTextLengthW(hwnd) > 0,
-                    class == "Progman" || class == "WorkerW",
+                    // The desktop itself, and overlays that let clicks through (another
+                    // application's on-screen companion, a screen ruler): neither is a
+                    // window to sit on, nor does it cover one.
+                    class == "Progman"
+                        || class == "WorkerW"
+                        || GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT.0 != 0,
                 )
             };
             if own || !titled || desktop {

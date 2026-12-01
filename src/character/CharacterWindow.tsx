@@ -59,12 +59,13 @@ export function CharacterWindow() {
 
   // Clicks on the empty parts of the window go to whatever is behind it. Each time the
   // pointer is read, it is tested against the character's shape, the controls and the
-  // bubble, and the shell is told whether the window should take the pointer. Only a 3D
-  // character has a shape to test; the other visuals keep the whole window.
-  const hit = useRef<((x: number, y: number) => boolean) | null>(null);
+  // bubble, and the shell is told whether the window should take the pointer. A 3D
+  // character and the built-in one have a shape to test; images and the orb alone keep
+  // the whole window.
+  const hit = useRef<((clientX: number, clientY: number) => boolean) | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const ignoring = useRef(false);
-  const shaped = character?.visible === true && character.pack.kind === "model" && character.orb !== "only";
+  const shaped = character?.visible === true && character.pack.kind !== "images" && character.orb !== "only";
   const shapedNow = useRef(shaped);
   shapedNow.current = shaped;
   const passThrough = (ignore: boolean) => {
@@ -91,10 +92,7 @@ export function CharacterWindow() {
       x <= rect.right + margin &&
       y >= rect.top - margin &&
       y <= rect.bottom + margin;
-    const figure = root.querySelector(".character-figure")?.getBoundingClientRect();
-    const onFigure =
-      !!figure &&
-      test(((x - figure.left) / figure.width) * 2 - 1, -(((y - figure.top) / figure.height) * 2 - 1));
+    const onFigure = test(x, y);
     const onControls = inside(root.querySelector(".character-controls")?.getBoundingClientRect(), 10);
     const onBubble = inside(root.querySelector(".bubble")?.getBoundingClientRect(), 0);
     root.classList.toggle("pointer-near", onFigure || onControls);
@@ -115,9 +113,12 @@ export function CharacterWindow() {
   if (!character) return null;
   const spoken = plainText(bubble);
   const tail = spoken.length > 170 ? `...${spoken.slice(-170)}` : spoken;
-  // A 3D character in full body, or with the orb above it, uses the whole window.
+  // A 3D character in full body, or with the orb above it, uses the whole window; so does
+  // the built-in character, which is drawn in full body.
   const model = character.pack.kind === "model";
-  const tall = model && (character.framing === "full" || character.orb === "with");
+  const tall =
+    (model && (character.framing === "full" || character.orb === "with")) ||
+    (character.pack.kind === "builtin" && character.orb === "off");
   const stacked = !model && character.orb === "with";
 
   return (
