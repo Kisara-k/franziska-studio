@@ -131,7 +131,9 @@ Decide what is worth remembering for future conversations: lasting facts about t
 
 const JOURNAL_RULES: &str = "
 - When an item is about one particular day (an appointment, a deadline, an event, something planned or dreaded), also give \"concerns_on\": that day as YYYY-MM-DD, worked out from the entry's date. Give it only when the day is clear from the text; otherwise leave it out.
-- Never propose anything listed under \"Not to be remembered again\".";
+- For something they tried, say in the content what it was for, how it went, and when (the entry's date), so that it can be offered later with its date.
+- Never propose anything listed under \"Not to be remembered again\".
+- Leave \"profile\" empty: one entry is not who the user is.";
 
 const FORMAT: &str = "Reply with JSON only, in this form:
 {\"items\":[{\"action\":\"add\",\"kind\":\"fact\",\"content\":\"One short sentence about the user, in the third person.\",\"source_excerpt\":\"The user's own words it is based on.\"}],\"profile\":\"\"}
@@ -291,6 +293,11 @@ fn apply(core: &Arc<Core>, proposed: Proposed, source: Source, stats: &mut Stats
             // Excluded, removed before, invalid, or replaced by the user meanwhile.
             Err(_) => stats.skipped += 1,
         }
+    }
+    // The profile is written from conversations only. Seen live: after one journal entry
+    // the model replaced it with a sentence about that entry.
+    if matches!(source, Source::Entry(_)) {
+        return;
     }
     let conn = core.db();
     let text = proposal.profile.trim();
@@ -1048,7 +1055,7 @@ mod tests {
         let stub = script(
             &core,
             vec![
-                answer(dentist(), ""),
+                answer(dentist(), "Dreads the dentist."),
                 answer(
                     json!([{ "action": "add", "kind": "experience", "content": "A walk at lunch helped the user with stress",
                              "source_excerpt": "A walk at lunch helped", "concerns_on": "not a day" }]),
@@ -1074,6 +1081,12 @@ mod tests {
         assert_eq!(item["source_journal"], id.as_str());
         assert!(item["source_thread"].is_null());
         assert_eq!(item["concerns_on"], "2030-01-10");
+        // One entry never becomes the profile, whatever the model returns for it.
+        assert!(
+            execute(&core, "memory.profile", Value::Null)
+                .unwrap()
+                .is_null()
+        );
         // Read once; a new title or date is not new text.
         assert_eq!(learn(&core), "nothing");
         execute(
