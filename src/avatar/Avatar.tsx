@@ -38,6 +38,10 @@ export interface AvatarOptions {
   orbIntensity?: number;
   orbMotion?: OrbMotion;
   hitTest?: VrmOptions["hitTest"];
+  /** Being carried, sitting and where the seat is: see `VrmOptions`. A 3D character only. */
+  carried?: VrmOptions["carried"];
+  sitting?: boolean;
+  seat?: VrmOptions["seat"];
 }
 
 export function Avatar(props: {
@@ -111,6 +115,9 @@ function Figure(props: {
               orbIntensity: props.options?.orbIntensity,
               orbMotion: props.options?.orbMotion,
               hitTest: props.options?.hitTest,
+              carried: props.options?.carried,
+              sitting: props.options?.sitting,
+              seat: props.options?.seat,
             }}
             gestures={props.options?.gestures}
             onProblem={fail}

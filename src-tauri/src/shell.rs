@@ -179,9 +179,11 @@ fn character_size(state: &Value) -> (f64, f64) {
 
 /// Where the pointer is relative to the character window, as fractions of its width and
 /// height (0 to 1 inside it, beyond that outside). One call serves both following the
-/// pointer and deciding where clicks belong, so the window asks only once per tick.
+/// pointer and deciding where clicks belong, so the window asks only once per tick. The
+/// third value says whether the main mouse button is down: while the system drags the
+/// window, the page gets no pointer events and cannot tell when it is let go.
 #[tauri::command]
-pub fn character_pointer(app: AppHandle) -> Option<(f64, f64)> {
+pub fn character_pointer(app: AppHandle) -> Option<(f64, f64, bool)> {
     let window = app.get_webview_window(CHARACTER)?;
     let cursor = app.cursor_position().ok()?;
     let position = window.outer_position().ok()?;
@@ -192,6 +194,7 @@ pub fn character_pointer(app: AppHandle) -> Option<(f64, f64)> {
     Some((
         (cursor.x - position.x as f64) / size.width as f64,
         (cursor.y - position.y as f64) / size.height as f64,
+        crate::perch::button_down(),
     ))
 }
 
@@ -320,7 +323,10 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
             api.prevent_close();
             let _ = window.hide();
         }
-        (CHARACTER, WindowEvent::Moved(position)) => remember_position(app, *position),
+        // A place on another window is that window's, not one to come back to.
+        (CHARACTER, WindowEvent::Moved(position)) if !crate::perch::active() => {
+            remember_position(app, *position)
+        }
         (label, WindowEvent::Moved(position))
             if label.starts_with("widget-") || label == "quick" =>
         {

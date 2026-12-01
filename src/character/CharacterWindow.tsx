@@ -10,6 +10,7 @@ import type { Gesture } from "../avatar/gestures";
 import { op, useEvent } from "../core/api";
 import { useCharacter, usePresentation } from "../core/state";
 import { CharacterExtras } from "./CharacterExtras";
+import { useCarry } from "./useCarry";
 import "./character.css";
 
 const BUBBLE_LINGER_MS = 7000;
@@ -22,6 +23,12 @@ export function CharacterWindow() {
   const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const gesture = useRef<(g: Gesture) => void>(() => {});
   const lastMode = useRef(presentation.mode);
+  const carrying = useCarry();
+  const carry = useRef(carrying);
+  carry.current = carrying;
+  // Development builds let a script pick the character up; the next reading of the mouse
+  // button then sets it down as a real drag would.
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carry = carrying;
 
   // A small acknowledgement when the character has finished listening.
   useEffect(() => {
@@ -97,8 +104,10 @@ export function CharacterWindow() {
   // The pointer anywhere on the screen, relative to the character's face. One question to
   // the shell per tick answers both where to look and where clicks belong.
   const globalCursor = async () => {
-    const at = await invoke<[number, number] | null>("character_pointer");
+    const at = await invoke<[number, number, boolean] | null>("character_pointer");
     if (!at) return null;
+    // The page hears nothing while the system drags the window: the button says when it ends.
+    if (carry.current.button(at[2])) press.current = null;
     decide(at[0], at[1]);
     return { x: at[0] * 2 - 1, y: -(at[1] - 0.45) * 2 };
   };
@@ -125,6 +134,7 @@ export function CharacterWindow() {
         if (!p || p.dragged || e.buttons !== 1) return;
         if (Math.hypot(e.screenX - p.x, e.screenY - p.y) > 4) {
           p.dragged = true;
+          carrying.lift();
           void getCurrentWindow().startDragging();
         }
       }}
@@ -164,6 +174,12 @@ export function CharacterWindow() {
             orbIntensity: character.orb_intensity,
             orbMotion: character.orb_motion,
             hitTest: (test) => (hit.current = test),
+            carried: () => carry.current.carried(),
+            sitting: carrying.sitting,
+            seat: (where) => {
+              carry.current.seat(where);
+              if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__avatarSeat = where;
+            },
           }}
         />
       </div>

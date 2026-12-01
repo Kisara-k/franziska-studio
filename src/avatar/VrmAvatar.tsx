@@ -38,9 +38,9 @@ export interface VrmOptions {
   sitting?: boolean;
   /**
    * Receives a function telling where the character's seat is: the height of the surface
-   * it would sit on, as a fraction of the view's height from the top.
+   * it would sit on and of the top of its head, as fractions of the view's height from the top.
    */
-  seat?: (where: (() => number | null) | null) => void;
+  seat?: (where: (() => { seat: number; head: number } | null) | null) => void;
 }
 
 interface Props {
@@ -233,7 +233,8 @@ export default function VrmAvatar(props: Props) {
       // The surface is a little under the hip joint.
       const at = hips.getWorldPosition(new THREE.Vector3());
       at.y -= height * 0.05;
-      return (1 - at.project(camera).y) / 2;
+      const fromTop = (point: THREE.Vector3) => (1 - point.project(camera).y) / 2;
+      return { seat: fromTop(at), head: fromTop(new THREE.Vector3(0, height, 0)) };
     });
     // Development builds expose the performance for scripts/devtools.mjs: play a gesture, set
     // a state, and read where the right arm points and which way its palm faces, in view
