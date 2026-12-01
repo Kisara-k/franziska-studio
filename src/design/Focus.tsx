@@ -28,16 +28,27 @@ export function FocusControls(props: { compact?: boolean }) {
       </div>
       <div className="row">
         {paused ? (
-          <button className="btn primary" onClick={() => run("focus.resume")}>
+          <button
+            className="btn primary"
+            aria-label="Resume the focus session"
+            title="Resume"
+            onClick={() => run("focus.resume")}
+          >
             <Play aria-hidden /> {!props.compact && "Resume"}
           </button>
         ) : (
-          <button className="btn" onClick={() => run("focus.pause")}>
+          <button
+            className="btn"
+            aria-label="Pause the focus session"
+            title="Pause"
+            onClick={() => run("focus.pause")}
+          >
             <Pause aria-hidden /> {!props.compact && "Pause"}
           </button>
         )}
         <button
           className="btn"
+          aria-label="Stop the focus session"
           onClick={() => run("focus.stop")}
           title="Stop the session now. The time focused so far is recorded."
         >
