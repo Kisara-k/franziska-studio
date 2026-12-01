@@ -224,7 +224,8 @@ fn history(core: &Core, thread_id: &str, skip_message: &str) -> Result<Vec<Value
 pub fn start_prompted_turn(core: &Arc<Core>, note: &str) -> Result<(), OpError> {
     let (thread_id, message_id) = {
         let conn = core.db();
-        let thread_id = match crate::voice::latest_thread(core) {
+        // Asked of this connection: the database lock is held here and is not re-entrant.
+        let thread_id = match conversation::latest_normal_thread(&conn) {
             Some(id) => id,
             None => conversation::create_thread(&conn, "Check-ins")?,
         };
@@ -805,6 +806,22 @@ mod tests {
         let requests = stub.requests.lock().unwrap();
         assert_eq!(requests[0].len(), 2);
         assert_eq!(requests[0][1]["content"], "hello");
+    }
+
+    #[test]
+    fn a_reply_nobody_typed_for_goes_to_the_latest_normal_chat_without_hanging() {
+        let (core, _, _dir) = core();
+        let thread = conversation::create_thread(&core.db(), "t").unwrap();
+        // It used to take the database lock a second time while holding it: a hang, so it
+        // runs on its own thread with a deadline.
+        let (done, wait) = std::sync::mpsc::channel();
+        let runner = core.clone();
+        std::thread::spawn(move || {
+            let _ = done.send(start_prompted_turn(&runner, "(Say hello.)"));
+        });
+        let started = wait.recv_timeout(std::time::Duration::from_secs(5));
+        assert!(matches!(started, Ok(Ok(()))), "{started:?}");
+        assert!(core.turns.lock().unwrap().contains_key(&thread));
     }
 
     #[test]
