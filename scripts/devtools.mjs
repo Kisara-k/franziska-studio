@@ -99,8 +99,66 @@ try {
     const expression = `window.__TAURI_INTERNALS__.invoke("op", { name: ${JSON.stringify(args[1])}, input: ${input} })`;
     console.log(JSON.stringify(await evaluate(client, expression), null, 2));
     client.close();
+  } else if (command === "click") {
+    // Clicks with real mouse events what a user would aim at: a control found by its
+    // accessible name or visible text (the last match that is visible, so a dialog or menu
+    // on top wins), or by a CSS selector when the argument starts with "css:".
+    const client = await find(args[0]);
+    const point = await evaluate(
+      client,
+      `(() => {
+        const want = ${JSON.stringify(args[1])};
+        const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+        let found;
+        if (want.startsWith("css:")) found = [...document.querySelectorAll(want.slice(4))].filter(visible);
+        else {
+          const name = (el) => (el.getAttribute("aria-label") ?? el.innerText ?? "").trim();
+          const all = [...document.querySelectorAll("button, a, [role=menuitem], [role=menuitemradio], [role=switch], [role=radio], input, textarea, summary")].filter(visible);
+          found = all.filter((el) => name(el) === want);
+          if (!found.length) found = all.filter((el) => name(el).startsWith(want) || el.getAttribute("placeholder") === want);
+        }
+        const el = found[found.length - 1];
+        if (!el) return null;
+        el.scrollIntoView({ block: "nearest" });
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { x, y, covered: !(top === el || el.contains(top) || top?.contains(el)), disabled: !!el.disabled };
+      })()`,
+    );
+    if (!point) throw new Error(`nothing to click named "${args[1]}"`);
+    if (point.disabled) throw new Error(`"${args[1]}" is disabled`);
+    if (point.covered) throw new Error(`"${args[1]}" is covered by something else`);
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+      await client.send("Input.dispatchMouseEvent", { type, x: point.x, y: point.y, button: "left", clickCount: 1 });
+    }
+    console.log(`clicked ${args[1]}`);
+    client.close();
+  } else if (command === "type") {
+    // Types into whatever has the focus, as the keyboard would.
+    const client = await find(args[0]);
+    await client.send("Input.insertText", { text: args[1] });
+    console.log("typed");
+    client.close();
+  } else if (command === "key") {
+    const client = await find(args[0]);
+    const codes = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38 };
+    const key = args[1];
+    const params = { key, code: key, windowsVirtualKeyCode: codes[key] ?? 0, text: key === "Enter" ? "\r" : undefined };
+    await client.send("Input.dispatchKeyEvent", { type: "keyDown", ...params });
+    await client.send("Input.dispatchKeyEvent", { type: "keyUp", ...params });
+    console.log(`pressed ${key}`);
+    client.close();
+  } else if (command === "text") {
+    // The visible text of the window, for checking what a user would read.
+    const client = await find(args[0]);
+    console.log(await evaluate(client, `(document.querySelector(${JSON.stringify(args[1] ?? "body")})?.innerText ?? "")`));
+    client.close();
   } else {
-    console.error("usage: devtools.mjs list | shot <window> <file> | eval <window> <js> | op <window> <name> [json]");
+    console.error(
+      "usage: devtools.mjs list | shot <window> <file> | eval <window> <js> | op <window> <name> [json]\n" +
+        "       | click <window> <name or css:selector> | type <window> <text> | key <window> <Key> | text <window> [selector]",
+    );
     process.exit(2);
   }
 } catch (e) {
