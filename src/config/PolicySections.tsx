@@ -18,6 +18,7 @@ interface NotificationSetting {
   quiet_allows_requested: boolean;
   missed_policy: "notify" | "silent";
   character_comment: boolean;
+  automations: boolean;
 }
 
 export function Notifications() {
@@ -58,6 +59,16 @@ export function Notifications() {
         </Setting>
         <Setting title="Habit reminders">
           <Toggle label="Habit notifications" checked={s.habits} onChange={(habits) => set({ habits })} />
+        </Setting>
+        <Setting
+          title="Automations"
+          hint="What a rule reports. A rule's action runs either way; this only decides whether you are notified."
+        >
+          <Toggle
+            label="Automation notifications"
+            checked={s.automations}
+            onChange={(automations) => set({ automations })}
+          />
         </Setting>
       </section>
       <section className="section" id="quiet">
@@ -250,6 +261,7 @@ export function Modules() {
 interface PermissionSetting {
   agent_actions: "ask_consequential" | "ask_all" | "read_only";
   activity_context: boolean;
+  unattended_actions: boolean;
 }
 
 export function Permissions() {
@@ -289,6 +301,19 @@ export function Permissions() {
           An approval covers exactly the action shown, expires after five minutes, and lapses if the item
           changes before it runs.
         </p>
+      </section>
+      <section className="section" id="unattended-actions">
+        <h2>Actions by automation rules</h2>
+        <Setting
+          title="Let rules act while you are not asked"
+          hint="A rule can start or stop a focus session, create a task, set a reminder, or show or hide the character, exactly as you saved it. When off, rules still notify and suggest, and each action they skip is listed in Automations."
+        >
+          <Toggle
+            label="Unattended actions by rules"
+            checked={p.unattended_actions}
+            onChange={(unattended_actions) => set({ unattended_actions })}
+          />
+        </Setting>
       </section>
       <section className="section" id="activity-context">
         <h2>Activity context</h2>
