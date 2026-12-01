@@ -6,8 +6,8 @@
   `personal::the_user_is_not_asked_to_approve_what_would_be_refused_anyway`). Run again live with
   the same message: no approval was asked, but the model did not try the empty call that time, so
   the live run does not show the refusal itself. `task.delete` and
-  `plan.propose` already refused a missing task before asking; `habit.delete` still asks without
-  checking that the habit exists.
+  `plan.propose` already refused a missing task before asking. Those four are every operation the
+  character can call that needs approval (`habit.delete` is not offered to it), so none is left.
 - Found: 2026-12-01, dev build on `feat/m15-journal-memory` at `f8da4bf`, dev profile, Windows 11,
   model `gpt-6-luna`
 - How often: once in one try. It depends on what the model decides to call.
