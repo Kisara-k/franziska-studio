@@ -205,7 +205,8 @@ function PlanControl({ task, date }: { task: Task & { planned_time?: string | nu
           className="input"
           type="time"
           aria-label={`Time for ${task.title}`}
-          style={{ height: 24, width: 104 }}
+          // Wide enough for a 12-hour time with its AM or PM beside the clock icon.
+          style={{ height: 24, width: 128 }}
           value={task.planned_time ?? ""}
           onChange={(e) => move(date, e.target.value)}
         />
