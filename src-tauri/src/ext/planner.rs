@@ -363,12 +363,15 @@ pub fn summary_for_prompt(core: &Core) -> String {
             )
         })
         .collect();
-    let planned = plan["planned"]
+    let open: Vec<&Value> = plan["planned"]
         .as_array()
-        .map(|p| p.iter().filter(|t| t["status"] == "open").count())
-        .unwrap_or(0);
-    format!(
-        "Today's plan: {planned} tasks planned, {} minutes free of {}. Commitments: {}.",
+        .into_iter()
+        .flatten()
+        .filter(|t| t["status"] == "open")
+        .collect();
+    let mut out = format!(
+        "Today's plan: {} tasks planned, {} minutes free of {}. Commitments: {}.",
+        open.len(),
         plan["free_minutes"],
         plan["available_minutes"],
         if events.is_empty() {
@@ -376,8 +379,30 @@ pub fn summary_for_prompt(core: &Core) -> String {
         } else {
             events.join(", ")
         }
-    )
+    );
+    // Named, so that a lighter day can be proposed without first asking what is planned.
+    if !open.is_empty() {
+        out.push_str("\nPlanned for today:");
+        for task in open.iter().take(PROMPT_TASKS) {
+            out.push_str(&format!(
+                "\n- {}{} (id {})",
+                task["planned_time"]
+                    .as_str()
+                    .map(|t| format!("{t} "))
+                    .unwrap_or_default(),
+                task["title"].as_str().unwrap_or(""),
+                task["id"].as_str().unwrap_or("")
+            ));
+        }
+        if open.len() > PROMPT_TASKS {
+            out.push_str(&format!("\n- and {} more", open.len() - PROMPT_TASKS));
+        }
+    }
+    out
 }
+
+/// How many of today's planned tasks are named in the character's context.
+const PROMPT_TASKS: usize = 8;
 
 fn day_schema() -> Value {
     json!({ "type": "object", "properties": { "date": { "type": "string", "description": "YYYY-MM-DD; today when omitted" } } })
@@ -460,6 +485,40 @@ mod tests {
         assert_eq!(plan["available_minutes"], 540);
         assert_eq!(plan["free_minutes"], 540 - 60 - 90);
         assert_eq!(plan["unestimated_tasks"], 0);
+    }
+
+    #[test]
+    fn the_characters_context_names_todays_open_planned_tasks() {
+        let (core, _, _dir) = core();
+        assert!(!summary_for_prompt(&core).contains("Planned for today"));
+        let mut done = None;
+        for n in 1..=10 {
+            let task = execute(
+                &core,
+                "task.create",
+                json!({ "title": format!("Task {n}"), "planned_date": today() }),
+            )
+            .unwrap();
+            done.get_or_insert(task);
+        }
+        let first = done.unwrap();
+        execute(&core, "plan.move", json!({ "changes": [{ "task_id": first["id"], "planned_date": today(), "planned_time": "09:30" }] })).unwrap();
+        let text = summary_for_prompt(&core);
+        assert!(text.contains("10 tasks planned"), "{text}");
+        assert!(
+            text.contains(&format!(
+                "- 09:30 Task 1 (id {})",
+                first["id"].as_str().unwrap()
+            )),
+            "{text}"
+        );
+        assert!(text.contains("- and 2 more"), "{text}");
+        execute(&core, "task.complete", json!({ "id": first["id"] })).unwrap();
+        let text = summary_for_prompt(&core);
+        assert!(
+            !text.contains("Task 1 (") && text.contains("- and 1 more"),
+            "{text}"
+        );
     }
 
     #[test]
