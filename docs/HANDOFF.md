@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-01
 branch: main
-history: [2026-12-01-journal-memory, 2026-12-01-issue-tickets-tracked, 2026-12-01-two-modules]
+history: [2026-12-01-journal-memory, 2026-12-01-activity-needs-input, 2026-12-01-issue-tickets-tracked]
 plan: docs/PLAN.md
 ---
 
@@ -53,13 +53,20 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
-- Nothing. Twelve issues from the M15 run that are not part of M15 are open in
-  [ISSUES.md](ISSUES.md) (I17 to I28); the three rated important have tickets with steps and
-  screenshots in [issues/](issues/README.md): an approval asked for an empty journal entry (I17),
-  a clipped time field in Planner (I18), a journal entry deleted on one click (I19).
+- Nothing. The issues found by the M15 run and the older open ones were fixed in groups on
+  2026-12-01 and are under Closed in [ISSUES.md](ISSUES.md) with their commits: I1, I3, I8, I17 to
+  I25, I27. `pnpm verify` passed afterwards (20 Vitest, 151 Rust tests, 2 ignored), and the
+  interface changes were looked at in the dev build. Still open: I4 (waits for a request), I5
+  (`main` is 27 ahead of `origin/main`, unpushed), I26 (where memory settings live, a design
+  question for the owner), I28 (usefulness over weeks).
+- [not verified] The idle reading behind I1 on a machine left idle; the refusal of an empty
+  `journal.write` live (the model did not try it again; a test covers it); `habit.delete` still
+  asks for approval without checking that the habit exists.
 
 ## Working tree
-- Branch `main`, with `feat/m15-journal-memory` merged into it; the branch can be deleted. The
+- Branch `main`, with `feat/m15-journal-memory` and `fix/issues-from-m15-run` merged into it and
+  deleted. Activity is now recorded only while there is input
+  ([record](history/records/2026-12-01-activity-needs-input.md)). The
   local branch `feat/m14-profiles` (tip `190ceb0`) holds profiles; do not merge it without the
   owner (see [DEFERRED.md](DEFERRED.md)). Nothing was pushed; `main` is ahead of and behind
   `origin/main`, which was not investigated (I5).
@@ -79,7 +86,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 
 ## Next steps
-1. Fix I19, I17 and I18, in that order (data loss first); then batch the refinements I20 to I27.
+1. Decide I26 (a Memory entry in Configuration or not) and whether to push (I5).
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
    taught the character helps (I28); watch the character's motion and drag and resize it by hand.
 3. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`).
