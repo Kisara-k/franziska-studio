@@ -19,6 +19,8 @@ history record.
 - When use contradicts the design, change the design document, with the owner's agreement where it
   changes required behavior.
 - A fixed line moves to Closed with the commit. Lines are not deleted.
+- An issue that needs steps to reproduce or a screenshot gets a ticket file in
+  [issues/](issues/README.md), linked from its row.
 
 ## Open
 | Id | Class | Observed | Where | Since |
@@ -28,6 +30,18 @@ history record.
 | I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. Wait for a real request. | `ext/automations.rs` `RULE_OPERATIONS` | 2026-12-01 |
 | I5 | important | `main` is ahead of and behind `origin/main`; not investigated. Nothing has been pushed since. | Git | 2026-12-01 |
 | I8 | refinement | The approval card for saving several tasks reads "Create many task needs your approval". | approval card label for `task.create_many` | 2026-12-01 |
+| I17 | important | The user was asked to approve saving a journal entry with no text ([ticket](issues/I17-approval-for-empty-entry.md)). | approval before validation; `journal.write` | 2026-12-01 |
+| I18 | important | In Planner the time of a planned task reads "09:30 AN": the field cuts off the end ([ticket](issues/I18-planner-time-clipped.md)). | `src/main/Planner.tsx` time field | 2026-12-01 |
+| I19 | important | The bin on a journal entry deletes it at once, with no confirmation or undo ([ticket](issues/I19-journal-delete-without-confirmation.md)). | `src/main/Personal.tsx` journal list | 2026-12-01 |
+| I20 | refinement | Steps the character took read as rearranged operation names: "What helped checkin done", "Record checkin done", "List task done"; a proposal reads "Renew passport to off the plan". Same root as I8. Seen in `docs/screenshots/m15-lighter-plan-approval.png`. | tool rows and approval text in a conversation | 2026-12-01 |
+| I21 | refinement | The six "Use" buttons of the ready-made rules have the same accessible name, so a screen reader or `devtools.mjs click` cannot tell them apart. | `src/main/Automations.tsx` templates | 2026-12-01 |
+| I22 | refinement | A journal entry without a title shows its day twice, as the heading and again below the text. | `src/main/Personal.tsx` journal list | 2026-12-01 |
+| I23 | refinement | Reviews lists focus time per task including rows of "0 min" and "No task 0 min". | `src/main/Personal.tsx` Reviews | 2026-12-01 |
+| I24 | refinement | Replies used an em dash in 2 of 3 runs of one prompt although the instructions say not to. | `persona.rs` `ground_rules`; model behavior | 2026-12-01 |
+| I25 | refinement | Today shows "Next: Email the landlord, planned for 09:30 today" at 22:45 without saying that the time has passed. | `src/main` Today, Next | 2026-12-01 |
+| I26 | refinement | Memory settings are under Configuration, Data; there is no entry named Memory in Configuration, and looking for one finds nothing. Personal Memory's "Settings" link does lead there. | Configuration navigation | 2026-12-01 |
+| I27 | refinement | Items learned in the background are worded "They have..." while items saved during a chat say "The user...", so Personal Memory mixes both. | `learn.rs` instructions, `memory.rs` `remember_schema` | 2026-12-01 |
+| I28 | refinement | M15, from use: a strategy from the journal was offered with "recently", not its date; a follow-up remark opened with "Morning!" at 22:40, echoing the chat it was added to. Whether journal memory helps over weeks is not known yet. | `persona.rs` guidance; `automations.rs` follow-up | 2026-12-01 |
 
 ## Accepted
 Checked by the owner and left as it is.

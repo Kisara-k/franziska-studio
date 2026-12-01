@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: done
 milestone: M15
 updated: 2026-12-01
 ---
@@ -7,9 +7,9 @@ updated: 2026-12-01
 # M15: help from what the character already knows
 
 Covers the parts of R06, R11 and R13 about journal learning, dated follow-ups and reading the
-journal, and S06, S09, S18, S45, S46, S48 and S49. Requirements stay in [../SPEC.md](../SPEC.md);
+journal, and S06, S09, S18, S45, S46, S48 and S49. Requirements stay in [../../SPEC.md](../../SPEC.md);
 why this milestone exists is in
-[the wellbeing record](../history/records/2026-12-01-wellbeing-kept-journal-memory-next.md).
+[the wellbeing record](../../history/records/2026-12-01-wellbeing-kept-journal-memory-next.md).
 
 ## Goal
 The character saves the owner from re-explaining: what was written in the journal is remembered and
@@ -90,7 +90,7 @@ under `src-tauri/src/` unless they start with `src/`.
   swallows SQL prepare errors (`learn.rs` l. 62 to 71), so a missing column stops it silently.
 - Profiles in use: dev (`%APPDATA%\studio.franziska.desktop.dev\franziska.db`) and test (`.test`).
   No personal profile exists. Until distribution the application gets no upgrade code
-  ([record](../history/records/2026-12-01-no-compatibility-before-distribution.md)).
+  ([record](../../history/records/2026-12-01-no-compatibility-before-distribution.md)).
 
 ## Settled decisions
 1. **The journal is a second source of the existing learner**, with the same checks. Rejected: a
@@ -119,7 +119,7 @@ under `src-tauri/src/` unless they start with `src/`.
    left out and which days have no entry. It needs a chat that may read memory, and omits entries
    whose `thread_id` is a private chat or a chat that no longer exists.
 9. **No hashing dependency.** Change detection compares the body with the body last learned.
-10. **Modules** ([record](../history/records/2026-12-01-two-modules.md)): the journal belongs to
+10. **Modules** ([record](../../history/records/2026-12-01-two-modules.md)): the journal belongs to
     Personal; Memory, Tasks and Planner are always on. With Personal off, nothing new is learned
     from entries and `journal.read` is not offered, but memories already learned from entries stay
     and are used, as with ISSUES I7. "Delete source" still deletes the entry while Personal is off:

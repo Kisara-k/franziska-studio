@@ -37,13 +37,13 @@ new milestone takes the next unused number.
 | M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md), [live checks](history/records/2026-12-01-live-memory-checks-and-orb-backing.md)) | same plan |
 | M13 | Full-body character and the orb | R12, N9 | M3 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | same plan |
 | M14 | Profiles (separate chats and memory): built on `feat/m14-profiles`, not merged. The id stays reserved. | none | | set aside ([DEFERRED.md](DEFERRED.md)) | |
-| M15 | Help from what the character already knows: journal memory, dated follow-ups, lighter plans, answers about a period | R06, R11, R13 | M7, M8, M12 | next | [m15-journal-memory](plans/m15-journal-memory.md) |
+| M15 | Help from what the character already knows: journal memory, dated follow-ups, lighter plans, answers about a period | R06, R11, R13 | M7, M8, M12 | done ([evidence](history/records/2026-12-01-journal-memory.md), [gate](ACCEPTANCE.md)) | [m15-journal-memory](plans/archive/m15-journal-memory.md) |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
 [SCENARIOS.md](SCENARIOS.md) requires; the [acceptance record](ACCEPTANCE.md) holds them); `done`
 (gate run and its results recorded where the link points); `set aside`; `moved out` (no longer a
-milestone; the row says where it went). M15 is the one milestone not yet started. Each milestone leaves the repository working and demonstrable.
+milestone; the row says where it went). No milestone is waiting to start. Each milestone leaves the repository working and demonstrable.
 
 ## Sequencing rules
 - M1 to M4 together are the character; no extension is a prerequisite for any of them. M2, M3 and
