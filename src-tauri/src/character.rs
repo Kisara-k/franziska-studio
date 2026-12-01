@@ -81,6 +81,7 @@ pub fn state(core: &Core) -> Result<Value, OpError> {
         "fps": setting["fps"],
         "orb": setting["orb"],
         "orb_intensity": setting["orb_intensity"],
+        "orb_motion": setting["orb_motion"],
         "pack": found.unwrap_or_else(|| all[0].clone()),
         "selected": wanted,
         "problem": problem,
@@ -158,6 +159,8 @@ struct RenderInput {
     /// "off", "with" (beside the character) or "only" (in its place).
     orb: Option<String>,
     orb_intensity: Option<f64>,
+    /// "system" (the system's reduced-motion setting decides), "lively", "gentle" or "still".
+    orb_motion: Option<String>,
 }
 
 fn op_set_rendering(core: &Arc<Core>, input: Value) -> OpResult {
@@ -183,6 +186,14 @@ fn op_set_rendering(core: &Arc<Core>, input: Value) -> OpResult {
     }
     if let Some(intensity) = input.orb_intensity {
         patch.insert("orb_intensity".into(), json!(intensity.clamp(0.3, 1.5)));
+    }
+    if let Some(motion) = input.orb_motion {
+        if !["system", "lively", "gentle", "still"].contains(&motion.as_str()) {
+            return Err(OpError::invalid(
+                "The orb's motion is system, lively, gentle or still",
+            ));
+        }
+        patch.insert("orb_motion".into(), json!(motion));
     }
     settings::patch(core, "character", &Value::Object(patch))?;
     changed(core)
@@ -411,6 +422,28 @@ mod tests {
         let state = execute(&core, "character.set_visible", json!({ "visible": false })).unwrap();
         assert_eq!(state["visible"], false);
         assert_eq!(settings::get(&core, "persona").unwrap(), persona_before);
+    }
+
+    #[test]
+    fn the_orbs_motion_follows_the_system_until_chosen_and_rejects_unknown_values() {
+        let (core, _, _dir) = core();
+        assert_eq!(state(&core).unwrap()["orb_motion"], "system");
+        let changed = execute(
+            &core,
+            "character.set_rendering",
+            json!({ "orb_motion": "gentle" }),
+        )
+        .unwrap();
+        assert_eq!(changed["orb_motion"], "gentle");
+        assert!(
+            execute(
+                &core,
+                "character.set_rendering",
+                json!({ "orb_motion": "wild" })
+            )
+            .is_err()
+        );
+        assert_eq!(state(&core).unwrap()["orb_motion"], "gentle");
     }
 
     #[test]

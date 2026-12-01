@@ -59,6 +59,7 @@ export function CharacterSetup() {
                 fps: state.fps,
                 orb: state.orb,
                 orbIntensity: state.orb_intensity,
+                orbMotion: state.orb_motion,
               }}
               onProblem={setError}
             />

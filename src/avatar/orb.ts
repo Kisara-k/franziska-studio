@@ -14,8 +14,28 @@ export interface OrbState {
   level: number;
   /** 0.3 to 1.5: how bright the orb is overall. */
   intensity: number;
-  /** The user asked the system for less motion: no spin, no drift, a steady glow. */
-  reduced: boolean;
+  /**
+   * How much it moves, 0 to 1 (see `motionAmount`). At 0 it is still: no spin, no drift, a
+   * steady glow, as when the system asks for less motion.
+   */
+  motion: number;
+}
+
+/** The orb's motion setting: follow the system's reduced-motion setting, or a fixed amount. */
+export type OrbMotion = "system" | "lively" | "gentle" | "still";
+
+/** The amount of motion for a setting: 1 lively, about half gentle, 0 still. */
+export function motionAmount(setting: OrbMotion | undefined, reduced = prefersReducedMotion()): number {
+  switch (setting) {
+    case "lively":
+      return 1;
+    case "gentle":
+      return 0.45;
+    case "still":
+      return 0;
+    default:
+      return reduced ? 0 : 1;
+  }
 }
 
 export interface Orb {
@@ -27,6 +47,8 @@ export interface Orb {
   burst(): void;
   /** An operation failed: a brief dim flicker. */
   falter(): void;
+  /** The character greeted or hopped: a quick extra spin and a brighter beat. */
+  nudge(): void;
   dispose(): void;
 }
 
@@ -185,11 +207,14 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     speed: 0.12 + ((i * 53) % 10) / 60,
   }));
   const motePositions = new Float32Array(MOTES * 3);
+  const moteColors = new Float32Array(MOTES * 3).fill(1);
   const moteGeometry = new THREE.BufferGeometry();
   moteGeometry.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+  moteGeometry.setAttribute("color", new THREE.BufferAttribute(moteColors, 3));
   const moteMaterial = new THREE.PointsMaterial({
     map: square,
     color: white,
+    vertexColors: true,
     size: radius * 0.2,
     opacity: 0.55,
     sizeAttenuation: true,
@@ -197,10 +222,27 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
   });
   const motes = new THREE.Points(moteGeometry, moteMaterial);
 
+  // A ripple facing the viewer: drawn inward while listening, sent outward with the voice
+  // and with a burst.
+  const rippleMaterial = new THREE.LineBasicMaterial({ color: tint, opacity: 0, ...additive });
+  const rippleGeometry = new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: 73 }, (_, i) => {
+      const a = (i / 72) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+    }),
+  );
+  const ripple = new THREE.Line(rippleGeometry, rippleMaterial);
+
   const spinning = new THREE.Group();
   spinning.add(nodes, links);
-  group.add(backing, halo, core, spinning, shell, ...rings, motes);
-  group.renderOrder = 10;
+  // Everything but the backing floats together; the backing stays put so the drift reads.
+  const body = new THREE.Group();
+  body.add(halo, core, spinning, shell, ...rings, motes, ripple);
+  group.add(backing, body);
+  // A group's render order applies to everything inside it, so the inner group needs the same
+  // order, or the backing would be drawn over the glow.
+  group.renderOrder = body.renderOrder = 10;
+  const ringTilts = rings.map((ring) => ring.rotation.x);
 
   let time = 0;
   let spin = 0;
@@ -209,27 +251,37 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
   let ringScale = 1;
   let bursting = 0;
   let faltering = 0;
+  let kick = 0;
+  let ripplePhase = 0;
 
   function update(dt: number, state: OrbState) {
     time += dt;
-    const { mode, reduced } = state;
+    const { mode } = state;
+    const motion = Math.max(0, Math.min(1, state.motion));
+    const reduced = motion === 0;
+    // Gentle motion is slower as well as smaller, but never so slow it looks stuck.
+    const pace = reduced ? 0 : 0.35 + 0.65 * motion;
     const acting = bursting > 0 ? 1 - bursting / 0.9 : -1;
 
     // What each state asks for.
-    const spinTarget = reduced
-      ? 0
-      : mode === "thinking"
-        ? 1.1
-        : mode === "speaking"
-          ? 0.35
-          : mode === "listening"
-            ? 0.08
-            : 0.16;
+    const spinTarget =
+      pace * (mode === "thinking" ? 1.1 : mode === "speaking" ? 0.4 : mode === "listening" ? 0.12 : 0.28);
     const brightTarget = mode === "idle" ? 0.5 : mode === "listening" ? 0.8 : 0.95;
     const ringTarget = mode === "listening" ? 0.84 : mode === "thinking" ? 1.08 : 1;
     spin = damp(spin, spinTarget, 3, dt);
+    // A nudge adds a spin that dies away over a little under a second.
+    kick = Math.max(0, kick - dt * 1.3);
+    const turning = spin + kick * kick * 2.4 * pace;
     brightness = damp(brightness, brightTarget, 4, dt);
     ringScale = damp(ringScale, ringTarget, 5, dt);
+
+    // It floats: a slow bob, a slight sideways drift and a lean, like something hovering.
+    body.position.set(
+      Math.sin(time * 0.7) * radius * 0.06 * motion,
+      Math.sin(time * 1.15) * radius * 0.14 * motion,
+      0,
+    );
+    body.rotation.z = Math.sin(time * 0.5) * 0.08 * motion;
 
     // The core beats with the voice while speaking, breathes otherwise.
     const beat =
@@ -240,24 +292,27 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
         : mode === "listening"
           ? 0.3 + 0.2 * Math.sin(time * 4.2)
           : 0.12 + 0.1 * Math.sin(time * 1.3);
-    pulse = damp(pulse, reduced ? 0.2 : beat, 14, dt);
+    pulse = damp(pulse, reduced ? 0.2 : beat + kick * 0.5, 14, dt);
 
     // An error dims it for a moment and warms the colour.
     const flicker = faltering > 0 ? 0.35 + 0.3 * Math.abs(Math.sin(faltering * 40)) : 1;
     const hue = faltering > 0 ? warmTint : tint;
     const level = brightness * flicker * state.intensity;
 
-    spinning.rotation.y += spin * dt;
-    spinning.rotation.x = Math.sin(time * 0.3) * 0.25 * (reduced ? 0 : 1);
-    shell.rotation.y -= spin * 0.6 * dt;
-    shell.rotation.z += spin * 0.25 * dt;
+    spinning.rotation.y += turning * dt;
+    spinning.rotation.x = Math.sin(time * 0.3) * 0.25 * motion;
+    shell.rotation.y -= turning * 0.6 * dt;
+    shell.rotation.z += turning * 0.25 * dt;
     const swell = acting >= 0 ? 1 + 0.4 * Math.sin(acting * Math.PI) : 1;
     shell.scale.setScalar(swell);
     shellMaterial.opacity = Math.min(1, (0.2 + (acting >= 0 ? 0.5 * (1 - acting) : 0)) * level * 1.6);
     shellMaterial.color.copy(hue);
     rings.forEach((ring, i) => {
       ring.scale.setScalar(radius * (1.18 + i * 0.16) * ringScale * swell);
-      if (!reduced) ring.rotation.y += (i === 0 ? 0.5 : -0.35) * (0.4 + spin) * dt;
+      if (reduced) return;
+      ring.rotation.y += (i === 0 ? 0.5 : -0.35) * (0.4 + turning) * pace * dt;
+      // The rings' planes wobble slowly, like orbits that precess.
+      ring.rotation.x = ringTilts[i] + Math.sin(time * (0.37 + i * 0.11) + i * 2) * 0.18 * motion;
     });
     ringMaterial.opacity = Math.min(1, 0.32 * level * 1.5);
     linkMaterial.opacity = Math.min(
@@ -266,10 +321,12 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     );
     linkMaterial.color.copy(hue);
 
-    // Nodes: an even glow, or lit one after another while thinking.
+    // Nodes: a soft twinkle, or lit one after another while thinking.
     for (let i = 0; i < NODES; i++) {
       const wave =
-        mode === "thinking" && !reduced ? 0.35 + 0.65 * Math.max(0, Math.sin(time * 5 - i * 0.55)) : 0.75;
+        mode === "thinking" && !reduced
+          ? 0.35 + 0.65 * Math.max(0, Math.sin(time * 5 * pace - i * 0.55))
+          : 0.75 + 0.25 * motion * Math.sin(time * (1.1 + (i % 7) * 0.23) + i * 2.4);
       const c = (i % 5 === 0 ? white : hue).clone().multiplyScalar(Math.min(1.4, wave * level * 1.4));
       nodeColors[i * 3] = c.r;
       nodeColors[i * 3 + 1] = c.g;
@@ -286,14 +343,31 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     // Motes drift, and fly outward during a burst.
     const reach = acting >= 0 ? 1 + 0.8 * Math.sin(acting * Math.PI) : 1;
     moteSeeds.forEach((m, i) => {
-      if (!reduced) m.angle += m.speed * (1 + spin * 1.5) * dt;
+      m.angle += m.speed * (1 + turning * 1.5) * pace * dt;
       const r = radius * m.orbit * reach;
       motePositions[i * 3] = Math.cos(m.angle) * r;
-      motePositions[i * 3 + 1] = (m.lift + Math.sin(time * 0.7 + i) * 0.15) * radius * (reduced ? 0.8 : 1);
+      motePositions[i * 3 + 1] = (m.lift + Math.sin(time * 0.7 + i) * 0.15 * motion) * radius;
       motePositions[i * 3 + 2] = Math.sin(m.angle) * r * 0.6;
+      // Each mote glints on its own rhythm.
+      const glint = 1 - 0.55 * motion * (0.5 + 0.5 * Math.sin(time * (1.6 + (i % 5) * 0.37) + i * 1.7));
+      moteColors[i * 3] = moteColors[i * 3 + 1] = moteColors[i * 3 + 2] = glint;
     });
     moteGeometry.attributes.position.needsUpdate = true;
+    moteGeometry.attributes.color.needsUpdate = true;
     moteMaterial.opacity = Math.min(1, 0.5 * level * 1.4);
+
+    // The ripple: inward while listening, outward with the voice or a burst, none otherwise.
+    const outward = acting >= 0 || mode === "speaking";
+    const rippling = !reduced && (acting >= 0 || mode === "speaking" || mode === "listening");
+    ripplePhase =
+      (ripplePhase + dt * (acting >= 0 ? 1.6 : mode === "speaking" ? 0.9 + pulse : 0.7) * pace) % 1;
+    const p = outward ? ripplePhase : 1 - ripplePhase;
+    ripple.scale.setScalar(radius * (1 + 1.5 * p));
+    const strength = acting >= 0 ? 1 : mode === "speaking" ? 0.35 + 0.65 * pulse : 0.7;
+    rippleMaterial.opacity = rippling
+      ? Math.min(1, (outward ? 1 - p : p * (1 - p) * 4) * 0.45 * strength * level * motion)
+      : damp(rippleMaterial.opacity, 0, 8, dt);
+    rippleMaterial.color.copy(hue);
 
     bursting = Math.max(0, bursting - dt);
     faltering = Math.max(0, faltering - dt);
@@ -305,10 +379,19 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     update,
     burst: () => (bursting = 0.9),
     falter: () => (faltering = 0.6),
+    nudge: () => (kick = 1),
     dispose() {
-      for (const geometry of [nodeGeometry, linkGeometry, shellGeometry, ringGeometry, moteGeometry])
+      for (const geometry of [
+        nodeGeometry,
+        linkGeometry,
+        shellGeometry,
+        ringGeometry,
+        moteGeometry,
+        rippleGeometry,
+      ])
         geometry.dispose();
       for (const material of [
+        rippleMaterial,
         nodeMaterial,
         linkMaterial,
         shellMaterial,

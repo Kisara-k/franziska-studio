@@ -30,7 +30,7 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
             json!({
                 "visible": true, "pack": "builtin", "x": null, "y": null, "scale": 1.0,
                 "framing": "full", "follow_cursor": true, "fps": 30,
-                "orb": "with", "orb_intensity": 1.0
+                "orb": "with", "orb_intensity": 1.0, "orb_motion": "system"
             }),
         ),
         ("provider", json!({ "base_url": "", "model": "" })),
