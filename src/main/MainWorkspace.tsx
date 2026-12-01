@@ -19,7 +19,7 @@ import {
 import { useEffect, useState, type ComponentType } from "react";
 import { nav } from "../app/nav";
 import { errorText } from "../core/api";
-import { destinationVisible, landingDestination, modulesFor, setModule, useModules } from "../core/modules";
+import { destinationVisible, landingDestination, moduleFor, setModule, useModules } from "../core/modules";
 import { Empty, Notice } from "../design/ui";
 import { AutomationsPage } from "./Automations";
 import { CharacterHome } from "./CharacterHome";
@@ -56,24 +56,23 @@ export function destinationLabel(id: string): string {
   return destinations.find((d) => d.id === id)?.label ?? "";
 }
 
-/** Shown in place of a destination whose modules are all off, for a link that still leads there. */
+/** Shown in place of a destination whose module is off, for a link that still leads there. */
 function ModuleOff({ destination }: { destination: Destination }) {
   const { list } = useModules();
   const [error, setError] = useState<string | null>(null);
-  const keys = modulesFor(destination.id);
-  const names = list.filter((m) => keys.includes(m.key)).map((m) => m.name);
+  const key = moduleFor(destination.id) ?? "";
+  const name = list.find((m) => m.key === key)?.name ?? destination.label;
   return (
     <div className="page">
       <div className="page-inner">
         <Empty icon={<destination.icon aria-hidden />} title={`${destination.label} is turned off`}>
-          {names.length > 1 ? `It shows ${names.join(", ")}, which are off.` : "Its module is off."} Your
-          records are kept.
+          It belongs to {name}, which is off. Your records are kept.
           <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
             <button
               className="btn primary"
-              onClick={() => setModule(keys[0], true).catch((e) => setError(errorText(e)))}
+              onClick={() => setModule(key, true).catch((e) => setError(errorText(e)))}
             >
-              Turn on {names[0] ?? destination.label}
+              Turn on {name}
             </button>
             <button className="btn" onClick={() => nav.openConfig("C09")}>
               Open Modules

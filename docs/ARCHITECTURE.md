@@ -126,7 +126,7 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | Module (`src-tauri/src/`) | Owns |
 |---|---|
 | `profile`, `store` | Profile identity, directory and exclusive lock; SQLite, ordered migrations (`migrations/`), backup with `VACUUM INTO`, staged restore applied before the database opens |
-| `ops`, `capability`, `approval` | The registry; the module catalogue and switches (a module that is off is refused every change in `ops::execute`, is not offered to the character and is skipped by the scheduler) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
+| `ops`, `capability`, `approval` | The registry; the module catalogue and switches (Personal with its part Wellbeing tracking, and Activity history; everything else is always on. A module that is off is not offered to the character, is skipped by the scheduler and refuses changes from the character; the user may still change its records) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
 | `agent`, `persona`, `context` | The bounded loop (six model requests per message), the OpenAI-compatible provider adapter, personality as instructions, selected context; the operation log that makes a repeated execution return the first result |
 | `conversation`, `memory` | Threads and items, each chat's memory mode (normal or private, and its memory switch); remembered items with source and certainty, exclusions, ongoing topics, the profile, and the guard that refuses saving from a chat that may not update memory |
 | `recall`, `embed`, `learn` | Reading only: ranking memory and finding earlier normal chats by keyword (FTS5) and meaning (vectors), fused by rank. The one boundary to the local embedding model. Background learning (the second way memory is written): one bounded job per quiet chat, reading eligible user messages after that chat's watermark |
@@ -364,7 +364,7 @@ initial recommendations, not measured results.
 | D5 | One operation registry behind one command; any OpenAI-compatible endpoint as the model provider; agent loop in Rust | accepted | 2026-11-30-operation-registry-and-provider |
 | D6 | Local speech in the core: sherpa-onnx (Moonshine, Kitten TTS) with cpal, models downloaded on request | accepted | 2026-11-30-local-speech-in-core |
 | D7 | Rendered character as a VRM model in three.js with motion generated in code; sample models downloaded, not shipped | accepted | 2026-11-30-vrm-character-renderer |
-| D8 | A module that is off leaves the interface, the tools and the schedule; the core refuses its changes | accepted | 2026-12-01-module-switches |
+| D8 | Two optional modules (Personal, with Wellbeing tracking as a part, and Activity history); off leaves the interface, the tools and the schedule; the user may still change their records | accepted | 2026-12-01-two-modules |
 | D9 | Chat memory modes enforced in the core; memory layered in SQLite with hybrid search, local embeddings and background learning | accepted | 2026-12-01-chat-memory-modes, 2026-12-01-layered-memory |
 | D10 | Full-body character in a click-through window, and the orb as a code-drawn state effect without a bloom pass | accepted | 2026-12-01-full-body-and-orb |
 | D11 | Automation rules as rows evaluated on the scheduler tick, with a closed set of triggers and actions and one run record per occurrence; no event bus or workflow engine | accepted | 2026-12-01-automation-rules |

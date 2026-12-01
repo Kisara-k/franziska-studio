@@ -24,7 +24,6 @@ import {
   useActiveTurns,
   useProviderStatus,
 } from "../core/state";
-import { useModule } from "../core/modules";
 import { Confirm, Dialog, Empty, Notice, Toggle, formatTime } from "../design/ui";
 import { Markdown } from "../design/Markdown";
 import { plainText } from "../design/mdparse";
@@ -105,7 +104,6 @@ export function Conversations() {
   }
 
   const current = view.item ? thread.data : undefined;
-  const memoryOn = useModule("memory");
   const isPrivate = current?.mode === "private";
   // The one memory switch of the chat in view. Before the first message there is no chat
   // yet, so switching creates it.
@@ -212,23 +210,21 @@ export function Conversations() {
             </span>
           )}
           <span className="grow" />
-          {memoryOn && (
-            <label
-              className="memory-switch"
-              title={
-                isPrivate
-                  ? "On: this chat can use what is remembered and refer to other chats. It never adds to memory."
-                  : "On: this chat can add to long-term memory. Off: nothing from it is remembered. Other chats can still refer to it either way."
-              }
-            >
-              <span>{isPrivate ? "Use memory" : "Memory"}</span>
-              <Toggle
-                label={isPrivate ? "Use memory in this chat" : "Update memory from this chat"}
-                checked={memoryChecked}
-                onChange={setMemory}
-              />
-            </label>
-          )}
+          <label
+            className="memory-switch"
+            title={
+              isPrivate
+                ? "On: this chat can use what is remembered and refer to other chats. It never adds to memory."
+                : "On: this chat can add to long-term memory. Off: nothing from it is remembered. Other chats can still refer to it either way."
+            }
+          >
+            <span>{isPrivate ? "Use memory" : "Memory"}</span>
+            <Toggle
+              label={isPrivate ? "Use memory in this chat" : "Update memory from this chat"}
+              checked={memoryChecked}
+              onChange={setMemory}
+            />
+          </label>
           {provider && (
             <button
               className="btn quiet small"

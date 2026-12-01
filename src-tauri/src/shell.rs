@@ -104,11 +104,8 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
         ),
         "shortcuts.changed" => apply_hotkeys(app),
         "settings.changed" if payload["key"] == "shortcuts" => apply_hotkeys(app),
-        // A module that is switched off takes its widgets and key combinations with it.
-        "settings.changed" if payload["key"] == "modules" => {
-            apply_widgets(app);
-            apply_hotkeys(app);
-        }
+        // Personal switched off takes the habits widget with it.
+        "settings.changed" if payload["key"] == "modules" => apply_widgets(app),
         "shell.launch" => {
             use tauri_plugin_opener::OpenerExt;
             let target = payload["target"].as_str().unwrap_or("");
@@ -473,13 +470,10 @@ fn surface_window(app: &AppHandle, label: &str) -> Option<tauri::WebviewWindow> 
         .ok()
 }
 
-/// The module a lightweight surface belongs to; quick interaction belongs to none.
+/// The module a lightweight surface belongs to; most belong to none and are always allowed.
 fn surface_module(label: &str) -> Option<&'static str> {
     match label {
-        "widget-timer" => Some("focus"),
-        "widget-next" => Some("tasks"),
-        "widget-habits" => Some("habits"),
-        "wheel" => Some("shortcuts"),
+        "widget-habits" => Some("personal"),
         _ => None,
     }
 }
@@ -587,12 +581,8 @@ fn apply_hotkeys(app: &AppHandle) {
     let _ = shortcuts.unregister_all();
     let mut errors = std::collections::HashMap::new();
 
-    let shortcuts_on = crate::capability::module_enabled(&core, "shortcuts");
     let built_in = settings::get(&core, "shortcuts").unwrap_or(Value::Null);
     for (key, surface) in [("wheel_hotkey", "wheel"), ("quick_hotkey", "quick")] {
-        if surface == "wheel" && !shortcuts_on {
-            continue;
-        }
         let Some(combo) = built_in[key].as_str().filter(|c| !c.trim().is_empty()) else {
             continue;
         };
@@ -617,11 +607,7 @@ fn apply_hotkeys(app: &AppHandle) {
         }
     }
 
-    let configured = if shortcuts_on {
-        crate::ext::shortcuts::list(&core.db()).unwrap_or_default()
-    } else {
-        Vec::new()
-    };
+    let configured = crate::ext::shortcuts::list(&core.db()).unwrap_or_default();
     for shortcut in configured {
         let (Some(id), Some(combo)) = (shortcut["id"].as_str(), shortcut["hotkey"].as_str()) else {
             continue;

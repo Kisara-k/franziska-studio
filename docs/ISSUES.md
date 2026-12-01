@@ -24,18 +24,11 @@ history record.
 | Id | Class | Observed | Where | Since |
 |---|---|---|---|---|
 | I1 | important | A break suggestion counts a window left in front as activity; nobody need be at the keyboard. Not yet seen in use, known from the code. | `ext/activity.rs` sample, `ext/automations.rs` stretch | 2026-12-01 |
-| I2 | refinement | Reflection still asks the core for check-ins when Wellbeing is off; they are not drawn, but the read happens. | `src/main/Personal.tsx` `JournalWellbeingPage` | 2026-12-01 |
 | I3 | refinement | A notification from an automation carries a link to its rule that the notifications panel does not follow. | `src/app/Panels.tsx` | 2026-12-01 |
 | I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. Wait for a real request. | `ext/automations.rs` `RULE_OPERATIONS` | 2026-12-01 |
 | I5 | important | `main` is ahead of and behind `origin/main`; not investigated. Nothing has been pushed since. | Git | 2026-12-01 |
 | I6 | refinement | With support set to "advise", a message about a bad day got only acknowledgement and a question, the same as "listen". A practical question did get advice. | `persona.rs` `support_text` | 2026-12-01 |
 | I8 | refinement | The approval card for saving several tasks reads "Create many task needs your approval". | approval card label for `task.create_many` | 2026-12-01 |
-| I11 | important | Turning Automations back on lets each event rule act on every focus session or task completed while it was off, five per tick, because rule cursors do not move while the module is off. Known from the code. | `ext/automations.rs` `completed_records`, `capability.rs` `op_set` | 2026-12-01 |
-| I12 | important | With a module off, its records cannot be edited or deleted, even by the user (every write is refused). For Activity this also stops the 30-day pruning, which runs only when a sample is taken. Known from the code. | `capability.rs` `check_module`, `ext/activity.rs` `sample` | 2026-12-01 |
-| I13 | refinement | A rule whose action runs an operation of a module that is off is not marked as blocked; it fails on every run with a failure notification. Known from the code. | `ext/automations.rs` `blocked` | 2026-12-01 |
-| I14 | refinement | With Shortcuts off its configuration section is still shown, and its buttons fail with "turned off". A shortcut bound to an operation of a module that is off fails only when run. Known from the code. | `src/config/UtilitySections.tsx`, `ext/shortcuts.rs` | 2026-12-01 |
-| I15 | refinement | Turning Focus off stops a running session before the switch is saved; if saving fails, the session is stopped and Focus stays on. Known from the code. | `capability.rs` `op_set` | 2026-12-01 |
-| I16 | refinement | In a private chat that uses memory, with the Memory module off, the character is told it can still use what it remembers, though nothing remembered is given to it. Known from the code. | `context.rs` `mode_note` | 2026-12-01 |
 
 ## Accepted
 Checked by the owner and left as it is.
@@ -50,3 +43,10 @@ Checked by the owner and left as it is.
 | I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `2d60cda`, `f063ed2` |
 | I9 | important | The Reviews page kept showing a module's section after the module was switched off, until something else refreshed it. | the commit that adds this line |
 | I10 | important | The timer widget's pause, resume and stop buttons had no accessible name. | the commit that adds this line |
+| I2 | refinement | Reflection asked the core for check-ins while Wellbeing was off. | the commit that adds this line |
+| I11 | important | Turning Automations back on replayed completions made while it was off. Automations is always on. | the commit that adds this line |
+| I12 | important | Records of a module that was off could not be changed or deleted by the user. | the commit that adds this line |
+| I13 | refinement | A rule running an operation of a module that was off was not marked blocked. Every rule operation now belongs to an always-on part. | the commit that adds this line |
+| I14 | refinement | The Shortcuts section stayed visible while Shortcuts was off. Shortcuts is always on. | the commit that adds this line |
+| I15 | refinement | Turning Focus off could stop a session and leave Focus on. Focus is always on. | the commit that adds this line |
+| I16 | refinement | A private chat was told it could use memory while the Memory module was off. Memory is always on. | the commit that adds this line |

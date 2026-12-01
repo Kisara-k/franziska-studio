@@ -5,7 +5,6 @@ import { useState } from "react";
 import { nav, useView } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { addDays, dayLabel, todayDate, useFocus, useReminders, useTasks, type Task } from "../core/ext";
-import { isOn, useModules } from "../core/modules";
 import { useProviderStatus } from "../core/state";
 import { FocusCard } from "../design/Focus";
 import { Dialog, Empty, Field, Notice } from "../design/ui";
@@ -450,9 +449,6 @@ export function TodayPage() {
   const [editing, setEditing] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
   const top = next?.candidates[0];
-  // Each part of Today belongs to a module and leaves with it.
-  const { enabled } = useModules();
-  const on = (key: string) => isOn(enabled, key);
 
   const addTask = () =>
     quick.trim() &&
@@ -479,107 +475,95 @@ export function TodayPage() {
             <h1>Today</h1>
             <p>{new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
           </div>
-          {on("planner") && (
-            <button className="btn" onClick={() => nav.openMain("P04")}>
-              <CalendarDays aria-hidden /> Plan the day
-            </button>
-          )}
+          <button className="btn" onClick={() => nav.openMain("P04")}>
+            <CalendarDays aria-hidden /> Plan the day
+          </button>
         </div>
         {error && <Notice tone="danger">{error}</Notice>}
 
         <div className="grid-2">
-          {on("tasks") && (
-            <section className="section">
-              <h2>Next</h2>
-              {top ? (
-                <>
-                  <div className="record-title" style={{ fontSize: "var(--text-lg)", marginTop: 4 }}>
-                    {top.task.title}
-                  </div>
-                  <div className="hint">{top.reason}</div>
-                  {!session && on("focus") && (
-                    <button
-                      className="btn primary small"
-                      style={{ marginTop: 8 }}
-                      onClick={() =>
-                        op("focus.start", {
-                          minutes: top.task.estimate_minutes ?? 25,
-                          task_id: top.task.id,
-                        }).catch((e) => setError(errorText(e)))
-                      }
-                    >
-                      Focus on it
-                    </button>
-                  )}
-                </>
-              ) : (
-                <p className="hint">Nothing is planned, due or marked important.</p>
-              )}
-              {next?.next_event && (
-                <div className="hint" style={{ marginTop: 8 }}>
-                  Next commitment: {next.next_event.start_time} {next.next_event.title}
-                </div>
-              )}
-            </section>
-          )}
-          {(on("focus") || on("planner")) && (
-            <section className="section">
-              {on("focus") && <FocusCard tasks={tasks} />}
-              {plan && on("planner") && (
-                <div style={{ marginTop: 10 }}>
-                  <TimeBudget plan={plan} />
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-
-        {(on("tasks") || on("planner")) && (
           <section className="section">
-            <h2>
-              {on("tasks") && on("planner") ? "Schedule and tasks" : on("tasks") ? "Tasks" : "Schedule"}
-            </h2>
-            {plan && plan.events.length + plan.planned.length + plan.due_unplanned.length === 0 ? (
-              <Empty icon={<Sun aria-hidden />} title="An open day">
-                Add a task below, or plan the day in Planner.
-              </Empty>
+            <h2>Next</h2>
+            {top ? (
+              <>
+                <div className="record-title" style={{ fontSize: "var(--text-lg)", marginTop: 4 }}>
+                  {top.task.title}
+                </div>
+                <div className="hint">{top.reason}</div>
+                {!session && (
+                  <button
+                    className="btn primary small"
+                    style={{ marginTop: 8 }}
+                    onClick={() =>
+                      op("focus.start", {
+                        minutes: top.task.estimate_minutes ?? 25,
+                        task_id: top.task.id,
+                      }).catch((e) => setError(errorText(e)))
+                    }
+                  >
+                    Focus on it
+                  </button>
+                )}
+              </>
             ) : (
-              <div className="records">
-                {plan?.events.map((e) => (
-                  <div className="record" key={e.id}>
-                    <span className="mono muted" style={{ width: 92, flex: "none" }}>
-                      {e.start_time} - {e.end_time}
-                    </span>
-                    <div className="grow record-title">{e.title}</div>
-                  </div>
-                ))}
-                {plan?.planned.map((t) => (
-                  <TaskRow key={t.id} task={t} onEdit={setEditing} />
-                ))}
-                {plan?.due_unplanned.map((t) => (
-                  <TaskRow key={t.id} task={t} onEdit={setEditing} />
-                ))}
-              </div>
+              <p className="hint">Nothing is planned, due or marked important.</p>
             )}
-            {on("tasks") && (
-              <div className="inline-add" style={{ marginTop: 8 }}>
-                <input
-                  className="input"
-                  aria-label="New task for today"
-                  placeholder="Add a task for today"
-                  value={quick}
-                  onChange={(e) => setQuick(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addTask()}
-                />
-                <button className="btn" onClick={addTask} disabled={!quick.trim()}>
-                  Add
-                </button>
+            {next?.next_event && (
+              <div className="hint" style={{ marginTop: 8 }}>
+                Next commitment: {next.next_event.start_time} {next.next_event.title}
               </div>
             )}
           </section>
-        )}
+          <section className="section">
+            <FocusCard tasks={tasks} />
+            {plan && (
+              <div style={{ marginTop: 10 }}>
+                <TimeBudget plan={plan} />
+              </div>
+            )}
+          </section>
+        </div>
 
-        {on("reminders") && reminders.length > 0 && (
+        <section className="section">
+          <h2>Schedule and tasks</h2>
+          {plan && plan.events.length + plan.planned.length + plan.due_unplanned.length === 0 ? (
+            <Empty icon={<Sun aria-hidden />} title="An open day">
+              Add a task below, or plan the day in Planner.
+            </Empty>
+          ) : (
+            <div className="records">
+              {plan?.events.map((e) => (
+                <div className="record" key={e.id}>
+                  <span className="mono muted" style={{ width: 92, flex: "none" }}>
+                    {e.start_time} - {e.end_time}
+                  </span>
+                  <div className="grow record-title">{e.title}</div>
+                </div>
+              ))}
+              {plan?.planned.map((t) => (
+                <TaskRow key={t.id} task={t} onEdit={setEditing} />
+              ))}
+              {plan?.due_unplanned.map((t) => (
+                <TaskRow key={t.id} task={t} onEdit={setEditing} />
+              ))}
+            </div>
+          )}
+          <div className="inline-add" style={{ marginTop: 8 }}>
+            <input
+              className="input"
+              aria-label="New task for today"
+              placeholder="Add a task for today"
+              value={quick}
+              onChange={(e) => setQuick(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addTask()}
+            />
+            <button className="btn" onClick={addTask} disabled={!quick.trim()}>
+              Add
+            </button>
+          </div>
+        </section>
+
+        {reminders.length > 0 && (
           <section className="section">
             <h2>Reminders</h2>
             <div className="records">

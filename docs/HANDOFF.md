@@ -29,6 +29,12 @@ set aside; see [DEFERRED.md](DEFERRED.md).
   chats filters `mode = 'normal'` and never indexes a private chat.
 
 ## State
+- [verified, 2026-12-01] **Two modules**: only Personal (with Wellbeing tracking as a part) and
+  Activity history (off by default) can be switched off; the user may change records of a module
+  that is off ([record](history/records/2026-12-01-two-modules.md)). `pnpm verify` passed (20
+  Vitest, 135 Rust tests); the Modules page, Reflection and the navigation were checked in the dev
+  build. Dev and test settings were converted by a one-off script; each profile keeps
+  `franziska.db.before-modules`, which can be deleted.
 - [verified, 2026-12-01] `pnpm verify` passes: type-check, ESLint, Prettier, 23 Vitest tests,
   `cargo fmt`, `cargo clippy -D warnings`, 135 Rust tests (2 ignored: the speech and the embedding
   round trips, which need their models).

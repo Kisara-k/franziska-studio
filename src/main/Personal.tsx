@@ -427,12 +427,11 @@ function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose
 
 export function JournalWellbeingPage() {
   const [stored, setView] = useView("P07", { tab: "journal" });
-  // Reflection holds two modules. Each subview exists only while its module is on, so
-  // turning Wellbeing off removes check-ins here even when the journal keeps the page.
-  const journalOn = useModule("journal");
+  // The journal is always here; check-ins and what helped only while wellbeing tracking is
+  // on, and then they are not even read.
   const wellbeingOn = useModule("wellbeing");
   const tabs = [
-    ...(journalOn ? [["journal", "Journal"]] : []),
+    ["journal", "Journal"],
     ...(wellbeingOn
       ? [
           ["wellbeing", "Wellbeing"],
@@ -442,9 +441,11 @@ export function JournalWellbeingPage() {
   ];
   const view = { tab: tabs.some(([key]) => key === stored.tab) ? stored.tab : (tabs[0]?.[0] ?? "") };
   const journal = useQuery<JournalEntry[]>("journal.list", null, ["journal.changed"]).data ?? [];
-  const checkins = useQuery<Checkin[]>("checkin.list", { days: 60 }, ["checkin.changed"]).data ?? [];
+  const checkins =
+    useQuery<Checkin[]>(wellbeingOn ? "checkin.list" : null, { days: 60 }, ["checkin.changed"]).data ?? [];
   const outcomes =
-    useQuery<{ outcomes: Outcome[] }>("checkin.what_helped", null, ["outcome.changed"]).data?.outcomes ?? [];
+    useQuery<{ outcomes: Outcome[] }>(wellbeingOn ? "checkin.what_helped" : null, null, ["outcome.changed"])
+      .data?.outcomes ?? [];
   const [editing, setEditing] = useState<JournalEntry | "new" | null>(null);
   const [outcome, setOutcome] = useState({ activity: "", result: "", helped: null as boolean | null });
   const value = (label: string, v: number | null, unit = "/5") =>

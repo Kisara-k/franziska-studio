@@ -8,7 +8,7 @@ import { CheckinForm, HabitCheck, useHabits } from "./Personal";
 export function TodayExtras() {
   const habits = (useHabits().data ?? []).filter((h) => h.scheduled_today);
   const [checking, setChecking] = useState(false);
-  const habitsOn = useModule("habits");
+  const habitsOn = useModule("personal");
   const wellbeingOn = useModule("wellbeing");
   if (!habitsOn && !wellbeingOn) return null;
   return (

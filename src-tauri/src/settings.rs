@@ -45,18 +45,11 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
         ),
         (
             "modules",
-            json!({
-                "memory": true, "tasks": true, "focus": true, "reminders": true, "planner": true,
-                "habits": true, "wellbeing": true, "journal": true, "goals": true, "reviews": true,
-                "activity": true, "shortcuts": true, "automations": true
-            }),
+            json!({ "personal": true, "wellbeing": true, "activity": false }),
         ),
         (
             "permissions",
-            json!({
-                "agent_actions": "ask_consequential", "activity_context": false,
-                "unattended_actions": true
-            }),
+            json!({ "agent_actions": "ask_consequential", "unattended_actions": true }),
         ),
         (
             "planner",

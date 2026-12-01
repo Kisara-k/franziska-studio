@@ -29,20 +29,13 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
     let since_date = (today - Duration::days(days - 1))
         .format("%Y-%m-%d")
         .to_string();
-    // A review reports only on modules that are on: a module that is off contributes no
-    // record, to the user's view or to the character's. Read before taking the database.
-    let on = |module: &str| crate::capability::module_enabled(core, module);
-    let (tasks_on, focus_on, habits_on, wellbeing_on, journal_on) = (
-        on("tasks"),
-        on("focus"),
-        on("habits"),
-        on("wellbeing"),
-        on("journal"),
-    );
+    // With wellbeing tracking off, a review leaves its self-reports out, for the user's
+    // view and the character's. Read before taking the database.
+    let wellbeing_on = crate::capability::module_enabled(core, "wellbeing");
     let conn = core.db();
     let mut measured = serde_json::Map::new();
 
-    if tasks_on {
+    {
         let tasks_completed: i64 = conn.query_row(
             "SELECT count(*) FROM tasks WHERE status = 'done' AND completed_at >= ?1",
             [&since_instant],
@@ -62,7 +55,7 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
         measured.insert("tasks_created".into(), json!(tasks_created));
         measured.insert("tasks_open_now".into(), json!(tasks_open));
     }
-    if focus_on {
+    {
         let (sessions, focused_ms, completed_sessions): (i64, i64, i64) = conn.query_row(
             "SELECT count(*), coalesce(sum(focused_ms), 0), coalesce(sum(status = 'completed'), 0)
              FROM focus_sessions WHERE status IN ('completed', 'stopped') AND started_at >= ?1",
@@ -84,7 +77,7 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
         measured.insert("focus_minutes".into(), json!(focused_ms / 60_000));
         measured.insert("focus_by_task".into(), json!(focus_by_task));
     }
-    if habits_on {
+    {
         let habits: Vec<Value> = personal::habits(&conn, &today.format("%Y-%m-%d").to_string())?
             .into_iter()
             .map(|h| {
@@ -101,7 +94,7 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
             .collect();
         measured.insert("habits".into(), json!(habits));
     }
-    if journal_on {
+    {
         let journal_entries: i64 = conn.query_row(
             "SELECT count(*) FROM journal WHERE date >= ?1",
             [&since_date],
@@ -110,13 +103,10 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
         measured.insert("journal_entries".into(), json!(journal_entries));
     }
 
-    let mut caveats = Vec::new();
-    if tasks_on || focus_on {
-        caveats.push(
-            "Completed tasks and focus time count only what was recorded in this application."
-                .to_string(),
-        );
-    }
+    let mut caveats = vec![
+        "Completed tasks and focus time count only what was recorded in this application."
+            .to_string(),
+    ];
     let mut out = json!({
         "period": { "days": days, "from": since_date, "to": today.format("%Y-%m-%d").to_string() },
         "measured": measured,
@@ -173,7 +163,7 @@ pub fn ops() -> Vec<OpDef> {
     vec![
         OpDef::new(
             "review.summary",
-            "What the records of the last days show: measured data and the user's self-reports, kept apart, with caveats. Only modules that are on are included. Use it for feedback on productivity, routines or wellbeing; say what is recorded and what is your interpretation, and do not judge the person by output.",
+            "What the records of the last days show: measured data and the user's self-reports, kept apart, with caveats. Self-reports are included only while wellbeing tracking is on. Use it for feedback on productivity, routines or wellbeing; say what is recorded and what is your interpretation, and do not judge the person by output.",
             Risk::Read,
             op_summary,
         )
@@ -223,7 +213,7 @@ mod tests {
             json!({ "module": "wellbeing", "enabled": false }),
         )
         .unwrap();
-        // Habits stays on: its line remains, and no check-in rides along with it.
+        // Personal stays on: the habits line remains, and no check-in rides along with it.
         let prompt = crate::context::for_prompt(&core, "none");
         assert!(prompt.contains("Habits still open today: Walk"), "{prompt}");
         assert!(

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { nav } from "../app/nav";
 import { errorText, op } from "../core/api";
-import { useModule } from "../core/modules";
 import { useLearningStatus, useSetting } from "../core/state";
 import { Notice, Setting, Toggle } from "../design/ui";
 
@@ -18,7 +17,6 @@ interface MemorySetting {
 export function MemorySettings() {
   const [memory, set] = useSetting<MemorySetting>("memory");
   const status = useLearningStatus().data;
-  const moduleOn = useModule("memory");
   const [error, setError] = useState<string | null>(null);
   if (!memory) return null;
   const model = status?.search_model;
@@ -30,17 +28,6 @@ export function MemorySettings() {
           Personal Memory
         </button>
       </div>
-      {!moduleOn && (
-        <Notice
-          action={
-            <button className="btn small" onClick={() => nav.openConfig("C09")}>
-              Modules
-            </button>
-          }
-        >
-          Memory is turned off in Modules. These settings apply when it is on.
-        </Notice>
-      )}
       <Setting
         title="New chats update memory"
         hint="The starting position of the Memory switch in a new chat. You can change it in each chat."
