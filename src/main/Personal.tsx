@@ -454,6 +454,7 @@ export function JournalWellbeingPage() {
     useQuery<{ outcomes: Outcome[] }>(wellbeingOn ? "checkin.what_helped" : null, null, ["outcome.changed"])
       .data?.outcomes ?? [];
   const [editing, setEditing] = useState<JournalEntry | "new" | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState<JournalEntry | null>(null);
   const [outcome, setOutcome] = useState({ activity: "", result: "", helped: null as boolean | null });
   const value = (label: string, v: number | null, unit = "/5") =>
     v == null ? null : <span className="chip">{`${label} ${v}${unit}`}</span>;
@@ -503,7 +504,8 @@ export function JournalWellbeingPage() {
                       {j.body}
                     </div>
                     <div className="record-meta">
-                      <span>{dayLabel(j.date)}</span>
+                      {/* Without a title the heading is the day already. */}
+                      {j.title && <span>{dayLabel(j.date)}</span>}
                       <span>
                         {j.source === "conversation" ? "Saved from a conversation" : "Written by you"}
                       </span>
@@ -525,7 +527,7 @@ export function JournalWellbeingPage() {
                     <button
                       className="btn quiet small icon"
                       aria-label="Delete entry"
-                      onClick={() => op("journal.delete", { id: j.id })}
+                      onClick={() => setDeletingEntry(j)}
                     >
                       <Trash2 aria-hidden />
                     </button>
@@ -657,6 +659,22 @@ export function JournalWellbeingPage() {
       </div>
       {editing && (
         <JournalEditor entry={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+      )}
+      {deletingEntry && (
+        <Confirm
+          title="Delete this journal entry?"
+          confirmLabel="Delete entry"
+          danger
+          onClose={() => setDeletingEntry(null)}
+          onConfirm={() => {
+            void op("journal.delete", { id: deletingEntry.id });
+            setDeletingEntry(null);
+          }}
+        >
+          The entry "{deletingEntry.title || dayLabel(deletingEntry.date)}" is deleted and cannot be brought
+          back. What the character remembered from it stays; to remove that as well, use Delete source in
+          Personal Memory.
+        </Confirm>
       )}
     </div>
   );
