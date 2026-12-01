@@ -16,7 +16,7 @@ interface Profile {
 /** How an item came to be remembered: the two write paths, or the user's own entry. */
 export function originLabel(origin: string): string {
   if (origin === "user") return "Entered by you";
-  if (origin === "background") return "Learned in the background";
+  if (origin === "background") return "Learned from a conversation";
   return "Saved during the chat";
 }
 
@@ -106,6 +106,11 @@ export function LearningSection() {
   const status = useLearningStatus().data;
   const [error, setError] = useState<string | null>(null);
   if (!status) return null;
+  const count = (n: number, one: string, many: string) => (n === 0 ? [] : [`${n} ${n === 1 ? one : many}`]);
+  const waiting = [
+    ...count(status.waiting, "conversation", "conversations"),
+    ...count(status.waiting_entries, "journal entry", "journal entries"),
+  ];
   const state = !status.enabled
     ? "Off"
     : status.running
@@ -116,7 +121,7 @@ export function LearningSection() {
   return (
     <section className="section">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h2>Learning from conversations</h2>
+        <h2>Learning from conversations and the journal</h2>
         <span className="row">
           <button className="btn quiet small" onClick={() => nav.openConfig("C11", "memory")}>
             Settings
@@ -124,7 +129,7 @@ export function LearningSection() {
           {status.enabled && (
             <button
               className="btn small"
-              disabled={status.running || (status.waiting === 0 && !status.stopped)}
+              disabled={status.running || (waiting.length === 0 && !status.stopped)}
               onClick={() => {
                 setError(null);
                 op("memory.learn_now").catch((e) => setError(errorText(e)));
@@ -139,9 +144,7 @@ export function LearningSection() {
         <span className={`chip ${status.stopped ? "danger" : status.enabled ? "ok" : ""}`}>{state}</span>
         {status.enabled && (
           <span>
-            {status.waiting === 0
-              ? "Nothing new to read"
-              : `${status.waiting} ${status.waiting === 1 ? "conversation has" : "conversations have"} something new`}
+            {waiting.length === 0 ? "Nothing new to read" : `Something new in ${waiting.join(" and ")}`}
           </span>
         )}
         {status.last_run_at && <span>Last run {formatTime(status.last_run_at)}</span>}
@@ -149,8 +152,9 @@ export function LearningSection() {
       {status.last_result && <p className="hint selectable">{status.last_result}</p>}
       <p className="hint">
         Memory is updated in two ways: the character saves something during a chat, and, when this is on, a
-        chat that has been quiet for {status.idle_minutes} minutes is read once for what was not saved.
-        Private chats and chats with Memory off are never read.
+        chat that has been quiet for {status.idle_minutes} minutes is read once for what was not saved. A
+        journal entry you typed is read the same way, and again when you change its text; an entry saved from
+        a conversation is not. Private chats and chats with Memory off are never read.
       </p>
       {error && <Notice tone="danger">{error}</Notice>}
     </section>

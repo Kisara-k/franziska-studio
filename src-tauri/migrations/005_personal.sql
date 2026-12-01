@@ -43,7 +43,8 @@ CREATE TABLE journal (
   source TEXT NOT NULL DEFAULT 'manual',
   thread_id TEXT,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  learned_body TEXT              -- the body background learning last read; NULL: never read
 );
 
 -- kind: goal (something being worked toward) | aspiration (a hope; not work to schedule)

@@ -39,11 +39,11 @@ export function MemorySettings() {
         />
       </Setting>
       <Setting
-        title="Learn from conversations in the background"
-        hint={`Uses the AI provider after a chat has been quiet for ${status?.idle_minutes ?? 10} minutes, to remember what the character did not save during the chat. Off: only what is saved during a chat is remembered, and what you say meanwhile is not learned from later.`}
+        title="Learn from conversations and the journal in the background"
+        hint={`Uses the AI provider after a chat has been quiet for ${status?.idle_minutes ?? 10} minutes, to remember what the character did not save during the chat, and reads journal entries you typed the same way. Off: only what is saved during a chat is remembered, and what you say or write meanwhile is not learned from later.`}
       >
         <Toggle
-          label="Learn from conversations in the background"
+          label="Learn from conversations and the journal in the background"
           checked={memory.background_learning}
           onChange={(background_learning) => set({ background_learning })}
         />

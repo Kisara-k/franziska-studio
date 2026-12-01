@@ -72,7 +72,7 @@ const TRIGGERS: { kind: Trigger["kind"]; label: string }[] = [
   { kind: "focus_completed", label: "When a focus session completes" },
   { kind: "task_completed", label: "When a task is completed" },
   { kind: "activity", label: "After a long stretch of activity" },
-  { kind: "topic_idle", label: "When an ongoing topic has been quiet" },
+  { kind: "topic_idle", label: "When an ongoing topic has been quiet, or a remembered day arrives" },
 ];
 
 const ACTIONS: { kind: Action["kind"]; label: string }[] = [
@@ -354,7 +354,10 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
         </Field>
       )}
       {t.kind === "topic_idle" && (
-        <Field label="Days without a word about it" hint="Each topic is followed up once, at most one a day.">
+        <Field
+          label="Days without a word about it"
+          hint="Each topic is followed up once, at most one a day. Something remembered about a particular day is followed up on that day or the day after, whatever this number is."
+        >
           {(id) => (
             <input
               id={id}

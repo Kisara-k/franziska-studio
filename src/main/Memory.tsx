@@ -4,6 +4,7 @@ import { Brain, Plus, ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { nav } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
+import { dayLabel } from "../core/ext";
 import { Confirm, Dialog, Empty, Field, Notice, formatTime } from "../design/ui";
 import { LearningSection, ProfileSection, originLabel } from "./MemoryExtras";
 
@@ -15,6 +16,10 @@ interface Memory {
   origin: "user" | "conversation" | "background";
   source_thread: string | null;
   source_excerpt: string | null;
+  /** The journal entry it was learned from; then there is no source conversation. */
+  source_journal: string | null;
+  /** The day it is about, when it is about one. */
+  concerns_on: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -104,16 +109,29 @@ export function MemoryPage() {
                     ) : (
                       <span className="chip ok">Confirmed</span>
                     )}
+                    {m.concerns_on && <span className="chip">Day: {dayLabel(m.concerns_on)}</span>}
                     <span>
-                      {originLabel(m.origin)}, {formatTime(m.updated_at)}
+                      {m.source_journal ? "Learned from your journal" : originLabel(m.origin)},{" "}
+                      {formatTime(m.updated_at)}
                     </span>
-                    {m.source_thread && (
-                      <button className="linkbtn" onClick={() => nav.openMain("P03", m.source_thread)}>
+                    {(m.source_journal || m.source_thread) && (
+                      <button
+                        className="linkbtn"
+                        onClick={() =>
+                          m.source_journal
+                            ? nav.openMain("P07", m.source_journal)
+                            : nav.openMain("P03", m.source_thread)
+                        }
+                      >
                         Open source
                       </button>
                     )}
                   </div>
-                  {m.source_excerpt && <div className="hint selectable">You said: "{m.source_excerpt}"</div>}
+                  {m.source_excerpt && (
+                    <div className="hint selectable">
+                      {m.source_journal ? "You wrote" : "You said"}: "{m.source_excerpt}"
+                    </div>
+                  )}
                 </div>
                 <div className="record-actions">
                   {m.certainty === "tentative" && (
@@ -133,7 +151,7 @@ export function MemoryPage() {
                   <button className="btn small" onClick={() => setAction({ type: "exclude", item: m })}>
                     Exclude
                   </button>
-                  {m.source_thread && (
+                  {(m.source_journal || m.source_thread) && (
                     <button className="btn small" onClick={() => setAction({ type: "source", item: m })}>
                       Delete source
                     </button>
@@ -184,7 +202,7 @@ export function MemoryPage() {
           }}
         >
           "{action.item.content}" is removed from what the character remembers and will not be learned again.
-          The conversation it came from stays as it is.
+          The {action.item.source_journal ? "journal entry" : "conversation"} it came from stays as it is.
         </Confirm>
       )}
       {action?.type === "exclude" && (
@@ -203,8 +221,8 @@ export function MemoryPage() {
       )}
       {action?.type === "source" && (
         <Confirm
-          title="Delete the source conversation?"
-          confirmLabel="Delete conversation"
+          title={action.item.source_journal ? "Delete the journal entry?" : "Delete the source conversation?"}
+          confirmLabel={action.item.source_journal ? "Delete entry" : "Delete conversation"}
           danger
           onClose={() => setAction(null)}
           onConfirm={() => {
@@ -212,8 +230,8 @@ export function MemoryPage() {
             setAction(null);
           }}
         >
-          The whole conversation this came from is deleted, together with everything remembered from it. This
-          cannot be undone.
+          The whole {action.item.source_journal ? "journal entry" : "conversation"} this came from is deleted,
+          together with everything remembered from it. This cannot be undone.
         </Confirm>
       )}
     </div>
