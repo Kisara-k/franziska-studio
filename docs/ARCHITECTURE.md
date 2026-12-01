@@ -373,6 +373,11 @@ initial recommendations, not measured results.
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.
 A replacement should be localized where practical, not costless.
 
+Modularity and coupling are judged between parts with different purposes (the conversation, the
+character, planning, personal records, automation). Closely related features that serve one purpose
+belong in one module and may share files, tables and pages; splitting them adds boundaries without
+making anything easier to change on its own.
+
 | Potential change | Make it manageable now | Do not build now |
 |---|---|---|
 | SQLite to PostgreSQL or another DB | Versioned migrations, module-local queries, stable logical ids, data export and backup, documented DB-specific behavior, tests of operations. | Dual-database support, universal query abstractions. |
