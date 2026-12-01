@@ -2,6 +2,7 @@
 //! registers operations; direct controls and the character use the same ones.
 
 pub mod activity;
+pub mod automations;
 pub mod focus;
 pub mod notifications;
 pub mod personal;
@@ -27,6 +28,7 @@ pub fn ops() -> Vec<OpDef> {
     all.extend(personal::ops());
     all.extend(review::ops());
     all.extend(activity::ops());
+    all.extend(automations::ops());
     all
 }
 

@@ -47,6 +47,8 @@ pub fn tick(core: &Arc<Core>, at: DateTime<Utc>) -> usize {
         }
     }
     delivered += super::tick_more(core, at);
+    // Last, so that a session or task finished in this tick can trigger a rule in it.
+    delivered += super::automations::tick(core, at);
     delivered
 }
 
@@ -59,15 +61,19 @@ pub fn suspended(core: &Core) -> bool {
 /// The next instant something comes due. Modules that are off are left out, or an overdue
 /// record nobody finalizes would keep the loop awake.
 pub fn next_deadline(core: &Core) -> Option<DateTime<Utc>> {
-    let (focus_on, reminders_on) = (
+    let (focus_on, reminders_on, automations_on) = (
         module_enabled(core, "focus"),
         module_enabled(core, "reminders"),
+        module_enabled(core, "automations"),
     );
     let conn = core.db();
     [
         focus_on.then(|| focus::next_deadline(&conn)).flatten(),
         reminders_on
             .then(|| reminders::next_deadline(&conn))
+            .flatten(),
+        automations_on
+            .then(|| super::automations::next_deadline(&conn, Utc::now()))
             .flatten(),
     ]
     .into_iter()

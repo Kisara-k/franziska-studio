@@ -91,6 +91,12 @@ pub const MODULES: &[Module] = &[
         summary: "Key combinations and the shortcut wheel.",
         needs: &[],
     },
+    Module {
+        key: "automations",
+        name: "Automations",
+        summary: "Rules that act or suggest at a time or after an event.",
+        needs: &[],
+    },
 ];
 
 /// The module an operation belongs to, by the prefix of its name.
@@ -108,6 +114,7 @@ pub fn module_of(op_name: &str) -> Option<&'static str> {
         "review" => "reviews",
         "activity" => "activity",
         "shortcut" => "shortcuts",
+        "automation" => "automations",
         _ => return None,
     })
 }

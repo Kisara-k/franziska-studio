@@ -104,7 +104,16 @@ pub fn find(name: &str) -> Option<&'static OpDef> {
 pub fn execute(core: &Arc<Core>, name: &str, input: Value) -> OpResult {
     let op = find(name).ok_or_else(|| OpError::new("unknown_operation", name.to_string()))?;
     crate::capability::check_module(core, op)?;
-    (op.handler)(core, input)
+    let result = (op.handler)(core, input);
+    // A rule that waits for something the user does is looked at right after a change,
+    // not at the scheduler's next wake-up. One atomic read when no such rule exists.
+    if op.risk != Risk::Read
+        && result.is_ok()
+        && core.event_rules.load(std::sync::atomic::Ordering::Relaxed)
+    {
+        core.wake_scheduler();
+    }
+    result
 }
 
 #[cfg(test)]

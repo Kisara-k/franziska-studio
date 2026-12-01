@@ -17,5 +17,6 @@ pub fn context(core: &Core) -> Vec<String> {
 
 /// Runs once after the core is ready and owns the profile.
 pub fn start(core: &Arc<Core>) {
+    crate::ext::automations::reconcile(core);
     crate::ext::scheduler::start(core);
 }
