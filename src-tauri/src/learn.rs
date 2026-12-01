@@ -122,7 +122,7 @@ Reply with JSON only, in this form:
 - action is \"add\" for something new, or \"update\" when the user said something that changes an item already remembered (they moved, changed jobs, changed their mind). For \"update\" give \"replaces\": the id of that item.
 - kind is one of: fact, preference, aspiration, experience, circumstance.
 - Do not add what is already remembered.
-- profile is at most 80 words describing who the user is, written from everything remembered including the new items; leave it empty to keep the current profile.";
+- profile is at most 80 words describing who the user is, written from everything remembered including the new items. Write it when there is no current profile and something is remembered, or when the new items change it; otherwise leave it empty to keep the current profile.";
 
 #[derive(Deserialize)]
 struct Proposal {

@@ -184,7 +184,7 @@ pub fn op_install(core: &Arc<Core>, _input: serde_json::Value) -> crate::core::O
                 .await
                 .unwrap_or(0);
                 let detail = if get(&core).is_some() {
-                    format!("The search model is installed. {made} items were indexed.")
+                    format!("The search model is installed. Items indexed: {made}.")
                 } else {
                     "The files are installed, but the model could not be loaded.".to_string()
                 };
