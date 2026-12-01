@@ -25,15 +25,16 @@ history record.
 ## Open
 | Id | Class | Observed | Where | Since |
 |---|---|---|---|---|
-| I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. Wait for a real request. | `ext/automations.rs` `RULE_OPERATIONS` | 2026-12-01 |
-| I26 | refinement | Memory settings are under Configuration, Data; there is no entry named Memory in Configuration, and looking for one finds nothing. Personal Memory's "Settings" link does lead there. Left open: where a section lives is a design decision (DESIGN, C01 to C12) for the owner. | Configuration navigation | 2026-12-01 |
-| I28 | refinement | M15, from use: whether journal memory helps over weeks is not known yet. A follow-up remark opened with "Morning!" at 22:40, echoing the chat it was added to (seen once). The guidance now asks for the day a strategy was tried (`f6914c2`); whether replies then name it was not checked. | `persona.rs` guidance; `automations.rs` follow-up | 2026-12-01 |
+
+Nothing is open as of 2026-12-02.
 
 ## Accepted
-Checked by the owner and left as it is.
+Checked and left as it is: by the owner, or, where the row says so, decided on the owner's
+instruction to apply the sensible practice.
 
 | Id | Class | Observed | Why it stays | Accepted |
 |---|---|---|---|---|
+| I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. | Decided for the owner, 2026-12-02 ([record](history/records/2026-12-02-memory-section-and-rule-operations.md)): a rule acts with nobody watching, so what it may run stays a short reviewed list (least privilege). An operation is added to the list when a rule that needs it is asked for. | 2026-12-02 |
 | I5 | important | `main` differs from `origin/main` (36 commits ahead, not behind, by the local copy of the remote). | The owner, 2026-12-02: a difference between the local and the remote branch is not an issue. Do not record it as one. | 2026-12-02 |
 | I7 | important | With Wellbeing off the character has no check-in tool and no check-in in its context, but it repeated a check-in the user had typed into an earlier chat, found by searching chats. | The switch governs the tracker, not what was said in conversation. | 2026-12-01 |
 
@@ -41,6 +42,8 @@ Checked by the owner and left as it is.
 | Id | Class | Observed | Fixed in |
 |---|---|---|---|
 | I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `2d60cda`, `f063ed2` |
+| I26 | refinement | Memory settings were under Configuration, Data, with no entry named Memory. Configuration has a Memory section now (C14), beside Personality; Personal Memory's "Settings" opens it. | the commit that adds this line |
+| I28 | refinement | A strategy from the journal was offered with "recently" instead of its date: a journal memory is now dated by its entry in the character's context, and 2 of 3 live replies named the day. A follow-up remark opened with "Morning!" late in the evening, copying an earlier chat: the remark is now told the time, and one live remark at 00:50 after a "Good morning" chat did not copy it. Whether journal memory helps over weeks is a question for use, kept in the handoff's next steps and not an issue. | the commit that adds this line |
 | I1 | important | A break suggestion counted a window left in front as activity. Nothing is recorded now after three minutes without input ([record](history/records/2026-12-01-activity-needs-input.md)). Not observed on a machine left idle. | `e8b98b0` |
 | I3 | refinement | A notification from an automation carried a link to its rule that the notifications panel did not follow. It has "Open Automations" now. | `68cca00` |
 | I8 | refinement | The approval card for saving several tasks read "Create many task needs your approval". | `b77c8b7` |
