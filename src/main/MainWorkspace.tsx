@@ -13,6 +13,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
@@ -20,6 +21,7 @@ import { nav } from "../app/nav";
 import { errorText } from "../core/api";
 import { destinationVisible, landingDestination, modulesFor, setModule, useModules } from "../core/modules";
 import { Empty, Notice } from "../design/ui";
+import { AutomationsPage } from "./Automations";
 import { CharacterHome } from "./CharacterHome";
 import { Conversations } from "./Conversations";
 import { MemoryPage } from "./Memory";
@@ -47,6 +49,7 @@ export const destinations: Destination[] = [
   { id: "P08", label: "Goals", icon: Target, group: "Personal", component: GoalsPage },
   { id: "P09", label: "Reviews", icon: BarChart3, group: "Personal", component: ReviewsPage },
   { id: "P10", label: "Activity History", icon: Activity, group: "Personal", component: ActivityPage },
+  { id: "P12", label: "Automations", icon: Zap, group: "Day", component: AutomationsPage },
 ];
 
 export function destinationLabel(id: string): string {

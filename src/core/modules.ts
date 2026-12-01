@@ -23,6 +23,7 @@ export const DESTINATION_MODULES: Record<string, string[]> = {
   P09: ["reviews"],
   P10: ["activity"],
   P11: ["memory"],
+  P12: ["automations"],
 };
 
 /** What a module adds to the interface, named for the Modules page. */
@@ -39,6 +40,7 @@ export const MODULE_SHOWS: Record<string, string> = {
   reviews: "Reviews",
   activity: "Activity History",
   shortcuts: "Key combinations and the shortcut wheel",
+  automations: "Automations, and what its rules do and report",
 };
 
 export function isOn(enabled: Enabled, key: string): boolean {

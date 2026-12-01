@@ -10,6 +10,9 @@ import { Notice, Setting, Toggle } from "../design/ui";
 interface MemorySetting {
   new_chats_update: boolean;
   background_learning: boolean;
+  learn_window: boolean;
+  learn_from: string;
+  learn_to: string;
 }
 
 export function MemorySettings() {
@@ -56,6 +59,34 @@ export function MemorySettings() {
           label="Learn from conversations in the background"
           checked={memory.background_learning}
           onChange={(background_learning) => set({ background_learning })}
+        />
+      </Setting>
+      <Setting
+        title="Only learn between these times"
+        hint="Keeps background learning, and its use of the AI provider, to part of the day. Learn now in Personal Memory ignores it."
+      >
+        <Toggle
+          label="Limit background learning to a time window"
+          checked={memory.learn_window}
+          disabled={!memory.background_learning}
+          onChange={(learn_window) => set({ learn_window })}
+        />
+        <input
+          className="input"
+          type="time"
+          aria-label="Learn from"
+          value={memory.learn_from}
+          disabled={!memory.learn_window || !memory.background_learning}
+          onChange={(e) => set({ learn_from: e.target.value })}
+        />
+        <span className="muted">to</span>
+        <input
+          className="input"
+          type="time"
+          aria-label="Learn until"
+          value={memory.learn_to}
+          disabled={!memory.learn_window || !memory.background_learning}
+          onChange={(e) => set({ learn_to: e.target.value })}
         />
       </Setting>
       <Setting
