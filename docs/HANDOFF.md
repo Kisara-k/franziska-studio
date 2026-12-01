@@ -57,7 +57,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   2026-12-01 and are under Closed in [ISSUES.md](ISSUES.md) with their commits: I1, I3, I8, I17 to
   I25, I27. `pnpm verify` passed afterwards (20 Vitest, 151 Rust tests, 2 ignored), and the
   interface changes were looked at in the dev build. Still open: I4 (waits for a request), I5
-  (`main` is 27 ahead of `origin/main`, unpushed), I26 (where memory settings live, a design
+  (`main` is 36 ahead of `origin/main`, unpushed), I26 (where memory settings live, a design
   question for the owner), I28 (usefulness over weeks).
 - [not verified] The idle reading behind I1 on a machine left idle; the refusal of an empty
   `journal.write` live (the model did not try it again; a test covers it); `habit.delete` still
