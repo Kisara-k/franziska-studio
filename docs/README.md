@@ -8,7 +8,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 |---|---|---|
 | [VISION.md](VISION.md) | Product intent, the intended experience and product principles | The product direction changes (with the user's agreement) |
 | [SPEC.md](SPEC.md) | Required behavior: objective, journeys, requirements, constraints, acceptance criteria | Requirements change (with the user's agreement) |
-| [SCENARIOS.md](SCENARIOS.md) | Acceptance scenarios S01 to S43 and the rules for running and recording them | A requirement or its expected observable behavior changes |
+| [SCENARIOS.md](SCENARIOS.md) | Acceptance scenarios S01 to S49 and the rules for running and recording them | A requirement or its expected observable behavior changes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How it is built: components, dependencies, interfaces, quality strategy, design decisions (current outcome) | The design changes |
 | [DESIGN.md](DESIGN.md) | Interface specification: surfaces, the main and configuration workspaces, their destinations and sections, navigation, interaction behavior, cross-interface flows | The interface structure or expected behavior changes |
 | [DEFERRED.md](DEFERRED.md) | Topics deliberately set aside: not required, not designed for, not in any milestone (currently data protection, privacy and disclosure control) | The owner defers a topic or adopts one back into the other documents |
@@ -36,13 +36,13 @@ one thing across the whole repository.
 | N | Non-functional requirement | SPEC.md | N1 to N10 (N3 retired) |
 | AC | Acceptance criterion | SPEC.md | AC1 to AC13 (AC4 retired) |
 | J | User journey | SPEC.md | J1 to J7 |
-| S | Acceptance scenario | SCENARIOS.md | S01 to S43 |
+| S | Acceptance scenario | SCENARIOS.md | S01 to S49 |
 | U | Surface (window, panel, tray) | DESIGN.md | U1 to U8 |
 | P | Main-workspace destination | DESIGN.md | P01 to P12 |
 | C | Configuration section | DESIGN.md | C01 to C12 |
 | W | Cross-interface flow | DESIGN.md | W01 to W10 |
 | D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D7 |
-| M | Milestone | PLAN.md | M1 to M14 |
+| M | Milestone | PLAN.md | M1 to M15 |
 | T | Task, local to one detailed plan | plans/ | cite as "M1 T3" |
 | F | Review finding, local to one report | reviews/ | cite with the report |
 

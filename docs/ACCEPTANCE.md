@@ -98,6 +98,13 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 | S46 | passed | Live: a private chat said it cannot save the code word; a new chat did not know it | After a restart |
 | S47 | partial | A capture of the character window shows the full body, the orb above it and the open-palm wave | Motion, states and reduced motion watched live (human) |
 
+## Using what is already recorded
+
+| Id | Status | Observed | Left out |
+|---|---|---|---|
+| S48 | deferred | Not built (PLAN M15) | |
+| S49 | deferred | Not built (PLAN M15) | |
+
 ## S43: a complete day
 **Partial.** Steps 1 to 5 were each observed in the run above, separately and not in one sitting:
 the briefing from real records, low energy leading to a proposal that commits nothing, a task and a
