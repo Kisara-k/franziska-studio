@@ -16,7 +16,7 @@ The character saves the owner from re-explaining: what was written in the journa
 raised around the day it concerns, a bad day gets a proposed lighter plan, what helped before is
 offered again, and questions about a period are answered from what was recorded.
 
-Out of scope: changes to the wellbeing tracker or its module switch, mood scores or an emotion
+Out of scope: changes to the wellbeing tracker or the module switches, mood scores or an emotion
 classifier, stored emotion labels, voice tone, a reaction each time an entry is saved, and
 removing the "not a medical professional" line from the prompt (`persona.rs` `ground_rules`).
 
@@ -34,7 +34,7 @@ under `src-tauri/src/` unless they start with `src/`.
   (l. 221); then it moves the watermark.
 - `INSTRUCTIONS` tells the model to ignore tasks, timers and reminders and never to infer; it has no
   notion of a date.
-- `run` (l. 298) gates on `conversation::background_learning_on` (Memory module and the
+- `run` (l. 298) gates on `conversation::background_learning_on` (the
   `memory.background_learning` setting), restore suspension, the time window (`in_window`), failure
   and unreachable back-off; `run_threads` (l. 339) runs one job `memory.learn` with progress per
   chat. `start` (l. 429) loops every 60 s. "Learn now" (`memory.learn_now`) ignores idle and window.
@@ -50,8 +50,8 @@ under `src-tauri/src/` unless they start with `src/`.
   private chat or one whose memory switch is off. `op_delete_source` (l. 403) deletes the source
   chat and marks its items removed.
 - `for_prompt` (l. 680): profile, `PROMPT_ITEMS` ranked items by `recall::memories`, and the first 5
-  open topics. Assembled by `context::for_prompt` (`context.rs` l. 51) only when the Memory module is
-  on and the chat may read memory.
+  open topics. Assembled by `context::for_prompt` (`context.rs` l. 51) only when
+  the chat may read memory. Memory is always on.
 - Interface: `src/main/Memory.tsx` shows origin, "Open source" and "Delete source" only for
   `source_thread` (l. 110, 136, 211).
 
@@ -64,8 +64,8 @@ under `src-tauri/src/` unless they start with `src/`.
 
 **Follow-ups** (`ext/automations.rs`)
 - Trigger `TopicIdle { days }` (l. 399): the open topic untouched longest, at most one per 20 h
-  per rule, occurrence `rule:<id>:topic:<topic id>:<updated_at>`. Action `FollowUp` (l. 739) needs
-  the Memory module and asks for one optional check-in. Tests: `ext/automations_tests.rs` l. 367,
+  per rule, occurrence `rule:<id>:topic:<topic id>:<updated_at>`. Action `FollowUp` (l. 739)
+  asks for one optional check-in. Tests: `ext/automations_tests.rs` l. 367,
   398.
 
 **Planning** (`ext/planner.rs`, `ext/tasks.rs`)
@@ -97,8 +97,8 @@ under `src-tauri/src/` unless they start with `src/`.
    separate journal memory, which would be a second place to correct and forget.
 2. **Only entries with `source = 'manual'` are learned.** What led to a chat-written entry was open
    to learning from that chat, under its switches, and the entry text is the model's wording. An
-   edited chat-written entry keeps its source and stays unlearned. No new setting: the Memory and
-   Journal modules, background learning and its time window apply. Existing entries are learned
+   edited chat-written entry keeps its source and stays unlearned. No new setting: the Personal
+   module, background learning and its time window apply. Existing entries are learned
    like new ones (test data only).
 3. **A follow-up day belongs to a memory** (`concerns_on`), not to a topic: memory already has
    remove, exclude and blocking rules, and a deleted topic would be recreated on the next read.
@@ -119,6 +119,11 @@ under `src-tauri/src/` unless they start with `src/`.
    left out and which days have no entry. It needs a chat that may read memory, and omits entries
    whose `thread_id` is a private chat or a chat that no longer exists.
 9. **No hashing dependency.** Change detection compares the body with the body last learned.
+10. **Modules** ([record](../history/records/2026-12-01-two-modules.md)): the journal belongs to
+    Personal; Memory, Tasks and Planner are always on. With Personal off, nothing new is learned
+    from entries and `journal.read` is not offered, but memories already learned from entries stay
+    and are used, as with ISSUES I7. "Delete source" still deletes the entry while Personal is off:
+    the user may change records of a module that is off. Lighter plans and follow-ups need no check.
 
 ## Design
 
@@ -140,7 +145,7 @@ under `src-tauri/src/` unless they start with `src/`.
   entry is gone or its body changed; otherwise applies items as `learn_thread` does and sets
   `learned_body` to the body that was read. The grounding check compares with the part sent.
 - `run`/`run_threads` take both sources in one job, renamed "Learn from conversations and the
-  journal", with progress per chat or entry. Journal learning also needs the Journal module on.
+  journal", with progress per chat or entry. Journal learning also needs Personal on.
 - `JOURNAL_INSTRUCTIONS`: as `INSTRUCTIONS`, but the text is "a journal entry the user wrote on
   <date>"; also keep coming events, worries and things tried with how they went; an item about a
   particular day gives `concerns_on`, resolved against the entry's date, only when the day is clear;
@@ -203,9 +208,9 @@ one commit with `pnpm verify` passing.
 |---|---|---|---|
 | T1 | Fix I6 | | Live: a bad-day message under "advise" gets concrete steps and under "listen" does not (S06); tests above; I6 closed |
 | T2 | Data changes and conversion | | Column sets match a fresh database; counts unchanged |
-| T3 | Learning from typed entries, sources in Personal Memory | T2 | Tests: learned once; body edit re-read; title-only edit not; chat-written entry, Journal off, Memory off and learning off learn nothing; excluded and removed items do not return; edit or delete during a run stores nothing; long entry split; delete source removes the entry and its items |
+| T3 | Learning from typed entries, sources in Personal Memory | T2 | Tests: learned once; body edit re-read; title-only edit not; chat-written entry, Personal off and learning off learn nothing; excluded and removed items do not return; edit or delete during a run stores nothing; long entry split; delete source removes the entry and its items |
 | T4 | Days in prompt and follow-up rule | T3 | Tests: a near-day memory is in the prompt with many newer items; outside the window it is not; the rule raises it once and sets `raised_at` |
-| T5 | `journal.read` | | Tests: range, default range, cap and `omitted`, `empty_days`, Journal off, chat without memory use, private-chat entry omitted |
+| T5 | `journal.read` | | Tests: range, default range, cap and `omitted`, `empty_days`, Personal off, chat without memory use, private-chat entry omitted |
 | T6 | "What worked" guidance | T3 | Live: a strategy written in an entry is offered later with its date (S18) |
 | T7 | Lighter plan | T1 | Test: `task.update` with `planned_date` from a chat is refused, from the interface allowed; live: the plan changes only after approval (S09) |
 | T8 | Gate run and documents | all | S48, S49, S06, S09, S18, private branch of S46 recorded in ACCEPTANCE; ARCHITECTURE (memory sources), DESIGN (Personal Memory sources), HANDOFF and a history record for decisions 2, 3 and 5 |
