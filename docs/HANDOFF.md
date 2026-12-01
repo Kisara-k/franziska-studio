@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-01
 branch: main
-history: [2026-12-01-profiles-set-aside, 2026-12-01-live-memory-checks-and-orb-backing]
+history: [2026-12-01-wave-hop-and-orb-motion, 2026-12-01-profiles-set-aside]
 plan: docs/PLAN.md
 ---
 
@@ -26,8 +26,8 @@ aside; see [DEFERRED.md](DEFERRED.md).
   chats filters `mode = 'normal'` and never indexes a private chat.
 
 ## State
-- [verified, 2026-12-01] `pnpm verify` passes: type-check, ESLint, Prettier, 18 Vitest tests,
-  `cargo fmt`, `cargo clippy -D warnings`, 115 Rust tests (2 ignored: the speech and the embedding
+- [verified, 2026-12-01] `pnpm verify` passes: type-check, ESLint, Prettier, 23 Vitest tests,
+  `cargo fmt`, `cargo clippy -D warnings`, 116 Rust tests (2 ignored: the speech and the embedding
   round trips, which need their models).
 - [verified, live model, dev data] **M12, what was open**: the reply in each chat mode, cross-chat
   search, background learning and "Learn now"; the search-model download from Configuration, Data
@@ -36,6 +36,12 @@ aside; see [DEFERRED.md](DEFERRED.md).
 - [verified] **M13, what was open**: the orb on a bright background (nearly invisible; it now has
   a dark backing), motion across captures a second apart, click-through in two runs started the
   moment the character window appeared.
+- [verified, dev build] **Motion fixes**: the wave shows the open palm with the forearm upright,
+  the hop keeps the feet planted except in the air, resting hands clear the skirt; the orb has a
+  motion setting (system, lively, gentle, still) and floats, ripples and follows the head on a
+  spring. It looked static here because Windows animation effects are off
+  ([record](history/records/2026-12-01-wave-hop-and-orb-motion.md)). The dev profile's orb motion
+  is set to lively.
 - [verified, test] An unprompted reply (the remark after a completed focus session) took the
   database lock twice and hung the core; fixed, and the new test timed out on the old code.
 - [verified, earlier] M11 (S44), M13 (S47) and idle resource use, as recorded in
@@ -67,7 +73,8 @@ aside; see [DEFERRED.md](DEFERRED.md).
 ## Next steps
 1. Use the packaged build and note what breaks or annoys; watch the character's motion and drag
    and resize it by hand.
-2. Measure idle use once more with the orb shown (`scripts/measure-idle.ps1`).
+2. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`): an idle
+   3D character with a moving orb is now drawn at 20 frames a second instead of 12.
 3. Write the detailed plan for M8 in `docs/plans/` before starting it.
 
 ## Blockers and open questions
@@ -91,6 +98,10 @@ Last verification run: 2026-12-01, `pnpm verify`, passed.
 - `ort` needs ONNX Runtime 1.24 or newer; the DLL's source is pinned in `embed.rs`. A static
   ONNX Runtime cannot be linked beside the speech library's.
 - A VRM 0.x model mirrors bone x and z; set generated rotations through `turn` in `VrmAvatar.tsx`.
+  In a dev build `window.__avatar` in the character window plays a gesture and reports the right
+  arm, palm, feet and orb position, for checking motion by numbers.
+- In three.js a group's `renderOrder` applies to all inside it, nested groups included: the orb's
+  inner group must share its order or the dark backing covers the glow.
 - A release build for the test profile (`pnpm tauri build --config src-tauri/tauri.test.conf.json
   --no-bundle`) overwrites the personal release executable; run `pnpm app:build` afterwards.
 - Vite's watcher sometimes misses a file rewritten by a script followed by Prettier; touch the file

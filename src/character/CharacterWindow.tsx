@@ -162,6 +162,7 @@ export function CharacterWindow() {
             gestures: (play) => (gesture.current = play),
             orb: character.orb,
             orbIntensity: character.orb_intensity,
+            orbMotion: character.orb_motion,
             hitTest: (test) => (hit.current = test),
           }}
         />

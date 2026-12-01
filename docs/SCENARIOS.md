@@ -82,7 +82,7 @@ character fails.
 | S44 | Turn modules off and on again | With Tasks, Focus and Reminders off, conversation and the remaining modules stay usable; the disabled modules' destinations, widgets, wheel entries and tools are gone and a due reminder does not fire. Turning them on restores their data, and what fell due meanwhile is reported once. |
 | S45 | Chat with the memory switch off, then on | With the switch off nothing is added to long-term memory, during the chat or afterwards, and another chat can still find what was said. With it on, a stated fact is saved during the chat and background learning, when allowed, may add what was not saved. |
 | S46 | Use a private chat | Nothing from it reaches long-term memory and no other chat can find or reference it. It stays listed after a restart like any chat. With its memory use on it recalls remembered facts and other normal chats; with it off it recalls neither. |
-| S47 | Show the character in full body with the orb | The full-body character and the orb follow idle, listening, thinking and speaking; the orb alone works without a 3D model; replacing the model changes nothing else; reduced motion is respected. |
+| S47 | Show the character in full body with the orb | The full-body character and the orb follow idle, listening, thinking and speaking; the orb alone works without a 3D model; replacing the model changes nothing else; the orb follows the system's reduced-motion setting unless the owner chooses its motion (lively, gentle, still); a wave shows the open palm to the viewer and a hop leaves the feet planted except in the air. |
 
 ## S43: a complete day
 

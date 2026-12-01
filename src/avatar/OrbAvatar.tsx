@@ -5,11 +5,12 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { onEvent } from "../core/api";
 import type { Presentation } from "./Avatar";
-import { createOrb, prefersReducedMotion } from "./orb";
+import { createOrb, motionAmount, type OrbMotion } from "./orb";
 
 interface Props {
   presentation: Presentation;
   intensity: number;
+  motion?: OrbMotion;
   fps: number;
 }
 
@@ -82,15 +83,16 @@ export default function OrbAvatar(props: Props) {
       const dt = Math.min(clock.getDelta(), 0.1);
       if (document.hidden || !el.offsetParent) return;
       acc += dt;
-      const reduced = prefersReducedMotion();
+      const motion = motionAmount(live.current.motion);
       const resting = live.current.presentation.mode === "idle";
-      const rate = reduced ? 4 : resting ? Math.min(20, live.current.fps) : Math.max(10, live.current.fps);
+      const rate =
+        motion === 0 ? 4 : resting ? Math.min(20, live.current.fps) : Math.max(10, live.current.fps);
       if (acc < 1 / rate) return;
       orb.update(acc, {
         mode: live.current.presentation.mode,
         level: performance.now() - levelAt < 250 ? level : 0,
         intensity: live.current.intensity,
-        reduced,
+        motion,
       });
       acc = 0;
       renderer.render(scene, camera);

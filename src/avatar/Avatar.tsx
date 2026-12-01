@@ -2,6 +2,7 @@
 // desktop surface, the Character destination and the Character Setup preview.
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { OrbMotion } from "./orb";
 import type { Gesture, VrmOptions } from "./VrmAvatar";
 import "./avatar.css";
 
@@ -34,6 +35,7 @@ export interface AvatarOptions {
   /** The orb: beside the character ("with"), in its place ("only") or not at all. */
   orb?: "off" | "with" | "only";
   orbIntensity?: number;
+  orbMotion?: OrbMotion;
   hitTest?: VrmOptions["hitTest"];
 }
 
@@ -50,6 +52,7 @@ export function Avatar(props: {
         <OrbAvatar
           presentation={props.presentation}
           intensity={props.options?.orbIntensity ?? 1}
+          motion={props.options?.orbMotion}
           fps={props.options?.fps ?? 30}
         />
       </Suspense>
@@ -105,6 +108,7 @@ function Figure(props: {
               globalCursor: props.options?.globalCursor,
               orb: props.options?.orb === "with",
               orbIntensity: props.options?.orbIntensity,
+              orbMotion: props.options?.orbMotion,
               hitTest: props.options?.hitTest,
             }}
             gestures={props.options?.gestures}

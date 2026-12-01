@@ -7,7 +7,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onEvent } from "../core/api";
 import type { Presentation } from "./Avatar";
-import { createOrb, prefersReducedMotion } from "./orb";
+import { HOP_LENGTH, hopAt, WAVE_ELBOW, WAVE_LENGTH, WAVE_UPPER, wavePose } from "./gestures";
+import { createOrb, motionAmount, type OrbMotion } from "./orb";
 
 export interface VrmOptions {
   /** "upper" frames head to waist, "full" the whole body. */
@@ -21,6 +22,7 @@ export interface VrmOptions {
   /** Draw the orb above the character's head. */
   orb?: boolean;
   orbIntensity?: number;
+  orbMotion?: OrbMotion;
   /**
    * Receives a test for whether a point of the view (-1 to 1 on both axes, y up) is on the
    * character or the orb. The desktop window uses it to let clicks elsewhere pass through.
@@ -88,11 +90,17 @@ export default function VrmAvatar(props: Props) {
     scene.add(orb.group);
     /** Room kept above the head for the orb, in metres. */
     const ORB_ROOM = 0.66;
+    // Where the orb rests above the head, and its spring: it follows the head when the
+    // character sways or hops, a moment late and with a small overshoot.
+    const orbHome = new THREE.Vector3();
+    const orbVelocity = new THREE.Vector3();
+    const headAt = new THREE.Vector3();
 
     let vrm: VRM | null = null;
     let mixer: THREE.AnimationMixer | null = null;
     const clips: Record<string, THREE.AnimationAction> = {};
     let activeClip: THREE.AnimationAction | null = null;
+    let headX = 0;
     let headY = 1.4;
     let height = 1.6;
     let mirror = 1;
@@ -124,7 +132,8 @@ export default function VrmAvatar(props: Props) {
       const visible = 2 * distance * Math.tan(fov / 2);
       const centerY = full ? (top + bottom) / 2 : top - visible / 2;
       orb.group.visible = withOrb;
-      orb.group.position.set(0, height + ORB_ROOM * 0.52, 0);
+      orbHome.set(0, height + ORB_ROOM * 0.52, 0);
+      if (!vrm) orb.group.position.copy(orbHome);
       camera.position.set(0, centerY, distance);
       camera.lookAt(0, centerY, 0);
       camera.updateProjectionMatrix();
@@ -156,7 +165,11 @@ export default function VrmAvatar(props: Props) {
         if (loaded.lookAt) loaded.lookAt.target = lookTarget;
         loaded.scene.updateMatrixWorld(true);
         const head = loaded.humanoid.getNormalizedBoneNode("head");
-        if (head) headY = head.getWorldPosition(new THREE.Vector3()).y;
+        if (head) ({ x: headX, y: headY } = head.getWorldPosition(new THREE.Vector3()));
+        // The wave turns the forearm and the hand about their length before bending them,
+        // which needs the twist applied first.
+        for (const name of ["rightLowerArm", "rightHand"] as const)
+          loaded.humanoid.getNormalizedBoneNode(name)?.rotation.reorder("ZYX");
         const box = new THREE.Box3().setFromObject(loaded.scene);
         height = Math.max(box.max.y, headY + 0.12);
         lookTarget.position.set(0, headY, 2);
@@ -191,10 +204,14 @@ export default function VrmAvatar(props: Props) {
     let blink = 0;
     let nextBlink = 2;
     let gesture: { name: Gesture; t: number } | null = null;
+    let hopPose = { crouch: 0, lift: 0, air: 0 };
     let time = 0;
-    const armDown = { value: 1.45 };
+    // Arms hang about 15 degrees out from the body, enough to clear a flared skirt or coat.
+    const armDown = { value: 1.31 };
 
     function play(name: Gesture) {
+      // The orb answers a greeting or a hop with a quick spin.
+      if (name !== "nod") orb.nudge();
       if (name === "wave" && clips.wave) {
         clips.wave.reset().setLoop(THREE.LoopOnce, 1).play();
         return;
@@ -202,6 +219,31 @@ export default function VrmAvatar(props: Props) {
       gesture = { name, t: 0 };
     }
     live.current.gestures?.(play);
+    // Development builds expose the pose for scripts/devtools.mjs: play a gesture, and read
+    // where the right arm points and which way its palm faces, in view space (z toward the viewer).
+    if (import.meta.env.DEV) {
+      const along = (name: VRMHumanBoneName, local: THREE.Vector3) => {
+        const node = vrm?.humanoid.getNormalizedBoneNode(name);
+        if (!node) return null;
+        const v = local.clone().applyQuaternion(node.getWorldQuaternion(new THREE.Quaternion()));
+        return [v.x, v.y, v.z].map((n) => Math.round(n * 100) / 100);
+      };
+      (window as unknown as Record<string, unknown>).__avatar = {
+        play,
+        pose: () => ({
+          gesture: gesture && { ...gesture },
+          // The rig points the right arm along -x at rest (+x for a VRM 0.x model's own frame,
+          // which is turned to face the viewer), and its palms face down.
+          upperArm: along("rightUpperArm", new THREE.Vector3(-mirror, 0, 0)),
+          lowerArm: along("rightLowerArm", new THREE.Vector3(-mirror, 0, 0)),
+          palm: along("rightHand", new THREE.Vector3(0, -1, 0)),
+          feet: (["leftFoot", "rightFoot"] as const).map(
+            (name) => Math.round((bone(name)?.getWorldPosition(new THREE.Vector3()).y ?? 0) * 1000) / 1000,
+          ),
+          orb: orb.group.position.toArray().map((n) => Math.round(n * 1000) / 1000),
+        }),
+      };
+    }
 
     const offLevel = onEvent("voice.level", (p: { source: string; level: number }) => {
       if (p.source === "output") {
@@ -352,20 +394,27 @@ export default function VrmAvatar(props: Props) {
           look.yaw * 0.5,
           tilt + talk * Math.sin(time * 2.1) * 0.02,
         );
-        const hop = gesture?.name === "hop" ? Math.sin(Math.min(1, gesture.t / 0.4) * Math.PI) * 0.035 : 0;
+        // A hop is crouch, spring up with straight legs, land and give: the hips drop by
+        // what the bent knees take off the legs, so the feet stay on the floor except in the air.
+        hopPose = gesture?.name === "hop" ? hopAt(gesture.t) : { crouch: 0, lift: 0, air: 0 };
+        const crouch = hopPose.crouch * 0.5;
 
         // Lower body: the weight moves slowly from one leg to the other. The hips slide
         // and tip toward the standing leg while both legs lean back the other way, so the
-        // feet stay where they are; the free leg's knee softens, and both bend for a hop.
+        // feet stay where they are; the free leg's knee softens.
         const shift = Math.sin(time * 0.42) * (mode === "thinking" ? 0.5 : 1);
         const legLength = Math.max(0.3, (hips?.userData.restY ?? height * 0.52) as number);
         const slide = shift * 0.016;
         const lean = Math.atan2(slide, legLength);
         const tip = shift * 0.022;
-        const crouch = gesture?.name === "hop" ? Math.sin(Math.min(1, gesture.t / 0.25) * Math.PI) * 0.22 : 0;
+        const sink = legLength * (1 - Math.cos(crouch / 2));
         if (hips) {
           hips.position.y =
-            (hips.userData.restY ??= hips.position.y) + hop + breath * 0.002 - Math.abs(shift) * 0.003;
+            (hips.userData.restY ??= hips.position.y) +
+            hopPose.lift -
+            sink +
+            breath * 0.002 -
+            Math.abs(shift) * 0.003;
           hips.position.x = (hips.userData.restX ??= hips.position.x) + slide * mirror;
           turn("hips", 0, sway * 0.015, tip);
         }
@@ -375,33 +424,38 @@ export default function VrmAvatar(props: Props) {
           const knee = soften(side);
           turn(`${name}UpperLeg`, -knee * 0.5, 0, lean - tip);
           turn(`${name}LowerLeg`, knee, 0, 0);
-          turn(`${name}Foot`, -knee * 0.5, 0, -lean);
+          // In the air the toes point down a little.
+          turn(`${name}Foot`, -knee * 0.5 + hopPose.air * 0.25, 0, -lean);
         });
 
         // Arms: relaxed at the sides, with small state-dependent poses.
-        const waving =
-          gesture?.name === "wave"
-            ? Math.sin(Math.min(1, gesture.t / 0.35) * (Math.PI / 2)) *
-              (gesture.t > 1.7 ? Math.max(0, 1 - (gesture.t - 1.7) / 0.4) : 1)
-            : 0;
+        const wave = gesture?.name === "wave" ? wavePose(gesture.t) : { raise: 0, swing: 0, flick: 0 };
+        const waving = wave.raise;
         const think = mode === "thinking" ? 1 : 0;
-        const d = armDown.value;
+        const d = armDown.value - hopPose.air * 0.3;
         turn("leftUpperArm", 0, 0, -d + 0.02 * breath + talk * 0.05 * Math.sin(time * 2.3));
         turn("leftLowerArm", 0, -0.12 - talk * 0.25 * (0.5 + 0.5 * Math.sin(time * 2.9)), 0);
-        // Right arm: down at rest, raised to wave, bent toward the chin while thinking.
-        const ruZ = d - waving * (d + 0.9) - think * 0.25;
-        turn("rightUpperArm", think * -0.5, 0, ruZ + 0.02 * breath);
+        // Right arm: down at rest, bent toward the chin while thinking. To wave, the upper arm
+        // goes out and a little forward to just below the shoulder, the elbow bends so the
+        // forearm stands up, forearm and wrist turn the palm to the viewer, and the forearm
+        // swings side to side about the elbow with the hand trailing it.
+        const ruZ = d + waving * (WAVE_UPPER - d) - think * 0.25 * (1 - waving);
+        turn("rightUpperArm", think * -0.5 * (1 - waving), waving * 0.25, ruZ + 0.02 * breath);
         turn(
           "rightLowerArm",
-          0,
-          0.12 + think * 1.9 + talk * 0.2 * (0.5 + 0.5 * Math.sin(time * 2.5 + 1)),
-          waving * (0.5 + Math.sin(gesture ? gesture.t * 11 : 0) * 0.45),
+          waving * -0.7,
+          (0.12 + think * 1.9 + talk * 0.2 * (0.5 + 0.5 * Math.sin(time * 2.5 + 1))) * (1 - waving),
+          waving * (WAVE_ELBOW - WAVE_UPPER) + wave.swing,
         );
-        turn("rightHand", 0, 0, waving * 0.2);
+        turn("rightHand", waving * -0.85, 0, wave.flick);
+        // The head tips toward the raised hand and the chest leans a touch away from it.
+        bone("head")?.rotateZ(waving * 0.07 * mirror);
+        bone("chest")?.rotateZ(-waving * 0.03 * mirror);
       }
       if (gesture) {
         gesture.t += dt;
-        if (gesture.t > (gesture.name === "wave" ? 2.2 : 1.3)) gesture = null;
+        const length = gesture.name === "wave" ? WAVE_LENGTH : gesture.name === "hop" ? HOP_LENGTH : 1.3;
+        if (gesture.t > length) gesture = null;
       }
 
       // Face: expression, blink and mouth.
@@ -440,13 +494,36 @@ export default function VrmAvatar(props: Props) {
         manager.setValue("oh", hasAudio ? Math.max(0, 0.3 - mouth) * 0.3 * Math.min(1, voiceLevel * 20) : 0);
       }
       vrm.update(dt);
-      if (opts.orb)
+      if (opts.orb) {
+        const motion = motionAmount(opts.orbMotion);
+        // The orb's spring pulls it toward its place above the head as the head moves.
+        const head = bone("head");
+        const target = orbHome.clone();
+        if (head && motion > 0) {
+          head.getWorldPosition(headAt);
+          target.x += headAt.x - headX;
+          target.y += headAt.y - headY;
+        }
+        if (motion > 0) {
+          const stiffness = 55;
+          const damping = 6.5;
+          const p = orb.group.position;
+          orbVelocity.addScaledVector(target.clone().sub(p), stiffness * dt);
+          orbVelocity.multiplyScalar(Math.exp(-damping * dt));
+          p.addScaledVector(orbVelocity, dt);
+          // Never far from home, whatever the frame rate did.
+          p.sub(orbHome).clampLength(0, 0.08).add(orbHome);
+        } else {
+          orb.group.position.copy(orbHome);
+          orbVelocity.set(0, 0, 0);
+        }
         orb.update(dt, {
           mode,
           level: performance.now() - voiceAt < 250 ? voiceLevel : 0,
           intensity: opts.orbIntensity ?? 1,
-          reduced: prefersReducedMotion(),
+          motion,
         });
+      }
     }
 
     // Render only while visible, at a capped rate.
@@ -458,11 +535,14 @@ export default function VrmAvatar(props: Props) {
       const dt = Math.min(clock.getDelta(), 0.1);
       if (document.hidden || !el.offsetParent) return;
       acc += dt;
-      // A character that is only idling, with nothing to follow, is drawn at a low rate.
+      // A character that is only idling, with nothing to follow, is drawn at a low rate;
+      // a little higher while the orb above it moves, as the orb alone is drawn.
       const resting =
         live.current.presentation.mode === "idle" && !gesture && performance.now() - pointerAt > 1500;
+      const { orb: withOrb, orbMotion } = live.current.options;
+      const restRate = withOrb && motionAmount(orbMotion) > 0 ? 20 : 12;
       const step =
-        1 / (resting ? Math.min(12, live.current.options.fps) : Math.max(10, live.current.options.fps));
+        1 / (resting ? Math.min(restRate, live.current.options.fps) : Math.max(10, live.current.options.fps));
       if (acc < step) return;
       frame();
       animate(acc);

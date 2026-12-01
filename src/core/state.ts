@@ -35,6 +35,8 @@ export interface CharacterState {
   /** The orb: beside the character, in its place, or not shown. */
   orb: "off" | "with" | "only";
   orb_intensity: number;
+  /** How the orb moves: as the system asks, or always lively, gentle or still. */
+  orb_motion: "system" | "lively" | "gentle" | "still";
   pack: CharacterPack;
   selected: string;
   problem: string | null;
