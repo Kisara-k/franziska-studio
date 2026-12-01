@@ -43,14 +43,16 @@ pub fn context(core: &Core) -> Vec<String> {
     if crate::capability::module_enabled(core, "planner") {
         parts.push(planner::summary_for_prompt(core));
     }
-    if crate::capability::module_enabled(core, "habits")
-        || crate::capability::module_enabled(core, "wellbeing")
-    {
-        parts.push(personal::summary_for_prompt(core));
+    if crate::capability::module_enabled(core, "habits") {
+        parts.push(personal::habits_for_prompt(core));
+    }
+    if crate::capability::module_enabled(core, "wellbeing") {
+        parts.push(personal::wellbeing_for_prompt(core));
     }
     if crate::capability::module_enabled(core, "reminders") {
         parts.push(reminders::summary_for_prompt(core));
     }
+    parts.retain(|p| !p.trim().is_empty());
     vec![format!(
         "Current state of the application (authoritative; never contradict it):\n{}",
         parts.join("\n")

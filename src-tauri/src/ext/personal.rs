@@ -536,7 +536,8 @@ fn op_outcome_delete(core: &Arc<Core>, input: Value) -> OpResult {
     Ok(json!({ "deleted": true }))
 }
 
-pub fn summary_for_prompt(core: &Core) -> String {
+/// Habits for the character's context. Belongs to the Habits module alone.
+pub fn habits_for_prompt(core: &Core) -> String {
     let conn = core.db();
     let mut lines = Vec::new();
     if let Ok(list) = habits(&conn, &today()) {
@@ -549,6 +550,14 @@ pub fn summary_for_prompt(core: &Core) -> String {
             lines.push(format!("Habits still open today: {}.", due.join(", ")));
         }
     }
+    lines.join("\n")
+}
+
+/// The latest check-in for the character's context. Belongs to the Wellbeing module
+/// alone: with Wellbeing off, no check-in reaches a prompt.
+pub fn wellbeing_for_prompt(core: &Core) -> String {
+    let conn = core.db();
+    let mut lines = Vec::new();
     if let Ok(recent) = checkins(&conn, 2)
         && let Some(latest) = recent.first()
     {
@@ -782,7 +791,7 @@ mod tests {
         let list = execute(&core, "checkin.list", Value::Null).unwrap();
         assert_eq!(list[0]["source"], "conversation");
         assert!(list[0]["mood"].is_null());
-        let summary = summary_for_prompt(&core);
+        let summary = wellbeing_for_prompt(&core);
         assert!(
             summary.contains("the user's own report") && summary.contains("energy 2/5"),
             "{summary}"

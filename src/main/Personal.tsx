@@ -890,18 +890,19 @@ export function GoalsPage() {
 
 interface Review {
   period: { days: number; from: string; to: string };
+  /** A module that is off contributes no field: its part of the page is not drawn. */
   measured: {
-    tasks_completed: number;
-    tasks_created: number;
-    tasks_open_now: number;
-    focus_sessions: number;
-    focus_sessions_completed: number;
-    focus_minutes: number;
-    focus_by_task: { name: string; minutes: number }[];
-    habits: { name: string; status: string; days_done: number }[];
-    journal_entries: number;
+    tasks_completed?: number;
+    tasks_created?: number;
+    tasks_open_now?: number;
+    focus_sessions?: number;
+    focus_sessions_completed?: number;
+    focus_minutes?: number;
+    focus_by_task?: { name: string; minutes: number }[];
+    habits?: { name: string; status: string; days_done: number }[];
+    journal_entries?: number;
   };
-  self_reported: {
+  self_reported?: {
     checkins: number;
     mood: { average: number | null; reports: number };
     energy: { average: number | null; reports: number };
@@ -971,55 +972,69 @@ export function ReviewsPage() {
         </div>
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="grid-2">
-          <section className="section">
-            <h3>Recorded</h3>
-            <h2>Tasks and focus</h2>
-            <div className="setting">
-              <div className="label">Tasks completed</div>
-              <div className="control">
-                {m.tasks_completed} ({m.tasks_created} created, {m.tasks_open_now} open now)
-              </div>
-            </div>
-            <div className="setting">
-              <div className="label">Focus time</div>
-              <div className="control">
-                {minutesText(m.focus_minutes * 60000)} in {m.focus_sessions}{" "}
-                {m.focus_sessions === 1 ? "session" : "sessions"}
-              </div>
-            </div>
-            {m.focus_by_task.map((t) => (
-              <div className="setting" key={t.name}>
-                <div className="label muted truncate">{t.name}</div>
-                <div className="control">{minutesText(t.minutes * 60000)}</div>
-              </div>
-            ))}
-            <div className="setting">
-              <div className="label">Journal entries</div>
-              <div className="control">{m.journal_entries}</div>
-            </div>
-          </section>
-          <section className="section">
-            <h3>Recorded</h3>
-            <h2>Habits</h2>
-            {m.habits.length === 0 && <p className="hint">No habits.</p>}
-            {m.habits.map((h) => (
-              <div className="setting" key={h.name}>
-                <div className="label">{h.name}</div>
-                <div className="control">
-                  {h.status === "paused" ? "Paused" : `${h.days_done} ${h.days_done === 1 ? "day" : "days"}`}
+          {(m.tasks_completed != null || m.focus_minutes != null || m.journal_entries != null) && (
+            <section className="section">
+              <h3>Recorded</h3>
+              <h2>Work and records</h2>
+              {m.tasks_completed != null && (
+                <div className="setting">
+                  <div className="label">Tasks completed</div>
+                  <div className="control">
+                    {m.tasks_completed} ({m.tasks_created} created, {m.tasks_open_now} open now)
+                  </div>
                 </div>
-              </div>
-            ))}
-          </section>
+              )}
+              {m.focus_minutes != null && (
+                <div className="setting">
+                  <div className="label">Focus time</div>
+                  <div className="control">
+                    {minutesText(m.focus_minutes * 60000)} in {m.focus_sessions}{" "}
+                    {m.focus_sessions === 1 ? "session" : "sessions"}
+                  </div>
+                </div>
+              )}
+              {(m.focus_by_task ?? []).map((t) => (
+                <div className="setting" key={t.name}>
+                  <div className="label muted truncate">{t.name}</div>
+                  <div className="control">{minutesText(t.minutes * 60000)}</div>
+                </div>
+              ))}
+              {m.journal_entries != null && (
+                <div className="setting">
+                  <div className="label">Journal entries</div>
+                  <div className="control">{m.journal_entries}</div>
+                </div>
+              )}
+            </section>
+          )}
+          {m.habits && (
+            <section className="section">
+              <h3>Recorded</h3>
+              <h2>Habits</h2>
+              {m.habits.length === 0 && <p className="hint">No habits.</p>}
+              {m.habits.map((h) => (
+                <div className="setting" key={h.name}>
+                  <div className="label">{h.name}</div>
+                  <div className="control">
+                    {h.status === "paused"
+                      ? "Paused"
+                      : `${h.days_done} ${h.days_done === 1 ? "day" : "days"}`}
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
-        <section className="section">
-          <h3>Reported by you</h3>
-          <h2>Wellbeing</h2>
-          {reported("Mood", s.mood)}
-          {reported("Energy", s.energy)}
-          {reported("Stress", s.stress)}
-          {reported("Sleep", s.sleep_hours, " h")}
-        </section>
+        {s && (
+          <section className="section">
+            <h3>Reported by you</h3>
+            <h2>Wellbeing</h2>
+            {reported("Mood", s.mood)}
+            {reported("Energy", s.energy)}
+            {reported("Stress", s.stress)}
+            {reported("Sleep", s.sleep_hours, " h")}
+          </section>
+        )}
         <section className="section">
           <h3>What these numbers cannot tell</h3>
           {review.caveats.map((c) => (
