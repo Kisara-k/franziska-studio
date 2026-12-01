@@ -204,18 +204,17 @@ fn set_target(core: &Core, input: &Value) -> Result<Value, OpError> {
     for change in input["changes"].as_array().into_iter().flatten() {
         let task = tasks::get(&conn, change["task_id"].as_str().unwrap_or(""))?;
         let date = change["planned_date"].as_str().unwrap_or("");
-        let when = match (
-            date.is_empty(),
-            change["planned_time"].as_str().filter(|t| !t.is_empty()),
-        ) {
-            (true, _) => "off the plan".to_string(),
-            (false, Some(time)) => format!("{date} {time}"),
-            (false, None) => date.to_string(),
-        };
-        names.push(format!(
-            "{} to {when}",
-            task["title"].as_str().unwrap_or("")
-        ));
+        let title = task["title"].as_str().unwrap_or("");
+        names.push(
+            match (
+                date.is_empty(),
+                change["planned_time"].as_str().filter(|t| !t.is_empty()),
+            ) {
+                (true, _) => format!("take \"{title}\" off the plan"),
+                (false, Some(time)) => format!("\"{title}\" on {date} at {time}"),
+                (false, None) => format!("\"{title}\" on {date}"),
+            },
+        );
         state.push(json!([
             task["id"],
             task["planned_date"],
@@ -299,7 +298,9 @@ pub fn next(core: &Core) -> Result<Value, OpError> {
     }
     for task in plan["planned"].as_array().into_iter().flatten() {
         let reason = match task["planned_time"].as_str() {
-            Some(time) if time <= clock.as_str() => format!("Planned for {time} today"),
+            Some(time) if time <= clock.as_str() => {
+                format!("Planned for {time} today, which has passed")
+            }
             Some(time) => format!("Planned for {time}"),
             None => "Planned for today".to_string(),
         };
@@ -574,6 +575,24 @@ mod tests {
         let (core, _, _dir) = core();
         let a = execute(&core, "task.create", json!({ "title": "Write essay" })).unwrap();
         let target = set_target(&core, &json!({ "changes": [{ "task_id": a["id"], "planned_date": "2026-12-01", "planned_time": "09:30" }] })).unwrap();
-        assert_eq!(target["name"], "Write essay to 2026-12-01 09:30");
+        assert_eq!(target["name"], "\"Write essay\" on 2026-12-01 at 09:30");
+        let off = set_target(
+            &core,
+            &json!({ "changes": [{ "task_id": a["id"], "planned_date": "" }] }),
+        )
+        .unwrap();
+        assert_eq!(off["name"], "take \"Write essay\" off the plan");
+    }
+
+    #[test]
+    fn a_planned_time_that_has_passed_is_said_to_have_passed() {
+        let (core, _, _dir) = core();
+        let task = execute(&core, "task.create", json!({ "title": "Early one" })).unwrap();
+        execute(&core, "plan.move", json!({ "changes": [{ "task_id": task["id"], "planned_date": today(), "planned_time": "00:00" }] })).unwrap();
+        let next = execute(&core, "plan.next", Value::Null).unwrap();
+        assert_eq!(
+            next["candidates"][0]["reason"],
+            "Planned for 00:00 today, which has passed"
+        );
     }
 }

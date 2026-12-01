@@ -65,7 +65,7 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
         let mut by_task = conn.prepare(
             "SELECT coalesce(t.title, nullif(s.label, ''), 'No task'), sum(s.focused_ms) FROM focus_sessions s
              LEFT JOIN tasks t ON t.id = s.task_id WHERE s.status IN ('completed', 'stopped') AND s.started_at >= ?1
-             GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
+             GROUP BY 1 HAVING sum(s.focused_ms) >= 60000 ORDER BY 2 DESC LIMIT 5",
         )?;
         let focus_by_task: Vec<Value> = by_task
             .query_map([&since_instant], |r| {
