@@ -196,6 +196,12 @@ fn op_save(core: &Arc<Core>, input: Value) -> OpResult {
                 return Err(OpError::invalid("Enter what to say to the character"));
             }
         }
+        // Points at a rule by id; the rule itself is defined and edited in Automations.
+        "automation" => {
+            if input.payload["rule_id"].as_str().unwrap_or("").is_empty() {
+                return Err(OpError::invalid("Choose the rule to run"));
+            }
+        }
         _ => return Err(OpError::invalid("Unknown kind of shortcut")),
     }
     let hotkey = input
@@ -294,6 +300,23 @@ fn op_run(core: &Arc<Core>, input: Value) -> OpResult {
                 json!({ "surface": "quick", "visible": true }),
             );
             Ok(json!({ "ran": name, "kind": "agent", "thread_id": sent["thread_id"] }))
+        }
+        // Runs the rule's action once through the rule's own path, so its permissions,
+        // quiet mode and run record apply exactly as when its trigger fires.
+        "automation" => {
+            let out = ops::execute(
+                core,
+                "automation.run_now",
+                json!({ "id": payload["rule_id"] }),
+            )
+            .map_err(|e| match e.code.as_str() {
+                "not_found" => OpError::new(
+                    "unavailable",
+                    "The rule this shortcut runs no longer exists. Edit the shortcut.",
+                ),
+                _ => e,
+            })?;
+            Ok(json!({ "ran": name, "kind": "automation", "run": out["run"] }))
         }
         _ => Err(OpError::internal("Unknown kind of shortcut")),
     }
@@ -420,6 +443,41 @@ mod tests {
                 .code,
             "conflict"
         );
+    }
+
+    #[test]
+    fn a_shortcut_runs_a_rule_through_the_rules_own_path_and_says_when_it_is_gone() {
+        let (core, _, _dir) = core();
+        let rule = execute(
+            &core,
+            "automation.save",
+            json!({ "name": "Stretch", "trigger": { "kind": "day_start" },
+                    "action": { "kind": "operation", "op": "task.create", "input": { "title": "Stretch" } } }),
+        )
+        .unwrap();
+        let s = save(
+            &core,
+            json!({ "name": "Stretch now", "kind": "automation", "payload": { "rule_id": rule["id"] } }),
+        )
+        .unwrap();
+        let out = execute(&core, "shortcut.run", json!({ "id": s["id"] })).unwrap();
+        assert_eq!(out["run"]["status"], "completed");
+        assert_eq!(
+            execute(&core, "task.list", Value::Null).unwrap()[0]["title"],
+            "Stretch"
+        );
+        // The rule's own policy applies: with unattended actions off it is skipped, not run.
+        crate::settings::patch(
+            &core,
+            "permissions",
+            &json!({ "unattended_actions": false }),
+        )
+        .unwrap();
+        let out = execute(&core, "shortcut.run", json!({ "id": s["id"] })).unwrap();
+        assert_eq!(out["run"]["status"], "skipped");
+        execute(&core, "automation.delete", json!({ "id": rule["id"] })).unwrap();
+        let err = execute(&core, "shortcut.run", json!({ "id": s["id"] })).unwrap_err();
+        assert_eq!(err.code, "unavailable");
     }
 
     #[test]
