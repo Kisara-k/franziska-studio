@@ -29,8 +29,14 @@ history record.
 | I4 | refinement | An automation runs at most a fixed set of five operations; wanting another one means a code change. Wait for a real request. | `ext/automations.rs` `RULE_OPERATIONS` | 2026-12-01 |
 | I5 | important | `main` is ahead of and behind `origin/main`; not investigated. Nothing has been pushed since. | Git | 2026-12-01 |
 | I6 | refinement | With support set to "advise", a message about a bad day got only acknowledgement and a question, the same as "listen". A practical question did get advice. | `persona.rs` `support_text` | 2026-12-01 |
-| I7 | important | With Wellbeing off the character has no check-in tool and no check-in in its context, but it repeated a check-in the user had typed into an earlier chat, found by searching chats. Chat history is not the wellbeing record; whether the switch should also hide it is a question for the owner. | `recall.rs` chat search | 2026-12-01 |
 | I8 | refinement | The approval card for saving several tasks reads "Create many task needs your approval". | approval card label for `task.create_many` | 2026-12-01 |
+
+## Accepted
+Checked by the owner and left as it is.
+
+| Id | Class | Observed | Why it stays | Accepted |
+|---|---|---|---|---|
+| I7 | important | With Wellbeing off the character has no check-in tool and no check-in in its context, but it repeated a check-in the user had typed into an earlier chat, found by searching chats. | The switch governs the tracker, not what was said in conversation. | 2026-12-01 |
 
 ## Closed
 | Id | Class | Observed | Fixed in |
