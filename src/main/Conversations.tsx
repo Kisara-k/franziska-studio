@@ -433,17 +433,17 @@ function ToolRow({ message: m }: { message: Message }) {
       <Icon aria-hidden />
       <div className="grow">
         <div>
-          <span className="what">{label}</span>{" "}
+          <span className="what">{label}</span>
           <span>
             {awaiting
-              ? "needs your approval"
+              ? ": needs your approval"
               : pending
-                ? "running"
+                ? ": running"
                 : ok
-                  ? "done"
+                  ? ": done"
                   : meta.declined
-                    ? "not done"
-                    : "failed"}
+                    ? ": not done"
+                    : ": failed"}
           </span>
         </div>
         {awaiting && <div className="detail selectable">{String(meta.summary ?? "")}</div>}
@@ -470,8 +470,49 @@ function ToolRow({ message: m }: { message: Message }) {
   );
 }
 
-/** "task.create" reads as "Create task". */
+/** What each operation the character can run is called in a conversation. */
+const OP_LABELS: Record<string, string> = {
+  "activity.recent": "Look at recent activity",
+  "checkin.list": "Look at check-ins",
+  "checkin.outcome": "Record what was tried",
+  "checkin.record": "Record a check-in",
+  "checkin.what_helped": "Look at what helped before",
+  "focus.current": "Check the focus session",
+  "focus.pause": "Pause the focus session",
+  "focus.resume": "Resume the focus session",
+  "focus.start": "Start a focus session",
+  "focus.stop": "Stop the focus session",
+  "goal.list": "Look at goals",
+  "goal.save": "Save a goal",
+  "habit.list": "Look at habits",
+  "habit.log": "Record a habit",
+  "habit.save": "Save a habit",
+  "journal.read": "Read the journal",
+  "journal.write": "Save a journal entry",
+  "memory.remember": "Remember",
+  "memory.search": "Look in memory",
+  "memory.search_chats": "Search earlier conversations",
+  "plan.day": "Look at the day's plan",
+  "plan.next": "Work out what is next",
+  "plan.propose": "Change the plan",
+  "plan.week": "Look at the week's plan",
+  "reminder.cancel": "Cancel a reminder",
+  "reminder.create": "Set a reminder",
+  "reminder.list": "Look at reminders",
+  "review.summary": "Look at the review",
+  "task.complete": "Complete a task",
+  "task.create": "Create a task",
+  "task.create_many": "Save several tasks",
+  "task.delete": "Delete a task",
+  "task.list": "Look at tasks",
+  "task.reopen": "Reopen a task",
+  "task.update": "Change a task",
+  "topic.note": "Note an ongoing topic",
+};
+
+/** The label of an operation; one without a label of its own reads "Create task". */
 function opLabel(name: string): string {
+  if (OP_LABELS[name]) return OP_LABELS[name];
   const [noun, verb] = name.split(".");
   if (!verb) return name;
   const text = `${verb.replace(/_/g, " ")} ${noun}`;

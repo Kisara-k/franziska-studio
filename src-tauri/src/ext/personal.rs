@@ -361,6 +361,17 @@ fn op_journal_save(core: &Arc<Core>, input: Value) -> OpResult {
     save_journal(core, parse(input)?, "manual")
 }
 
+/// What an approval of saving an entry shows and is bound to: its text. An entry without
+/// text is refused here, before the user is asked to approve nothing.
+fn journal_write_target(_core: &Core, input: &Value) -> Result<Value, OpError> {
+    let body = input["body"].as_str().unwrap_or("").trim();
+    if body.is_empty() {
+        return Err(OpError::invalid("An entry needs some text"));
+    }
+    let excerpt: String = body.chars().take(140).collect();
+    Ok(json!({ "name": format!("\"{excerpt}\""), "body": body }))
+}
+
 /// Offered to the character with approval: an entry is saved only when the user says so.
 fn op_journal_write(core: &Arc<Core>, input: Value) -> OpResult {
     save_journal(core, parse(input)?, "conversation")
@@ -755,7 +766,8 @@ pub fn ops() -> Vec<OpDef> {
             Risk::Confirm,
             op_journal_write,
         )
-        .tool(journal_schema),
+        .tool(journal_schema)
+        .target(journal_write_target),
         OpDef::new("journal.list", "Journal entries", Risk::Read, op_journal_list),
         OpDef::new(
             "journal.read",
@@ -1078,6 +1090,35 @@ mod tests {
         assert!(offered(&normal) && !offered(&private));
         crate::settings::patch(&core, "modules", &json!({ "personal": false })).unwrap();
         assert!(!offered(&normal));
+    }
+
+    #[test]
+    fn the_user_is_not_asked_to_approve_what_would_be_refused_anyway() {
+        let (core, _, _dir) = core();
+        let ask = |name: &str, input: Value| {
+            crate::approval::request(&core, "chat", crate::ops::find(name).unwrap(), &input)
+                .map(|approval| approval.summary)
+                .map_err(|e| e.message)
+        };
+        assert_eq!(
+            ask("journal.write", json!({ "body": "  " })).unwrap_err(),
+            "An entry needs some text"
+        );
+        assert!(ask("task.create_many", json!({ "tasks": [] })).is_err());
+        assert!(ask("task.create_many", json!({ "tasks": [{ "title": " " }] })).is_err());
+        assert!(core.approvals.lock().unwrap().is_empty());
+        assert_eq!(
+            ask("journal.write", json!({ "body": "A good day." })).unwrap(),
+            "Save a journal entry for the user: \"A good day.\""
+        );
+        assert_eq!(
+            ask(
+                "task.create_many",
+                json!({ "tasks": [{ "title": "One" }, { "title": "Two" }] })
+            )
+            .unwrap(),
+            "Save 2 tasks: One; Two"
+        );
     }
 
     #[test]

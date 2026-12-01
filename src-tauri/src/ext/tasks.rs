@@ -262,6 +262,24 @@ fn op_delete(core: &Arc<Core>, input: Value) -> OpResult {
     Ok(json!({ "deleted": true }))
 }
 
+/// What an approval of saving several tasks is bound to: their titles. A list that the
+/// operation would refuse is refused here, before the user is asked.
+fn many_target(_core: &Core, input: &Value) -> Result<Value, OpError> {
+    let titles: Vec<&str> = input["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|t| t["title"].as_str().unwrap_or("").trim())
+        .collect();
+    if titles.is_empty() {
+        return Err(OpError::invalid("There are no tasks to save"));
+    }
+    if titles.iter().any(|t| t.is_empty()) {
+        return Err(OpError::invalid("A task needs a title"));
+    }
+    Ok(json!({ "titles": titles }))
+}
+
 /// What an approval of an operation on one task is bound to.
 fn target(core: &Core, input: &Value) -> Result<Value, OpError> {
     let task = get(&core.db(), input["id"].as_str().unwrap_or(""))?;
@@ -349,7 +367,8 @@ pub fn ops() -> Vec<OpDef> {
             Risk::Confirm,
             op_create_many,
         )
-        .tool(many_schema),
+        .tool(many_schema)
+        .target(many_target),
         OpDef::new(
             "task.update",
             "Change a task's title, notes, priority, due date, estimate or project. Not its planned day or time: that is plan_propose.",
