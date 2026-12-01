@@ -26,7 +26,8 @@ call per turn, no polling.
 Out of scope, set aside by the assistant (reasons under "Not adopted"): a contribution or plugin
 registry, model roles, a heartbeat agent turn, parallel tool calls, sandboxed execution, an
 always-listening voice detector, a playback manager, evidence decay of memories, a settings
-interface generated from a schema, sitting on other windows.
+interface generated from a schema. (Sitting on other windows was on this list until the owner
+asked for it; see "Decided by the owner".)
 
 ## Context
 Compared on 2026-12-02 by four read-only investigations, one per subject. Reference revisions are
@@ -178,9 +179,10 @@ Reviewed and rejected by the owner. Final until the owner reopens one; do not pr
 
 | Idea | Reference | Decision and reason | Date |
 |---|---|---|---|
+| Sitting on windows | Mate-Engine `AvatarWindowHandler.cs` (ideas only, no code) | **Accepted**: the owner asked for it by name among the character's behaviors. Built in [M17](m17-avatar-behavior.md) from the public Win32 calls. Taskbar walking was not asked for and is not built. | 2026-12-02 |
 
-None yet. When the owner rejects (or accepts) an idea from the table below, move its row here
-with the owner's reason and the date.
+No idea has been rejected by the owner yet. When the owner rejects (or accepts) an idea from the
+table below, move its row here with the owner's reason and the date.
 
 ### Set aside by the assistant, not reviewed by the owner
 Judgments made by the assistant on 2026-12-02 while comparing. None of these was put to the
@@ -194,11 +196,11 @@ owner. Any of them may be raised again; a new look needs no new evidence.
 | Parallel tool calls | moltis `crates/agents/src/runner/streaming.rs` | One database connection behind one mutex, and approvals are ordered. |
 | Evidence decay and promotion of memories | N.E.K.O `memory/evidence.py` | New signals and columns against "two write paths"; the user already curates. Revisit if stale memories become a complaint. |
 | Silence remarks from an idle clock | OpenAmika `tests/test_silence_clock.py` | Needs a timer on silence; the follow-up rule and the initiative setting cover the intent. |
-| Always-on voice detection, vowel visemes | airi `packages/stage-ui/src/libs/audio/vad.ts`, `composables/vrm/lip-sync.ts` | A resident model and echo handling; audio is played in Rust, so visemes need a new path for little gain. |
+| Always-on voice detection, vowel visemes from the audio | airi `packages/stage-ui/src/libs/audio/vad.ts`, `composables/vrm/lip-sync.ts` | A resident model and echo handling; audio is played in Rust, so visemes need a new path for little gain. (M17 varies the mouth's vowel shape without analysing the audio.) |
 | Playback manager, model instance cache | airi `managers/playback-manager.ts`, `vrm-instance-cache.ts` | One voice and one model at a time. |
 | Settings interface generated from a schema | Sentient `sentient/config/schema.py`, moltis `crates/config/src/schema.rs` | Loses control over wording and accessibility of hand-written sections. |
 | Undo window for agent actions | Sentient `sentient/agent/undo.py` | Needs an inverse per operation; approvals cover the risk. |
-| Sitting on windows, taskbar walking | Mate-Engine `AvatarWindowHandler.cs`, `AvatarTaskbarController.cs` | Window enumeration for decoration; restricted license. Different reactions by where the character is touched could reuse the existing hit test, if ever wanted. |
+| Taskbar walking | Mate-Engine `AvatarTaskbarController.cs` | Restricted license, and locomotion needs authored animation. Different reactions by where the character is touched could reuse the existing hit test, if ever wanted. (Sitting on windows moved to the owner's table above.) |
 | Wayland click-through | companion-desktop `src-tauri/src/click_through.rs` | Not Windows. |
 
 ## Tasks

@@ -62,6 +62,12 @@ Read and measured at `919b061` in the dev build (Sendagaya Shino, full body, orb
 
 Sequential: T2 to T5 all touch the rig or the character window.
 
+**State on 2026-12-02:** T1 to T6 are built and checked as the
+[record](../history/records/2026-12-02-character-behavior-apart-from-rendering.md) says under
+"Verification". What is left is under "Open questions" and the record's "not verified" list.
+
 ## Open questions
 - Live2D: whether the owner accepts Live2D's license terms for the runtime and a sample model.
 - Whether idle use (N9) is worse with the higher rest rate: `scripts/measure-idle.ps1`, release build.
+- A drag with a real mouse, and the owner's eye on the motion.
+- User animations (`.vrma`) still replace the whole body: no gaze, bearing or seat on top of them.

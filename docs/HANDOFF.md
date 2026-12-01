@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-02
 branch: main
-history: [2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -13,7 +13,8 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 ## Goal
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 [PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 and M15 done; M16 (adoptions from the reference
-projects) has its first group built; the others wait for the owner.
+projects) has its first group built; the others wait for the owner. M17 (a character that moves
+well) is built; Live2D waits for the owner.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -82,6 +83,20 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   `agent/resilience_tests.rs`; `pnpm verify` passed (24 Vitest, 168 Rust tests, 2 ignored).
   [not verified] against a live model. Two parts are narrower than first proposed, with the
   reasons in the plan: tools stay listed on the last step, and HTTP 429 and 5xx are not retried.
+- [verified by test and in the dev build, 2026-12-02] **M17 is built**
+  ([plan](plans/m17-avatar-behavior.md),
+  [record](history/records/2026-12-02-character-behavior-apart-from-rendering.md)): what the
+  character does is computed in `src/avatar/behavior/` and drawn by the 3D rig and by the built-in
+  vector character alike; states and moods ease, the eyes lead the head, a mood has a bearing and
+  a reaction, six gestures were added; the desktop character hangs while carried, sits on the top
+  edge of a window it is set down on (`perch.rs`) and falls when that window goes. `pnpm verify`
+  passed (47 Vitest, 170 Rust tests, 2 ignored). The numbers observed live are in the record.
+- [not verified] M17 with a real mouse drag (the pick-up was started from a script); how the
+  motion feels; idle use with the rest rate now 20 per second without the orb too; a seat on a
+  second monitor or another display scale. On this machine Windows animation effects are off, so
+  the built-in character is drawn still unless a dev build is told `__avatar.animate(true)`.
+- [open, the owner's] **Live2D** was not built: its runtime and sample models need the owner to
+  accept Live2D's license agreements.
 - The twelve ideas not taken were **set aside by the assistant, not reviewed by the owner**; the
   plan keeps them apart from an (empty) table of the owner's own decisions
   ([record](history/records/2026-12-02-who-set-an-idea-aside.md)).
@@ -120,6 +135,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
    wanted. An idea the owner accepts or rejects goes into "Decided by the owner" in the plan.
    Then the open issues, I37 and I38 first. One live chat with a small local model would show
    whether group A's note about a repeated call is heeded.
+   For M17: drag the character by hand onto a window and off again, watch the motion, and say
+   whether Live2D is wanted under its license. Then measure idle use (step 3).
 1. Rebuild the release (`pnpm app:build`): the installed executable is from before M15.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
    taught the character helps over weeks; watch the character's motion and drag and resize it by hand.
@@ -141,7 +158,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-02, `pnpm verify`, passed.
+Last verification run: 2026-12-02 (after M17), `pnpm verify`, passed.
 
 ## Gotchas
 - The core's database is one connection behind a mutex that is not re-entrant: read settings
@@ -154,9 +171,15 @@ Last verification run: 2026-12-02, `pnpm verify`, passed.
   so a live check that states something similar is refused by design.
 - `ort` needs ONNX Runtime 1.24 or newer; the DLL's source is pinned in `embed.rs`. A static
   ONNX Runtime cannot be linked beside the speech library's.
-- A VRM 0.x model mirrors bone x and z; set generated rotations through `turn` in `VrmAvatar.tsx`.
-  In a dev build `window.__avatar` in the character window plays a gesture and reports the right
-  arm, palm, feet and orb position, for checking motion by numbers.
+- A VRM 0.x model mirrors bone x and z; set generated rotations through `turn` in
+  `src/avatar/vrm/rig.ts`. In a dev build `window.__avatar` in the character window plays a
+  gesture (`play`), forces a state, a seat or a carry (`set`, `sit`, `carry`; null gives it back)
+  and reports the numbers behind the frame (`state`, `pose`), for checking motion by numbers;
+  `window.__carry.lift()` picks the character up as a drag would.
+- The scene registers its callbacks (hit test, seat, gestures) once when the model loads: after a
+  hot update of `CharacterWindow.tsx`, reload the character window.
+- A shoulder turned up takes the arm with it; `rig.ts` turns the upper arm back by as much. Thighs
+  level when seated lift a skirt's spring bones: the seated pose keeps them low on purpose.
 - In three.js a group's `renderOrder` applies to all inside it, nested groups included: the orb's
   inner group must share its order or the outlines cover the glow. Call `orb.resize` with the
   view's CSS size.
