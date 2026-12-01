@@ -456,6 +456,9 @@ export function JournalWellbeingPage() {
   const [editing, setEditing] = useState<JournalEntry | "new" | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<JournalEntry | null>(null);
   const [outcome, setOutcome] = useState({ activity: "", result: "", helped: null as boolean | null });
+  const [removing, setRemoving] = useState<{ op: string; id: string; title: string; text: string } | null>(
+    null,
+  );
   const value = (label: string, v: number | null, unit = "/5") =>
     v == null ? null : <span className="chip">{`${label} ${v}${unit}`}</span>;
   return (
@@ -564,8 +567,15 @@ export function JournalWellbeingPage() {
                     </div>
                     <button
                       className="btn quiet small icon"
-                      aria-label="Delete check-in"
-                      onClick={() => op("checkin.delete", { id: c.id })}
+                      aria-label={`Delete the check-in of ${formatTime(c.at)}`}
+                      onClick={() =>
+                        setRemoving({
+                          op: "checkin.delete",
+                          id: c.id,
+                          title: "Delete this check-in?",
+                          text: `The check-in of ${formatTime(c.at)} is removed from the history and from reviews. This cannot be undone.`,
+                        })
+                      }
                     >
                       <Trash2 aria-hidden />
                     </button>
@@ -645,8 +655,15 @@ export function JournalWellbeingPage() {
                     </div>
                     <button
                       className="btn quiet small icon"
-                      aria-label="Delete"
-                      onClick={() => op("outcome.delete", { id: o.id })}
+                      aria-label={`Delete ${o.activity}`}
+                      onClick={() =>
+                        setRemoving({
+                          op: "outcome.delete",
+                          id: o.id,
+                          title: "Delete this record?",
+                          text: `"${o.activity}" is removed from what you tried, and the character no longer offers it. This cannot be undone.`,
+                        })
+                      }
                     >
                       <Trash2 aria-hidden />
                     </button>
@@ -674,6 +691,20 @@ export function JournalWellbeingPage() {
           This entry ({deletingEntry.title || dayLabel(deletingEntry.date)}) is deleted and cannot be brought
           back. What the character remembered from it stays; to remove that as well, use Delete source in
           Personal Memory.
+        </Confirm>
+      )}
+      {removing && (
+        <Confirm
+          title={removing.title}
+          confirmLabel="Delete"
+          danger
+          onClose={() => setRemoving(null)}
+          onConfirm={() => {
+            void op(removing.op, { id: removing.id });
+            setRemoving(null);
+          }}
+        >
+          {removing.text}
         </Confirm>
       )}
     </div>
@@ -814,6 +845,7 @@ export function GoalsPage() {
   const goals = useQuery<Goal[]>("goal.list", null, ["goal.changed", "task.changed"]).data ?? [];
   const [editing, setEditing] = useState<Goal | "new" | null>(null);
   const [linking, setLinking] = useState<Goal | null>(null);
+  const [deleting, setDeleting] = useState<Goal | null>(null);
   const [taskTitle, setTaskTitle] = useState("");
   const group = (kind: string) => goals.filter((g) => g.kind === kind);
   const row = (g: Goal) => (
@@ -851,7 +883,7 @@ export function GoalsPage() {
         <button
           className="btn quiet small icon"
           aria-label={`Delete ${g.title}`}
-          onClick={() => op("goal.delete", { id: g.id })}
+          onClick={() => setDeleting(g)}
         >
           <Trash2 aria-hidden />
         </button>
@@ -889,6 +921,22 @@ export function GoalsPage() {
         </section>
       </div>
       {editing && <GoalEditor goal={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {deleting && (
+        <Confirm
+          title={deleting.kind === "goal" ? "Delete this goal?" : "Delete this aspiration?"}
+          confirmLabel="Delete"
+          danger
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            void op("goal.delete", { id: deleting.id });
+            setDeleting(null);
+          }}
+        >
+          "{deleting.title}" is removed for good.
+          {deleting.linked_tasks > 0 ? " Its linked tasks are kept, without the link." : ""} To keep it on
+          record, set its status to Achieved or Let go instead.
+        </Confirm>
+      )}
       {linking && (
         <Dialog
           title={`A task for "${linking.title}"`}
@@ -1143,13 +1191,13 @@ export function ActivityPage() {
           {!status?.enabled ? (
             <Notice
               action={
-                <button className="btn small" onClick={() => nav.openConfig("C10", "activity-context")}>
-                  Open Permissions
+                <button className="btn small" onClick={() => nav.openConfig("C09")}>
+                  Open Modules
                 </button>
               }
             >
               Activity is not observed. Focus sessions are still listed here. Turning observation on is a
-              setting in Permissions.
+              switch in Modules.
             </Notice>
           ) : (
             <div className="setting">

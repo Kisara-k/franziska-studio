@@ -4,7 +4,16 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sun, Trash2 } from "luci
 import { useState } from "react";
 import { nav, useView } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
-import { addDays, dayLabel, todayDate, useFocus, useReminders, useTasks, type Task } from "../core/ext";
+import {
+  addDays,
+  dayLabel,
+  minutesText,
+  todayDate,
+  useFocus,
+  useReminders,
+  useTasks,
+  type Task,
+} from "../core/ext";
 import { useProviderStatus } from "../core/state";
 import { FocusCard } from "../design/Focus";
 import { Dialog, Empty, Field, Notice } from "../design/ui";
@@ -51,8 +60,7 @@ export function useNextUp() {
 
 function hours(minutes: number): string {
   const sign = minutes < 0 ? "-" : "";
-  const m = Math.abs(minutes);
-  return `${sign}${Math.floor(m / 60)} h ${m % 60} min`;
+  return `${sign}${minutesText(Math.abs(minutes) * 60000)}`;
 }
 
 function TimeBudget({ plan }: { plan: DayPlan }) {

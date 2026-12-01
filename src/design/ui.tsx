@@ -1,6 +1,7 @@
 // Shared components. Both workspaces and every surface build from these.
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { hotkeyFromEvent } from "./hotkey";
 
 export function Toggle(props: {
   checked: boolean;
@@ -95,7 +96,12 @@ export function Empty(props: { icon?: ReactNode; title: string; children?: React
   );
 }
 
-/** A modal dialog: focus moves in, Escape closes, focus returns to the opener. */
+const FOCUSABLE = "input, textarea, select, button, a[href], [tabindex]:not([tabindex='-1'])";
+
+/**
+ * A modal dialog: focus moves in and stays in, Escape closes, Enter in a one-line field
+ * presses the primary action, and focus returns to the opener.
+ */
 export function Dialog(props: {
   title: string;
   onClose: () => void;
@@ -118,6 +124,29 @@ export function Dialog(props: {
         if (e.key === "Escape") {
           e.stopPropagation();
           props.onClose();
+          return;
+        }
+        const target = e.target as HTMLElement;
+        if (e.key === "Tab") {
+          // Focus cycles inside the dialog instead of reaching the page behind it.
+          const items = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
+            (el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null,
+          );
+          const edge = e.shiftKey ? items[0] : items[items.length - 1];
+          if (items.length > 0 && (target === edge || !ref.current?.contains(target))) {
+            e.preventDefault();
+            (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+          }
+          return;
+        }
+        const oneLine =
+          target instanceof HTMLInputElement && !["checkbox", "radio", "range"].includes(target.type);
+        if (e.key === "Enter" && oneLine && !e.nativeEvent.isComposing && !e.defaultPrevented) {
+          const primary = ref.current?.querySelector<HTMLButtonElement>(".actions .btn.primary");
+          if (primary && !primary.disabled) {
+            e.preventDefault();
+            primary.click();
+          }
         }
       }}
     >
@@ -156,6 +185,44 @@ export function Confirm(props: {
     >
       <div className="muted">{props.children}</div>
     </Dialog>
+  );
+}
+
+/**
+ * A field for a global key combination: pressing the combination enters it, so its
+ * spelling cannot be wrong. Backspace or Delete clears it; typing still works.
+ */
+export function HotkeyInput(props: {
+  value: string;
+  onChange: (next: string) => void;
+  id?: string;
+  label?: string;
+  width?: number;
+}) {
+  return (
+    <input
+      id={props.id}
+      className="input"
+      aria-label={props.label}
+      placeholder="Press the keys"
+      style={props.width ? { width: props.width } : undefined}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Tab" || e.key === "Escape" || e.key === "Enter") return;
+        const plain = !e.ctrlKey && !e.altKey && !e.metaKey;
+        if (plain && (e.key === "Backspace" || e.key === "Delete")) {
+          e.preventDefault();
+          props.onChange("");
+          return;
+        }
+        const combo = hotkeyFromEvent(e.nativeEvent);
+        if (combo) {
+          e.preventDefault();
+          props.onChange(combo);
+        }
+      }}
+    />
   );
 }
 

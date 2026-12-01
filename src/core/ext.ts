@@ -100,6 +100,7 @@ export function clock(ms: number): string {
 export function minutesText(ms: number): string {
   const minutes = Math.round(ms / 60000);
   if (minutes < 60) return `${minutes} min`;
+  if (minutes % 60 === 0) return `${minutes / 60} h`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 

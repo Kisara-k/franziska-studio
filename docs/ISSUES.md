@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Issues found in use
@@ -25,8 +25,18 @@ history record.
 ## Open
 | Id | Class | Observed | Where | Since |
 |---|---|---|---|---|
+| I37 | important | A first start gives no way in. The window opens on Today with every card empty and "The character is unavailable: no model is configured" as the last card on the page; nothing says that a model, the speech models and a character are the three things to set up, or in what order. AI Providers asks for an address and a model name with no ready-made choices for the usual local servers. | Today, Character, Configuration (AI Providers) | `4267351`, test build with an empty profile |
+| I38 | important | A reply that failed or was stopped cannot be tried again: the message has to be typed again. A reply cannot be copied with one click, and a sent message cannot be changed. Read in the code (`Conversations.tsx`, `Item`), not run against a model. | Conversations, quick interaction | `4267351` |
+| I39 | refinement | Several direct actions drop a refusal without showing it: completing a task or a habit, starting focus from a task row or a widget, pausing a habit, approving from the conversation (`.catch(() => {})` or no handler). Nothing was seen to fail; if one does, the click simply does nothing. | Tasks, Habits, widgets, Conversations | `4267351` |
+| I40 | refinement | Today says "An open day. Add a task below" while Tasks holds open tasks that are not planned for today; nothing on Today mentions them or leads to them. | Today | `4267351` |
+| I41 | refinement | A reminder's time is set only through the date-and-time field: no "in 10 minutes", "in an hour" or "tomorrow morning", and no repeating reminder. "Open" on a reminder or notification for a task opens Tasks without showing which task; "Open tasks" on a focus session does the same. | Notifications panel, Activity History | `4267351` |
+| I42 | refinement | The shortcut wheel is empty until shortcuts are made, so its key combination shows "No shortcuts in the wheel yet" on first use, and it cannot be operated from the keyboard it was opened with (no arrow or number keys; read in `Surfaces.tsx`). | Shortcut wheel | `4267351` |
+| I43 | refinement | Personal Memory and the journal can be filtered by kind or not at all, not by text; a long list has to be read through. | Personal Memory, Reflection | `4267351` |
+| I44 | refinement | Switching Memory in a new conversation before the first message creates an empty conversation in the list (read in `Conversations.tsx`, `setMemory`). "Preview a state" in Character Setup lists raw lowercase state names. | Conversations, Character Setup | `4267351` |
 
-Nothing is open as of 2026-12-02.
+Not looked at in the run of 2026-12-02: a conversation with a live model, voice, dragging and
+resizing the character, narrow window sizes, the whole interface by keyboard alone, and the pages
+with many records (the run used an empty test profile).
 
 ## Accepted
 Checked and left as it is: by the owner, or, where the row says so, decided on the owner's
@@ -42,6 +52,14 @@ instruction to apply the sensible practice.
 | Id | Class | Observed | Fixed in |
 |---|---|---|---|
 | I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `2d60cda`, `f063ed2` |
+| I29 | important | Tab left an open dialog for the page behind it, and from there Escape no longer closed the dialog (seen in "New task": 22 presses of Tab reached the navigation). Focus now cycles inside the dialog. | the commit that adds this line |
+| I30 | important | A reminder that was refused ("That time has already passed") lost the text that had been typed. The text is kept now. | the commit that adds this line |
+| I31 | important | The bin deleted at once, with no question, on a goal, a check-in, a "what helped" record and a shortcut. Each asks first now and says what is and is not removed. | the commit that adds this line |
+| I32 | refinement | Enter saved in some dialogs (new task, rename) and did nothing in others (habit, goal, journal title, commitment, shortcut). Enter in a one-line field now presses the dialog's main button everywhere. Enter that confirms an input-method composition no longer sends a message (read in the code, not reproduced). | the commit that adds this line |
+| I33 | refinement | A key combination had to be spelled out as text ("Ctrl+Alt+Space"). The field now takes the combination that is pressed, Backspace clears it, and unapplied wheel and quick-interaction keys can be discarded. | the commit that adds this line |
+| I34 | refinement | Durations read "0 h 0 min planned" and "9 h 0 min free". They read "0 min" and "9 h" now. | the commit that adds this line |
+| I35 | refinement | Three texts pointed the wrong way: Widgets named a destination "Habits & Routines" that does not exist, Activity History sent the user to Permissions for a switch that is in Modules, and the focus button on a task said "25 minutes" whatever its estimate. | the commit that adds this line |
+| I36 | refinement | No way to find one conversation or task in a long list. Both lists get a filter field once they hold more than five. | the commit that adds this line |
 | I26 | refinement | Memory settings were under Configuration, Data, with no entry named Memory. Configuration has a Memory section now (C14), beside Personality; Personal Memory's "Settings" opens it. | the commit that adds this line |
 | I28 | refinement | A strategy from the journal was offered with "recently" instead of its date: a journal memory is now dated by its entry in the character's context, and 2 of 3 live replies named the day. A follow-up remark opened with "Morning!" late in the evening, copying an earlier chat: the remark is now told the time, and one live remark at 00:50 after a "Good morning" chat did not copy it. Whether journal memory helps over weeks is a question for use, kept in the handoff's next steps and not an issue. | the commit that adds this line |
 | I1 | important | A break suggestion counted a window left in front as activity. Nothing is recorded now after three minutes without input ([record](history/records/2026-12-01-activity-needs-input.md)). Not observed on a machine left idle. | `e8b98b0` |

@@ -71,10 +71,17 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
   const [when, setWhen] = useState(localDateTime(60));
   const [editing, setEditing] = useState<Reminder | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Resolves to whether the operation succeeded; a failure is shown in the panel. */
   const run = (name: string, input?: unknown) =>
     op(name, input).then(
-      () => setError(null),
-      (e) => setError(errorText(e)),
+      () => {
+        setError(null);
+        return true;
+      },
+      (e) => {
+        setError(errorText(e));
+        return false;
+      },
     );
   const due = reminders.filter((r) => r.status === "due");
   const scheduled = reminders.filter((r) => r.status === "scheduled");
@@ -83,8 +90,11 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
 
   const save = async () => {
     if (!text.trim()) return;
-    if (editing) await run("reminder.update", { id: editing.id, text, due_at: when });
-    else await run("reminder.create", { text, due_at: when });
+    const saved = editing
+      ? await run("reminder.update", { id: editing.id, text, due_at: when })
+      : await run("reminder.create", { text, due_at: when });
+    // A refused reminder (a time already passed) keeps what was typed.
+    if (!saved) return;
     setText("");
     setEditing(null);
   };

@@ -60,7 +60,7 @@ export function TaskRow(props: {
           <button
             className="btn quiet small icon"
             aria-label={`Start a focus session on ${task.title}`}
-            title="Focus on this for 25 minutes"
+            title={`Focus on this for ${task.estimate_minutes ?? 25} minutes`}
             onClick={() =>
               op("focus.start", { minutes: task.estimate_minutes ?? 25, task_id: task.id }).catch(() => {})
             }
@@ -148,7 +148,6 @@ export function TaskEditor({
             className="input"
             value={form.title}
             onChange={(e) => set({ title: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && save()}
           />
         )}
       </Field>
@@ -238,8 +237,13 @@ export function TasksPage() {
   const [error, setError] = useState<string | null>(null);
   const all = tasks.data ?? [];
   const projects = [...new Set(all.map((t) => t.project).filter(Boolean))].sort();
+  const [filter, setFilter] = useState("");
+  const needle = filter.trim().toLowerCase();
   const shown = all.filter(
-    (t) => (view.show === "all" || t.status === view.show) && (!view.project || t.project === view.project),
+    (t) =>
+      (view.show === "all" || t.status === view.show) &&
+      (!view.project || t.project === view.project) &&
+      (!needle || `${t.title}\n${t.notes ?? ""}`.toLowerCase().includes(needle)),
   );
   const openCount = all.filter((t) => t.status === "open").length;
 
@@ -315,13 +319,30 @@ export function TasksPage() {
               ))}
             </select>
           )}
+          {all.length > 5 && (
+            <input
+              className="input"
+              type="search"
+              aria-label="Filter tasks"
+              placeholder="Filter by title or notes"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              style={{ flex: 1, minWidth: 160 }}
+            />
+          )}
         </div>
         {shown.length === 0 ? (
           <Empty
             icon={<ListTodo aria-hidden />}
-            title={view.show === "done" ? "Nothing completed yet" : "No tasks here"}
+            title={
+              needle
+                ? `No task matches "${filter.trim()}"`
+                : view.show === "done"
+                  ? "Nothing completed yet"
+                  : "No tasks here"
+            }
           >
-            Add one above, or ask the character to.
+            {needle ? "Change or clear the filter." : "Add one above, or ask the character to."}
           </Empty>
         ) : (
           <div className="records">

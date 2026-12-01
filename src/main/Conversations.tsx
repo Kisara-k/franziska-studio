@@ -48,6 +48,11 @@ export function Conversations() {
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ThreadSummary | null>(null);
   const [deleting, setDeleting] = useState<ThreadSummary | null>(null);
+  const [filter, setFilter] = useState("");
+  const needle = filter.trim().toLowerCase();
+  const shownThreads = (threads.data ?? []).filter(
+    (t) => !needle || `${t.title}\n${t.preview ?? ""}`.toLowerCase().includes(needle),
+  );
   const newChatsUpdate =
     useQuery<{ new_chats_update: boolean }>("settings.get", { key: "memory" }, ["settings.changed"]).data
       ?.new_chats_update ?? true;
@@ -150,8 +155,24 @@ export function Conversations() {
             </button>
           </span>
         </div>
+        {(threads.data ?? []).length > 5 && (
+          <input
+            className="input"
+            type="search"
+            aria-label="Filter conversations"
+            placeholder="Filter by title or last message"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            style={{ marginBottom: 6 }}
+          />
+        )}
         <div className="items">
-          {(threads.data ?? []).map((t) => (
+          {shownThreads.length === 0 && filter && (
+            <div className="hint" style={{ padding: 8 }}>
+              No conversation matches "{filter}".
+            </div>
+          )}
+          {shownThreads.map((t) => (
             <div key={t.id} className="thread-row" data-current={t.id === view.item}>
               <button
                 className="open"
@@ -330,13 +351,7 @@ function RenameDialog(props: { thread: ThreadSummary; onClose: () => void }) {
         </>
       }
     >
-      <input
-        className="input"
-        aria-label="Title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && save()}
-      />
+      <input className="input" aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
     </Dialog>
   );
 }
@@ -545,7 +560,8 @@ export function Composer(props: {
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          // Enter that confirms an input-method composition is not a send.
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (!props.disabled) props.onSend();
           }

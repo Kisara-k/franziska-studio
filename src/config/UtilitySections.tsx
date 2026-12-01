@@ -5,7 +5,7 @@ import { errorText, op, useEvent, useQuery } from "../core/api";
 import { nav } from "../app/nav";
 import { useModules } from "../core/modules";
 import { useSetting } from "../core/state";
-import { Dialog, Field, Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Confirm, Dialog, Field, HotkeyInput, Notice, Segmented, Setting, Toggle } from "../design/ui";
 
 interface Shortcut {
   id: string;
@@ -29,6 +29,7 @@ export function Shortcuts() {
   const shortcuts = useQuery<Shortcut[]>("shortcut.list", null, ["shortcuts.changed", "hotkeys.changed"]);
   const [builtIn, setBuiltIn] = useSetting<{ wheel_hotkey: string; quick_hotkey: string }>("shortcuts");
   const [editing, setEditing] = useState<Shortcut | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Shortcut | null>(null);
   const [result, setResult] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   const [keys, setKeys] = useState<{ wheel_hotkey: string; quick_hotkey: string } | null>(null);
   useEvent("shell.launch_failed", (p: { target: string; message: string }) =>
@@ -114,7 +115,7 @@ export function Shortcuts() {
                 className="btn small icon"
                 aria-label={`Delete ${s.name}`}
                 title="Delete"
-                onClick={() => op("shortcut.delete", { id: s.id })}
+                onClick={() => setDeleting(s)}
               >
                 <Trash2 aria-hidden />
               </button>
@@ -125,14 +126,16 @@ export function Shortcuts() {
 
       <section className="section" id="surface-keys">
         <h2>Wheel and quick interaction</h2>
-        <p className="hint">Global key combinations, written like Ctrl+Alt+Space. Leave empty for none.</p>
+        <p className="hint">
+          Global key combinations. Click a field and press the keys, for example Ctrl+Alt+Space; Backspace
+          clears it. Leave empty for none.
+        </p>
         <Setting title="Open the shortcut wheel">
-          <input
-            className="input"
-            aria-label="Wheel key combination"
-            style={{ width: 170 }}
+          <HotkeyInput
+            label="Wheel key combination"
+            width={170}
             value={shown.wheel_hotkey}
-            onChange={(e) => setKeys({ ...shown, wheel_hotkey: e.target.value })}
+            onChange={(wheel_hotkey) => setKeys({ ...shown, wheel_hotkey })}
           />
           <button
             className="btn small"
@@ -142,12 +145,11 @@ export function Shortcuts() {
           </button>
         </Setting>
         <Setting title="Open quick interaction">
-          <input
-            className="input"
-            aria-label="Quick interaction key combination"
-            style={{ width: 170 }}
+          <HotkeyInput
+            label="Quick interaction key combination"
+            width={170}
             value={shown.quick_hotkey}
-            onChange={(e) => setKeys({ ...shown, quick_hotkey: e.target.value })}
+            onChange={(quick_hotkey) => setKeys({ ...shown, quick_hotkey })}
           />
           <button
             className="btn small"
@@ -167,11 +169,34 @@ export function Shortcuts() {
           >
             Apply
           </button>
+          {keysDirty && (
+            <button className="btn" onClick={() => setKeys(null)}>
+              Discard
+            </button>
+          )}
           {keysDirty && <span className="chip warning">Not applied</span>}
         </div>
       </section>
       {editing && (
         <ShortcutEditor shortcut={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+      )}
+      {deleting && (
+        <Confirm
+          title="Delete this shortcut?"
+          confirmLabel="Delete"
+          danger
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            op("shortcut.delete", { id: deleting.id }).catch((e) =>
+              setResult({ tone: "danger", text: errorText(e) }),
+            );
+            setDeleting(null);
+          }}
+        >
+          "{deleting.name}" leaves the wheel{deleting.hotkey ? ` and ${deleting.hotkey} is released` : ""}.
+          {deleting.kind === "automation" ? " The rule it runs is kept." : ""} To keep it for later, turn it
+          off instead.
+        </Confirm>
       )}
     </>
   );
@@ -333,15 +358,11 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
           />
         )}
       </Field>
-      <Field label="Key combination (optional)" hint="For example Ctrl+Alt+F. Works anywhere in Windows.">
-        {(id) => (
-          <input
-            id={id}
-            className="input"
-            value={form.hotkey}
-            onChange={(e) => set({ hotkey: e.target.value })}
-          />
-        )}
+      <Field
+        label="Key combination (optional)"
+        hint="Press the keys, for example Ctrl+Alt+F; Backspace clears it. Works anywhere in Windows."
+      >
+        {(id) => <HotkeyInput id={id} value={form.hotkey} onChange={(hotkey) => set({ hotkey })} />}
       </Field>
       <Setting title="Show in the wheel">
         <Toggle
@@ -397,8 +418,7 @@ export function Widgets() {
         })}
       </section>
       <Notice>
-        What a widget displays is configured where that feature lives, for example habits in Habits &
-        Routines.
+        What a widget displays is configured where that feature lives, for example habits in Habits.
       </Notice>
     </>
   );
