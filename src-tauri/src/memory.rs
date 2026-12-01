@@ -822,8 +822,21 @@ pub fn for_prompt_on(core: &Core, latest_user_text: &str, today: NaiveDate) -> S
             } else {
                 ""
             };
+            // An item learned from the journal is dated by its entry, the day it is about,
+            // not by the day it happened to be read: "what helped" is then offered with
+            // the right day.
+            let written = m["source_journal"].as_str().and_then(|id| {
+                conn.query_row("SELECT date FROM journal WHERE id = ?1", [id], |r| {
+                    r.get::<_, String>(0)
+                })
+                .ok()
+            });
+            let when = match written {
+                Some(day) => format!("written in the journal on {day}"),
+                None => format!("from {date}"),
+            };
             out.push_str(&format!(
-                "- [{} from {date}{note}] {}\n",
+                "- [{} {when}{note}] {}\n",
                 m["kind"].as_str().unwrap_or(""),
                 m["content"].as_str().unwrap_or("")
             ));

@@ -886,9 +886,15 @@ fn run(
         && outcome.status == "completed"
         && let Some(note) = &outcome.say
     {
+        // The remark joins the latest conversation, which may be from another time of day:
+        // seen live, a remark at 22:40 opened with "Morning!" after a chat that had.
+        let note = format!(
+            "{note} (It is {} now. Do not take a greeting or the time of day from earlier messages.)",
+            at.with_timezone(&Local).format("%A, %H:%M")
+        );
         match may_speak(core, at)
             .map_err(str::to_string)
-            .and_then(|()| crate::agent::start_prompted_turn(core, note).map_err(|e| e.message))
+            .and_then(|()| crate::agent::start_prompted_turn(core, &note).map_err(|e| e.message))
         {
             Ok(()) => spoke = true,
             Err(reason) => detail.push_str(&format!("\nThe character said nothing: {reason}.")),
