@@ -394,6 +394,38 @@ fn due_occurrences(conn: &Connection, rule: &Rule, at: DateTime<Utc>) -> Result<
             if recent {
                 return Ok(Vec::new());
             }
+            // First, something remembered about today or yesterday that was not raised yet:
+            // a day the user wrote about comes before a topic that has merely been quiet.
+            let local = at.with_timezone(&Local).date_naive();
+            let day = |d: chrono::NaiveDate| d.format("%Y-%m-%d").to_string();
+            let dated = conn
+                .query_row(
+                    "SELECT id, content, concerns_on FROM memories
+                     WHERE status = 'active' AND raised_at IS NULL AND concerns_on IN (?1, ?2)
+                     ORDER BY concerns_on, created_at LIMIT 1",
+                    (day(local), day(local - Duration::days(1))),
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                        ))
+                    },
+                )
+                .optional()?;
+            if let Some((id, content, concerns_on)) = dated {
+                let when = if concerns_on == day(local) {
+                    "today"
+                } else {
+                    "yesterday"
+                };
+                return Ok(vec![Due {
+                    occurrence: format!("rule:{}:memory:{id}:{concerns_on}", rule.id),
+                    due_at: at,
+                    subject: content,
+                    extra: when.to_string(),
+                }]);
+            }
             // The topic that has waited longest and was not followed up in this state.
             conn.query_row(
                 "SELECT t.id, t.title, t.summary, t.updated_at FROM topics t
@@ -718,6 +750,23 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
             ),
             None => Outcome::skipped("Nothing recorded to pick up."),
         },
+        Action::FollowUp if due.occurrence.contains(":memory:") => {
+            // Raised once: the day will not be brought up by a rule again.
+            if let Some(id) = due.occurrence.split(':').nth(3) {
+                let _ = core.db().execute(
+                    "UPDATE memories SET raised_at = ?2 WHERE id = ?1",
+                    (id, now()),
+                );
+            }
+            done(
+                "Following up",
+                due.subject.clone(),
+                Some(format!(
+                    "(Something you remember about the user concerns {}: \"{}\". Offer one short, optional check-in about it, in keeping with the user's support preference. Do not use any tool.)",
+                    due.extra, due.subject
+                )),
+            )
+        }
         Action::FollowUp => done(
             "Following up",
             due.subject.clone(),
@@ -1225,7 +1274,7 @@ fn op_templates(_core: &Arc<Core>, _input: Value) -> OpResult {
                 json!({ "kind": "activity", "minutes": 90 }), json!({ "kind": "break_suggestion" }), false),
             template("resume", "Pick up where you left off", "At the start of the day, what you were last working on. Nothing is opened.",
                 json!({ "kind": "day_start" }), json!({ "kind": "resume_suggestion" }), false),
-            template("follow_up", "Follow up on a topic", "When an ongoing topic has been quiet for a few days, the character may check in once.",
+            template("follow_up", "Follow up on a topic", "When an ongoing topic has been quiet for a few days, or a day you wrote about arrives, the character may check in once.",
                 json!({ "kind": "topic_idle", "days": 3 }), json!({ "kind": "follow_up" }), true),
             template("after_focus", "After a focus session", "When a focus session completes, a note of your choosing.",
                 json!({ "kind": "focus_completed" }), json!({ "kind": "notify", "title": "Session done", "body": "Stand up and stretch." }), false),

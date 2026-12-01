@@ -5,8 +5,10 @@ use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Ordered migrations. The schema version is the number of entries applied; never edit an
-/// entry that has shipped, append a new one.
+/// Ordered migrations. The schema version is the number of entries applied. Until the
+/// application is distributed an entry may be edited in place, and existing local and test
+/// data is then converted by a one-off script; from distribution on, a shipped entry is
+/// never edited and a change is a new entry.
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_core.sql"),
     include_str!("../migrations/002_memory.sql"),

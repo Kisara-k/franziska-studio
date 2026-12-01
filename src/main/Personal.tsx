@@ -1,7 +1,7 @@
 // P06 Habits, P07 Reflection, P08 Goals, P09 Reviews, P10 Activity History.
 // The user's own records, usable with no model.
 import { Check, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { nav, useView } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { addDays, dayLabel, minutesText, todayDate, type FocusSession } from "../core/ext";
@@ -426,7 +426,8 @@ function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose
 }
 
 export function JournalWellbeingPage() {
-  const [stored, setView] = useView("P07", { tab: "journal" });
+  // `item` is a journal entry to show, set when Personal Memory opens the source of an item.
+  const [stored, setView] = useView("P07", { tab: "journal", item: null as string | null });
   // The journal is always here; check-ins and what helped only while wellbeing tracking is
   // on, and then they are not even read.
   const wellbeingOn = useModule("wellbeing");
@@ -441,6 +442,12 @@ export function JournalWellbeingPage() {
   ];
   const view = { tab: tabs.some(([key]) => key === stored.tab) ? stored.tab : (tabs[0]?.[0] ?? "") };
   const journal = useQuery<JournalEntry[]>("journal.list", null, ["journal.changed"]).data ?? [];
+  const loaded = journal.length > 0;
+  useEffect(() => {
+    if (!stored.item) return;
+    if (stored.tab !== "journal") nav.patchView("P07", { tab: "journal" });
+    else if (loaded) document.getElementById(`journal-${stored.item}`)?.scrollIntoView({ block: "center" });
+  }, [stored.item, stored.tab, loaded]);
   const checkins =
     useQuery<Checkin[]>(wellbeingOn ? "checkin.list" : null, { days: 60 }, ["checkin.changed"]).data ?? [];
   const outcomes =
@@ -469,7 +476,7 @@ export function JournalWellbeingPage() {
               key={key}
               role="tab"
               aria-selected={view.tab === key}
-              onClick={() => setView({ tab: key })}
+              onClick={() => setView({ tab: key, item: null })}
             >
               {label}
             </button>
@@ -484,7 +491,12 @@ export function JournalWellbeingPage() {
           ) : (
             <div className="records">
               {journal.map((j) => (
-                <div className="record" key={j.id}>
+                <div
+                  className="record"
+                  key={j.id}
+                  id={`journal-${j.id}`}
+                  aria-current={stored.item === j.id ? "true" : undefined}
+                >
                   <div className="grow">
                     <div className="record-title">{j.title || dayLabel(j.date)}</div>
                     <div className="selectable" style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>

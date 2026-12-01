@@ -5,6 +5,7 @@
 
 use crate::core::{Core, OpError, OpResult, new_id, now, parse};
 use crate::ops::{self, OpDef, Risk};
+use chrono::NaiveDate;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -61,10 +62,17 @@ fn row_json(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         "source_excerpt": r.get::<_, Option<String>>(7)?,
         "created_at": r.get::<_, String>(8)?,
         "updated_at": r.get::<_, String>(9)?,
+        "source_journal": r.get::<_, Option<String>>(10)?,
+        "concerns_on": r.get::<_, Option<String>>(11)?,
     }))
 }
 
-const COLUMNS: &str = "id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at";
+const COLUMNS: &str = "id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at, source_journal, concerns_on";
+
+/// How many days before and after its day a dated memory counts as near.
+pub const NEAR_DAYS: i64 = 2;
+/// How many near-day memories accompany one message.
+const NEAR_ITEMS: usize = 5;
 
 fn list(conn: &Connection, status: &str) -> Result<Vec<Value>, OpError> {
     let mut stmt = conn.prepare(&format!(
@@ -167,6 +175,13 @@ pub struct AddInput {
     pub tentative: bool,
     /// What the user said that this is based on.
     pub source_excerpt: Option<String>,
+    /// The day this is about (YYYY-MM-DD), when it is about one particular day.
+    #[serde(default)]
+    pub concerns_on: Option<String>,
+    /// The journal entry it was learned from. Set by background learning only: never read
+    /// from an operation's input, so the character cannot claim an entry as its source.
+    #[serde(skip)]
+    pub source_journal: Option<String>,
 }
 
 /// The one way a memory is stored, for both write paths and the user's own entry: the
@@ -181,6 +196,14 @@ pub fn add(core: &Arc<Core>, input: AddInput, origin: &str, thread: Option<Strin
             "kind must be one of {}",
             KINDS.join(", ")
         )));
+    }
+    let concerns_on = input.concerns_on.filter(|d| !d.trim().is_empty());
+    if let Some(day) = &concerns_on
+        && NaiveDate::parse_from_str(day, "%Y-%m-%d").is_err()
+    {
+        return Err(OpError::invalid(
+            "concerns_on is a day written as YYYY-MM-DD",
+        ));
     }
     // An interpretation is never stored as a confirmed fact unless the user entered it.
     let tentative = input.tentative || (input.kind == "interpretation" && origin != "user");
@@ -201,9 +224,13 @@ pub fn add(core: &Arc<Core>, input: AddInput, origin: &str, thread: Option<Strin
                 let id = found["id"].as_str().unwrap_or_default().to_string();
                 // A tentative restatement does not downgrade something already confirmed.
                 let keep_confirmed = found["certainty"] == "confirmed";
+                // A day given with the restatement replaces the known one, which may then
+                // be raised again; without one, the known day stays.
                 conn.execute(
-                    "UPDATE memories SET content = ?2, certainty = ?3, updated_at = ?4 WHERE id = ?1",
-                    (&id, content, if keep_confirmed { "confirmed" } else { certainty }, now()),
+                    "UPDATE memories SET content = ?2, certainty = ?3, updated_at = ?4,
+                            raised_at = CASE WHEN ?5 IS NOT NULL AND ?5 IS NOT concerns_on THEN NULL ELSE raised_at END,
+                            concerns_on = coalesce(?5, concerns_on) WHERE id = ?1",
+                    (&id, content, if keep_confirmed { "confirmed" } else { certainty }, now(), &concerns_on),
                 )?;
                 reindex(&conn, &id)?;
                 id
@@ -211,9 +238,9 @@ pub fn add(core: &Arc<Core>, input: AddInput, origin: &str, thread: Option<Strin
             None => {
                 let id = new_id();
                 conn.execute(
-                    "INSERT INTO memories(id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at, valid_from)
-                     VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6, ?7, ?8, ?8, ?8)",
-                    (&id, &input.kind, content, certainty, origin, thread, input.source_excerpt, now()),
+                    "INSERT INTO memories(id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at, valid_from, source_journal, concerns_on)
+                     VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6, ?7, ?8, ?8, ?8, ?9, ?10)",
+                    (&id, &input.kind, content, certainty, origin, thread, input.source_excerpt, now(), input.source_journal, &concerns_on),
                 )?;
                 reindex(&conn, &id)?;
                 id
@@ -289,8 +316,8 @@ fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
     // The previous wording is kept as a removed item so that it is not learned again.
     if corrected {
         conn.execute(
-            "INSERT INTO memories(id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at)
-             SELECT ?2, kind, content, certainty, 'removed', origin, source_thread, source_excerpt, created_at, ?3 FROM memories WHERE id = ?1",
+            "INSERT INTO memories(id, kind, content, certainty, status, origin, source_thread, source_excerpt, created_at, updated_at, source_journal)
+             SELECT ?2, kind, content, certainty, 'removed', origin, source_thread, source_excerpt, created_at, ?3, source_journal FROM memories WHERE id = ?1",
             (&input.id, new_id(), now()),
         )?;
     }
@@ -398,49 +425,77 @@ fn op_exclusion_remove(core: &Arc<Core>, input: Value) -> OpResult {
     Ok(json!({ "removed": true }))
 }
 
-/// Deletes the conversation an item came from, and the item with it. Backups made earlier
-/// still contain both; the provider that processed the conversation is not reached.
+/// Deletes what an item was learned from, a conversation or a journal entry, and removes
+/// every item learned from it. Backups made earlier still contain both; the provider that
+/// processed the source is not reached.
 fn op_delete_source(core: &Arc<Core>, input: Value) -> OpResult {
     let input: IdInput = parse(input)?;
-    let thread = get(&core.db(), &input.id)?["source_thread"]
-        .as_str()
-        .map(str::to_string);
-    let Some(thread) = thread else {
-        return Err(OpError::new(
-            "no_source",
-            "This item has no source conversation to delete.",
-        ));
+    let item = get(&core.db(), &input.id)?;
+    let source = |key: &str| item[key].as_str().map(str::to_string);
+    let (column, id) = match (source("source_journal"), source("source_thread")) {
+        (Some(entry), _) => ("source_journal", entry),
+        (None, Some(thread)) => ("source_thread", thread),
+        (None, None) => {
+            return Err(OpError::new(
+                "no_source",
+                "This item has no source conversation or journal entry to delete.",
+            ));
+        }
     };
-    if core.turns.lock().unwrap().contains_key(&thread) {
+    let journal = column == "source_journal";
+    if !journal && core.turns.lock().unwrap().contains_key(&id) {
         return Err(OpError::conflict(
             "A reply is in progress in that conversation. Stop it first.",
         ));
     }
     {
         let conn = core.db();
-        crate::conversation::delete_thread(&conn, &thread)?;
+        if journal {
+            conn.execute("DELETE FROM journal WHERE id = ?1", [&id])?;
+        } else {
+            crate::conversation::delete_thread(&conn, &id)?;
+        }
         conn.execute(
-            "UPDATE memories SET status = 'removed', source_excerpt = NULL, updated_at = ?2 WHERE source_thread = ?1",
-            (&thread, now()),
+            &format!("UPDATE memories SET status = 'removed', source_excerpt = NULL, updated_at = ?2 WHERE {column} = ?1"),
+            (&id, now()),
         )?;
         conn.execute(
-            "DELETE FROM memory_fts WHERE memory_id IN (SELECT id FROM memories WHERE source_thread = ?1)",
-            [&thread],
+            &format!("DELETE FROM memory_fts WHERE memory_id IN (SELECT id FROM memories WHERE {column} = ?1)"),
+            [&id],
         )?;
         conn.execute(
-            "DELETE FROM embeddings WHERE owner_kind = 'memory' AND owner_id IN (SELECT id FROM memories WHERE source_thread = ?1)",
-            [&thread],
+            &format!("DELETE FROM embeddings WHERE owner_kind = 'memory' AND owner_id IN (SELECT id FROM memories WHERE {column} = ?1)"),
+            [&id],
         )?;
     }
     forget_from_profile(core);
     core.emit("memory.changed", json!({}));
+    if journal {
+        core.emit("journal.changed", json!({ "id": id, "deleted": true }));
+        return Ok(
+            json!({ "deleted": true, "scope": "The journal entry and every item remembered from it were deleted." }),
+        );
+    }
     core.emit(
         "conversation.changed",
-        json!({ "thread_id": thread, "deleted": true }),
+        json!({ "thread_id": id, "deleted": true }),
     );
     Ok(
         json!({ "deleted": true, "scope": "The source conversation and every item remembered from it were deleted." }),
     )
+}
+
+/// What was learned from a journal entry and then removed, corrected or replaced: the
+/// learner is told not to propose these again when the entry is read a second time.
+pub fn dismissed_from_journal(conn: &Connection, entry_id: &str) -> Vec<String> {
+    let Ok(mut stmt) = conn.prepare(
+        "SELECT content FROM memories WHERE source_journal = ?1 AND status IN ('removed', 'superseded')",
+    ) else {
+        return Vec::new();
+    };
+    stmt.query_map([entry_id], |r| r.get::<_, String>(0))
+        .map(|rows| rows.filter_map(Result::ok).collect())
+        .unwrap_or_default()
 }
 
 #[derive(Deserialize)]
@@ -449,7 +504,7 @@ struct SearchInput {
 }
 
 /// Reading memory from a chat: a private chat with memory use switched off may not.
-fn guard_read(core: &Core) -> Result<(), OpError> {
+pub(crate) fn guard_read(core: &Core) -> Result<(), OpError> {
     if let Some(thread) = ops::caller_thread()
         && !crate::conversation::flags(&core.db(), &thread)?.may_read()
     {
@@ -675,11 +730,60 @@ fn op_topic_delete(core: &Arc<Core>, input: Value) -> OpResult {
     Ok(json!({ "deleted": true }))
 }
 
-/// What the character is told about the user for this message: a few relevant items, each
-/// with its date and whether it is confirmed, and the open topics.
+/// Active memories about a day near `today`, soonest first: (id, day, content).
+fn near_days(conn: &Connection, today: NaiveDate) -> Vec<(String, NaiveDate, String)> {
+    let day = |offset: i64| {
+        (today + chrono::Duration::days(offset))
+            .format("%Y-%m-%d")
+            .to_string()
+    };
+    let Ok(mut stmt) = conn.prepare(
+        "SELECT id, concerns_on, content FROM memories
+         WHERE status = 'active' AND concerns_on BETWEEN ?1 AND ?2
+         ORDER BY concerns_on, created_at LIMIT ?3",
+    ) else {
+        return Vec::new();
+    };
+    stmt.query_map((day(-NEAR_DAYS), day(NEAR_DAYS), NEAR_ITEMS as i64), |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+        ))
+    })
+    .map(|rows| {
+        rows.filter_map(Result::ok)
+            .filter_map(|(id, day, content)| {
+                let day = NaiveDate::parse_from_str(&day, "%Y-%m-%d").ok()?;
+                Some((id, day, content))
+            })
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+fn relative_day(day: NaiveDate, today: NaiveDate) -> String {
+    match (day - today).num_days() {
+        0 => "today".into(),
+        1 => "tomorrow".into(),
+        -1 => "yesterday".into(),
+        n if n > 0 => format!("in {n} days"),
+        n => format!("{} days ago", -n),
+    }
+}
+
+/// What the character is told about the user for this message: what concerns a day near
+/// today, a few relevant items, each with its date and whether it is confirmed, and the
+/// open topics.
 pub fn for_prompt(core: &Core, latest_user_text: &str) -> String {
-    // Ranked before the database is taken: ranking may run the embedding model.
-    let items = crate::recall::memories(core, latest_user_text, PROMPT_ITEMS);
+    for_prompt_on(core, latest_user_text, chrono::Local::now().date_naive())
+}
+
+pub fn for_prompt_on(core: &Core, latest_user_text: &str, today: NaiveDate) -> String {
+    let near = near_days(&core.db(), today);
+    // Ranked before the database is taken: ranking may run the embedding model. A dated
+    // item shown on its own is not repeated in the ranked list, so a few more are asked for.
+    let items = crate::recall::memories(core, latest_user_text, PROMPT_ITEMS + near.len());
     let conn = core.db();
     let mut out = String::new();
     if let Ok(Some(profile)) = profile(&conn) {
@@ -688,9 +792,24 @@ pub fn for_prompt(core: &Core, latest_user_text: &str) -> String {
             profile["content"].as_str().unwrap_or("")
         ));
     }
-    if let Ok(items) = items
-        && !items.is_empty()
-    {
+    if !near.is_empty() {
+        out.push_str("Coming up or just past for the user, from what you remember (you may mention one when it fits; do not recite them):\n");
+        for (_, day, content) in &near {
+            out.push_str(&format!(
+                "- [{}, {}, {}] {content}\n",
+                day.format("%Y-%m-%d"),
+                day.format("%A"),
+                relative_day(*day, today)
+            ));
+        }
+    }
+    let items: Vec<Value> = items
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|m| !near.iter().any(|(id, _, _)| m["id"] == id.as_str()))
+        .take(PROMPT_ITEMS)
+        .collect();
+    if !items.is_empty() {
         out.push_str("What you remember about the user that may be relevant (use it naturally; do not recite it):\n");
         for m in items {
             let date = m["updated_at"]
@@ -788,7 +907,7 @@ pub fn ops() -> Vec<OpDef> {
         OpDef::new("memory.update", "Correct or confirm a memory", Risk::Write, op_update),
         OpDef::new("memory.remove", "Remove a remembered item, keeping its source", Risk::Write, op_remove),
         OpDef::new("memory.exclude", "Remove an item and exclude its subject from personalization", Risk::Write, op_exclude),
-        OpDef::new("memory.delete_source", "Delete the conversation an item came from", Risk::Confirm, op_delete_source),
+        OpDef::new("memory.delete_source", "Delete the conversation or journal entry an item came from", Risk::Confirm, op_delete_source),
         OpDef::new("exclusion.list", "Subjects excluded from personalization", Risk::Read, op_exclusion_list),
         OpDef::new("exclusion.add", "Exclude a subject from personalization", Risk::Write, op_exclusion_add),
         OpDef::new("exclusion.remove", "Allow a subject again", Risk::Write, op_exclusion_remove),
@@ -940,6 +1059,63 @@ mod tests {
         let first = prompt.lines().nth(1).unwrap();
         assert!(first.contains("cello"), "{prompt}");
         assert_eq!(prompt.lines().count(), 1 + PROMPT_ITEMS);
+    }
+
+    #[test]
+    fn a_memory_about_a_near_day_is_always_in_the_prompt_and_only_while_it_is_near() {
+        let (core, _, _dir) = core();
+        execute(
+            &core,
+            "memory.remember",
+            json!({ "kind": "circumstance", "content": "The user has a dentist appointment they dread", "concerns_on": "2030-01-10" }),
+        )
+        .unwrap();
+        for filler in [
+            "peanuts allergy",
+            "born in Leipzig",
+            "drives an old Volvo",
+            "sister named Ines",
+            "likes hiking in autumn",
+            "reads crime novels",
+            "drinks oolong tea",
+            "owns two bicycles",
+            "studied geography",
+            "paints watercolours",
+        ] {
+            remember(&core, "fact", &format!("The user {filler}")).unwrap();
+        }
+        let day = |d: &str| NaiveDate::parse_from_str(d, "%Y-%m-%d").unwrap();
+        // Nothing in the message points at it, and ten newer items compete: it is there
+        // because of its day, once, with the day stated.
+        let near = for_prompt_on(&core, "what a nice morning", day("2030-01-08"));
+        assert!(
+            near.contains("- [2030-01-10, Thursday, in 2 days] The user has a dentist"),
+            "{near}"
+        );
+        assert_eq!(near.matches("dentist").count(), 1, "{near}");
+        assert_eq!(near.lines().count(), 2 + 1 + PROMPT_ITEMS, "{near}");
+        assert!(for_prompt_on(&core, "hello", day("2030-01-12")).contains("2 days ago"));
+        for far in ["2030-01-07", "2030-01-13"] {
+            let prompt = for_prompt_on(&core, "what a nice morning", day(far));
+            assert!(!prompt.contains("Coming up"), "{far}: {prompt}");
+        }
+        // A day that is not a date is refused; the source of an item is never taken from
+        // the input of an operation.
+        assert!(
+            execute(
+                &core,
+                "memory.remember",
+                json!({ "kind": "fact", "content": "The user flies to Oslo", "concerns_on": "next week" }),
+            )
+            .is_err()
+        );
+        let claimed = execute(
+            &core,
+            "memory.remember",
+            json!({ "kind": "fact", "content": "The user keeps bees", "source_journal": "some-entry" }),
+        )
+        .unwrap();
+        assert!(claimed["source_journal"].is_null());
     }
 
     #[test]

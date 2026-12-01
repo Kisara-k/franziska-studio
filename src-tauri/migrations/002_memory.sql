@@ -13,7 +13,10 @@ CREATE TABLE memories (
   source_thread TEXT,                -- conversation it came from, when there is one
   source_excerpt TEXT,               -- what was said, kept so the item can be checked
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  source_journal TEXT,               -- journal entry it was learned from; source_thread is then NULL
+  concerns_on TEXT,                  -- YYYY-MM-DD when the item is about one particular day
+  raised_at TEXT                     -- when a follow-up rule raised that day with the user
 );
 CREATE INDEX memories_status ON memories(status, kind);
 

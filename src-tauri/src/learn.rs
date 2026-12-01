@@ -1,7 +1,8 @@
-//! Path 2 of memory: learning from conversations in the background. (Path 1 is the
-//! character saving something during a chat, in `memory`.) A while after a chat goes
-//! quiet, the model is asked once what in the user's own eligible messages is worth
-//! remembering, and the answer is reconciled with what is already remembered.
+//! Path 2 of memory: learning from conversations and the journal in the background. (Path 1
+//! is the character saving something during a chat, in `memory`.) A while after a chat
+//! goes quiet, the model is asked once what in the user's own eligible messages is worth
+//! remembering, and the answer is reconciled with what is already remembered. A journal
+//! entry the user typed is read the same way, once, and again when its text changes.
 //!
 //! What it may read is decided when a message is sent (`memory_eligible`): only messages
 //! of normal chats whose memory switch was on while background learning was on. It reads
@@ -26,6 +27,11 @@ pub const IDLE_MINUTES: i64 = 10;
 /// One run reads at most this much of one chat; the rest waits for the next run.
 const BATCH_MESSAGES: usize = 24;
 const BATCH_CHARS: usize = 6000;
+/// One run reads at most this many journal entries; the rest wait for the next run.
+const ENTRIES_PER_RUN: usize = 5;
+/// An entry is read in parts of `BATCH_CHARS`, one request each, and at most this many:
+/// what lies beyond in a very long entry is not read.
+const ENTRY_PARTS: usize = 8;
 /// Runs that failed in a row before learning stops until a retry or the next start.
 const MAX_FAILURES: u32 = 3;
 /// How long to wait after the provider could not be reached.
@@ -44,6 +50,7 @@ pub struct State {
 #[derive(Default, Debug, PartialEq)]
 pub struct Stats {
     pub messages: usize,
+    pub entries: usize,
     pub added: usize,
     pub updated: usize,
     pub skipped: usize,
@@ -112,11 +119,21 @@ fn batch(core: &Core, thread_id: &str) -> Vec<(i64, String)> {
     taken
 }
 
-const INSTRUCTIONS: &str = "You maintain the long-term memory an assistant keeps about one person, the user. You are given things the user said in a conversation, and what is already remembered about them.
+const CHAT_INTRO: &str = "You maintain the long-term memory an assistant keeps about one person, the user. You are given things the user said in a conversation, and what is already remembered about them.
 
-Decide what is worth remembering for future conversations: lasting facts about the user, their preferences, aspirations, significant experiences, and temporary circumstances that will matter for a while. Ignore small talk, questions, requests made to the assistant, and anything about tasks, timers or reminders. Use only what the user said themselves; never guess or infer. Most conversations contain nothing worth remembering: then return no items.
+Decide what is worth remembering for future conversations: lasting facts about the user, their preferences, aspirations, significant experiences, and temporary circumstances that will matter for a while. Ignore small talk, questions, requests made to the assistant, and anything about tasks, timers or reminders. Use only what the user said themselves; never guess or infer. Most conversations contain nothing worth remembering: then return no items.";
 
-Reply with JSON only, in this form:
+/// The journal as a source: the same judgement, on an entry the user typed. What is coming,
+/// what worries them and what they tried are kept too, and an item about one day says which.
+const JOURNAL_INTRO: &str = "You maintain the long-term memory an assistant keeps about one person, the user. You are given a journal entry the user wrote, with its date, and what is already remembered about them.
+
+Decide what is worth remembering for future conversations: lasting facts about the user, their preferences, aspirations, significant experiences, and temporary circumstances that will matter for a while. Also keep events that are coming up, things they are worried about or looking forward to, and things they tried with how it went (kind experience). Ignore passing moods, the day's routine and anything about tasks, timers or reminders. Use only what the entry says; never guess or infer. Many entries contain nothing worth remembering: then return no items.";
+
+const JOURNAL_RULES: &str = "
+- When an item is about one particular day (an appointment, a deadline, an event, something planned or dreaded), also give \"concerns_on\": that day as YYYY-MM-DD, worked out from the entry's date. Give it only when the day is clear from the text; otherwise leave it out.
+- Never propose anything listed under \"Not to be remembered again\".";
+
+const FORMAT: &str = "Reply with JSON only, in this form:
 {\"items\":[{\"action\":\"add\",\"kind\":\"fact\",\"content\":\"One short sentence about the user, in the third person.\",\"source_excerpt\":\"The user's own words it is based on.\"}],\"profile\":\"\"}
 
 - action is \"add\" for something new, or \"update\" when the user said something that changes an item already remembered (they moved, changed jobs, changed their mind). For \"update\" give \"replaces\": the id of that item.
@@ -144,6 +161,16 @@ struct Item {
     content: String,
     #[serde(default)]
     source_excerpt: String,
+    /// Journal entries only: the day the item is about.
+    #[serde(default)]
+    concerns_on: Option<String>,
+}
+
+/// Where a batch of the user's words came from.
+#[derive(Clone, Copy)]
+enum Source<'a> {
+    Chat(&'a str),
+    Entry(&'a str),
 }
 
 /// Reads the model's answer: the JSON object in it, whatever surrounds it.
@@ -155,23 +182,25 @@ fn parse_proposal(text: &str) -> Result<Proposal, String> {
         .map_err(|e| format!("The model's answer was not the expected JSON: {e}"))
 }
 
-/// Learns from the next batch of one chat. The watermark moves only after the batch was
-/// applied, so a run that fails or is interrupted reads the same messages again.
-async fn learn_thread(
+/// What the model proposes for one piece of the user's words, with the ids of the
+/// remembered items it was shown (only those may be replaced).
+struct Proposed {
+    proposal: Proposal,
+    known_ids: Vec<String>,
+    said: String,
+}
+
+/// Asks the model once what in `said` is worth remembering. `heading` names what `said`
+/// is; `also` is put before it (what must not be proposed again).
+async fn propose(
     core: &Arc<Core>,
     provider: &Arc<dyn ChatProvider>,
-    thread_id: &str,
+    instructions: &str,
+    also: &str,
+    heading: &str,
+    said: String,
     cancel: &CancellationToken,
-) -> Result<Stats, ProviderError> {
-    let messages = batch(core, thread_id);
-    let Some(&(last_seq, _)) = messages.last() else {
-        return Ok(Stats::default());
-    };
-    let said: String = messages
-        .iter()
-        .map(|(_, text)| format!("- {}", text.replace('\n', " ")))
-        .collect::<Vec<_>>()
-        .join("\n");
+) -> Result<Proposed, ProviderError> {
     let known = recall::memories(core, &said, 20).unwrap_or_default();
     let known_ids: Vec<String> = known
         .iter()
@@ -200,9 +229,9 @@ async fn learn_thread(
         .unwrap_or_default();
     let request = ChatRequest {
         messages: vec![
-            json!({ "role": "system", "content": INSTRUCTIONS }),
+            json!({ "role": "system", "content": instructions }),
             json!({ "role": "user", "content": format!(
-                "Already remembered:\n{remembered}\n\nCurrent profile:\n{}\n\nWhat the user said:\n{said}",
+                "Already remembered:\n{remembered}\n\nCurrent profile:\n{}\n\n{also}{heading}:\n{said}",
                 if profile.is_empty() { "(none)" } else { &profile }
             ) }),
         ],
@@ -211,16 +240,21 @@ async fn learn_thread(
     let mut sink = |_: &str| {};
     let outcome = provider.stream(request, &mut sink, cancel.clone()).await?;
     let proposal = parse_proposal(&outcome.text).map_err(ProviderError::Rejected)?;
+    Ok(Proposed {
+        proposal,
+        known_ids,
+        said,
+    })
+}
 
-    let mut stats = Stats {
-        messages: messages.len(),
-        requests: 1,
-        ..Stats::default()
-    };
-    // The chat may have been deleted while the model was thinking.
-    if conversation::flags(&core.db(), thread_id).is_err() {
-        return Ok(stats);
-    }
+/// Stores what was proposed, through the same checks as every other memory, and the
+/// profile if one was written.
+fn apply(core: &Arc<Core>, proposed: Proposed, source: Source, stats: &mut Stats) {
+    let Proposed {
+        proposal,
+        known_ids,
+        said,
+    } = proposed;
     for item in proposal.items {
         // Grounded in what the user said in this batch, or not stored: the model is given
         // existing memories too and must not turn them, or anything it made up, into new ones.
@@ -228,13 +262,24 @@ async fn learn_thread(
             stats.skipped += 1;
             continue;
         }
+        let (thread, source_journal, concerns_on) = match source {
+            Source::Chat(id) => (Some(id.to_string()), None, None),
+            // A day the model wrote badly is dropped; the item itself is still worth keeping.
+            Source::Entry(id) => (
+                None,
+                Some(id.to_string()),
+                item.concerns_on
+                    .filter(|day| chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").is_ok()),
+            ),
+        };
         let input = AddInput {
             kind: item.kind,
             content: item.content,
             tentative: false,
             source_excerpt: Some(item.source_excerpt),
+            concerns_on,
+            source_journal,
         };
-        let thread = Some(thread_id.to_string());
         let replaces = item.replaces.filter(|id| known_ids.contains(id));
         let stored = match (item.action.as_str(), replaces) {
             ("update", Some(old)) => memory::supersede(core, &old, input, thread).map(|_| true),
@@ -247,24 +292,176 @@ async fn learn_thread(
             Err(_) => stats.skipped += 1,
         }
     }
+    let conn = core.db();
+    let text = proposal.profile.trim();
+    let excluded = memory::excluded_subjects(&conn).unwrap_or_default();
+    if !text.is_empty()
+        && text.chars().count() <= PROFILE_CHARS
+        && !excluded
+            .iter()
+            .any(|subject| memory::similarity(text, subject) >= 0.6)
     {
-        let conn = core.db();
-        let text = proposal.profile.trim();
-        let excluded = memory::excluded_subjects(&conn).unwrap_or_default();
-        if !text.is_empty()
-            && text.chars().count() <= PROFILE_CHARS
-            && !excluded
-                .iter()
-                .any(|subject| memory::similarity(text, subject) >= 0.6)
-        {
-            let _ = memory::set_profile(&conn, text, false);
-        }
-        let _ = conn.execute(
-            "INSERT INTO memory_watermarks(thread_id, seq, updated_at) VALUES (?1, ?2, ?3)
-             ON CONFLICT(thread_id) DO UPDATE SET seq = excluded.seq, updated_at = excluded.updated_at",
-            (thread_id, last_seq, now()),
-        );
+        let _ = memory::set_profile(&conn, text, false);
     }
+}
+
+/// Learns from the next batch of one chat. The watermark moves only after the batch was
+/// applied, so a run that fails or is interrupted reads the same messages again.
+async fn learn_thread(
+    core: &Arc<Core>,
+    provider: &Arc<dyn ChatProvider>,
+    thread_id: &str,
+    cancel: &CancellationToken,
+) -> Result<Stats, ProviderError> {
+    let messages = batch(core, thread_id);
+    let Some(&(last_seq, _)) = messages.last() else {
+        return Ok(Stats::default());
+    };
+    let said: String = messages
+        .iter()
+        .map(|(_, text)| format!("- {}", text.replace('\n', " ")))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let proposed = propose(
+        core,
+        provider,
+        &format!("{CHAT_INTRO}\n\n{FORMAT}"),
+        "",
+        "What the user said",
+        said,
+        cancel,
+    )
+    .await?;
+    let mut stats = Stats {
+        messages: messages.len(),
+        requests: 1,
+        ..Stats::default()
+    };
+    // The chat may have been deleted while the model was thinking.
+    if conversation::flags(&core.db(), thread_id).is_err() {
+        return Ok(stats);
+    }
+    apply(core, proposed, Source::Chat(thread_id), &mut stats);
+    let _ = core.db().execute(
+        "INSERT INTO memory_watermarks(thread_id, seq, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(thread_id) DO UPDATE SET seq = excluded.seq, updated_at = excluded.updated_at",
+        (thread_id, last_seq, now()),
+    );
+    core.emit("memory.changed", json!({}));
+    Ok(stats)
+}
+
+/// Journal entries with something to learn from: typed by the user (an entry written from
+/// a chat is the model's wording, and that chat was already open to learning), left alone
+/// since `idle` ago, and never read or changed in the body since they were read.
+pub fn pending_entries(core: &Core, at: DateTime<Utc>, idle: Duration) -> Vec<String> {
+    let conn = core.db();
+    let Ok(mut stmt) = conn.prepare(
+        "SELECT id FROM journal
+         WHERE source = 'manual' AND updated_at <= ?1
+           AND (learned_body IS NULL OR learned_body != body)
+         ORDER BY updated_at LIMIT ?2",
+    ) else {
+        return Vec::new();
+    };
+    stmt.query_map((ts(at - idle), ENTRIES_PER_RUN as i64), |r| {
+        r.get::<_, String>(0)
+    })
+    .map(|rows| rows.filter_map(Result::ok).collect())
+    .unwrap_or_default()
+}
+
+/// Splits an entry at paragraph breaks into parts the model reads one at a time. A single
+/// paragraph longer than a part is cut.
+fn parts(body: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for paragraph in body.replace("\r\n", "\n").split("\n\n") {
+        let paragraph = paragraph.trim();
+        if paragraph.is_empty() {
+            continue;
+        }
+        let chars: Vec<char> = paragraph.chars().collect();
+        for piece in chars.chunks(BATCH_CHARS) {
+            let piece: String = piece.iter().collect();
+            if !current.is_empty()
+                && current.chars().count() + piece.chars().count() + 2 > BATCH_CHARS
+            {
+                out.push(std::mem::take(&mut current));
+            }
+            if !current.is_empty() {
+                current.push_str("\n\n");
+            }
+            current.push_str(&piece);
+        }
+    }
+    if !current.is_empty() {
+        out.push(current);
+    }
+    out.truncate(ENTRY_PARTS);
+    out
+}
+
+fn entry_text(core: &Core, entry_id: &str) -> Option<(String, String)> {
+    core.db()
+        .query_row(
+            "SELECT date, body FROM journal WHERE id = ?1 AND source = 'manual'",
+            [entry_id],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+        )
+        .ok()
+}
+
+/// Learns from one journal entry. Everything is asked first and stored afterwards, and
+/// only if the entry still reads as it did: an entry edited or deleted while the model
+/// was thinking stores nothing and, if it is still there, is read again later.
+async fn learn_entry(
+    core: &Arc<Core>,
+    provider: &Arc<dyn ChatProvider>,
+    entry_id: &str,
+    cancel: &CancellationToken,
+) -> Result<Stats, ProviderError> {
+    let Some((date, body)) = entry_text(core, entry_id) else {
+        return Ok(Stats::default());
+    };
+    let weekday = chrono::NaiveDate::parse_from_str(&date, "%Y-%m-%d")
+        .map(|d| d.format(", a %A").to_string())
+        .unwrap_or_default();
+    let dismissed = memory::dismissed_from_journal(&core.db(), entry_id);
+    let also = if dismissed.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "Not to be remembered again (the user removed or replaced these):\n{}\n\n",
+            dismissed
+                .iter()
+                .map(|content| format!("- {content}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    };
+    let instructions = format!("{JOURNAL_INTRO}\n\n{FORMAT}{JOURNAL_RULES}");
+    let mut stats = Stats {
+        entries: 1,
+        ..Stats::default()
+    };
+    let mut proposals = Vec::new();
+    for part in parts(&body) {
+        let heading = format!("The journal entry the user wrote on {date}{weekday}");
+        proposals
+            .push(propose(core, provider, &instructions, &also, &heading, part, cancel).await?);
+        stats.requests += 1;
+    }
+    if entry_text(core, entry_id).is_none_or(|(_, now_body)| now_body != body) {
+        return Ok(stats);
+    }
+    for proposed in proposals {
+        apply(core, proposed, Source::Entry(entry_id), &mut stats);
+    }
+    let _ = core.db().execute(
+        "UPDATE journal SET learned_body = ?2 WHERE id = ?1",
+        (entry_id, &body),
+    );
     core.emit("memory.changed", json!({}));
     Ok(stats)
 }
@@ -321,14 +518,18 @@ pub async fn run(core: &Arc<Core>, at: DateTime<Utc>, idle: Duration, manual: bo
     {
         return "waiting".into();
     }
-    let threads = pending(core, at, idle);
-    if threads.is_empty() {
+    let mut work: Vec<Work> = pending(core, at, idle)
+        .into_iter()
+        .map(Work::Chat)
+        .collect();
+    work.extend(waiting_entries(core, at, idle).into_iter().map(Work::Entry));
+    if work.is_empty() {
         return "nothing".into();
     }
     if state.running.swap(true, Ordering::SeqCst) {
         return "running".into();
     }
-    let result = run_threads(core, at, threads).await;
+    let result = run_work(core, at, work).await;
     state.running.store(false, Ordering::SeqCst);
     *state.last_run_at.lock().unwrap() = Some(now());
     *state.last_result.lock().unwrap() = Some(result.clone());
@@ -336,7 +537,23 @@ pub async fn run(core: &Arc<Core>, at: DateTime<Utc>, idle: Duration, manual: bo
     result
 }
 
-async fn run_threads(core: &Arc<Core>, at: DateTime<Utc>, threads: Vec<String>) -> String {
+/// One thing a run reads: a chat or a journal entry.
+enum Work {
+    Chat(String),
+    Entry(String),
+}
+
+/// The journal belongs to Personal: with it off, nothing new is learned from entries.
+/// What was learned before stays.
+fn waiting_entries(core: &Core, at: DateTime<Utc>, idle: Duration) -> Vec<String> {
+    if crate::capability::module_enabled(core, "personal") {
+        pending_entries(core, at, idle)
+    } else {
+        Vec::new()
+    }
+}
+
+async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> String {
     let state = &core.learning;
     let provider = match crate::agent::resolve_provider(core) {
         Ok(provider) => provider,
@@ -346,23 +563,32 @@ async fn run_threads(core: &Arc<Core>, at: DateTime<Utc>, threads: Vec<String>) 
     let job = jobs::start(
         core,
         "memory.learn",
-        "Learn from conversations",
+        "Learn from conversations and the journal",
         Some("P11"),
     );
     let mut total = Stats::default();
-    for (index, thread_id) in threads.iter().enumerate() {
+    for (index, item) in work.iter().enumerate() {
         if job.cancel.is_cancelled() {
             break;
         }
+        let what = match item {
+            Work::Chat(_) => "a conversation",
+            Work::Entry(_) => "a journal entry",
+        };
         jobs::progress(
             core,
             &job.id,
-            Some(index as f64 / threads.len() as f64),
-            &format!("Conversation {} of {}", index + 1, threads.len()),
+            Some(index as f64 / work.len() as f64),
+            &format!("{} of {}: {what}", index + 1, work.len()),
         );
-        match learn_thread(core, &provider, thread_id, &job.cancel).await {
+        let learned = match item {
+            Work::Chat(id) => learn_thread(core, &provider, id, &job.cancel).await,
+            Work::Entry(id) => learn_entry(core, &provider, id, &job.cancel).await,
+        };
+        match learned {
             Ok(stats) => {
                 total.messages += stats.messages;
+                total.entries += stats.entries;
                 total.added += stats.added;
                 total.updated += stats.updated;
                 total.skipped += stats.skipped;
@@ -405,9 +631,16 @@ async fn run_threads(core: &Arc<Core>, at: DateTime<Utc>, threads: Vec<String>) 
 }
 
 fn summary(stats: &Stats) -> String {
+    let mut read = Vec::new();
+    if stats.messages > 0 || stats.entries == 0 {
+        read.push(plural(stats.messages, "message"));
+    }
+    if stats.entries > 0 {
+        read.push(plural(stats.entries, "journal entry").replace("entrys", "entries"));
+    }
     format!(
         "{} read, {} added, {} updated, {} model {}.",
-        plural(stats.messages, "message"),
+        read.join(" and "),
         plural(stats.added, "memory").replace("memorys", "memories"),
         stats.updated,
         stats.requests,
@@ -457,6 +690,7 @@ fn op_status(core: &Arc<Core>, _input: Value) -> OpResult {
         "last_run_at": *state.last_run_at.lock().unwrap(),
         "last_result": *state.last_result.lock().unwrap(),
         "waiting": pending(core, at, Duration::zero()).len(),
+        "waiting_entries": waiting_entries(core, at, Duration::zero()).len(),
         "idle_minutes": IDLE_MINUTES,
         "search_model": {
             "installed": crate::embed::installed(&crate::embed::dir(core)),
@@ -493,7 +727,7 @@ pub fn ops() -> Vec<OpDef> {
         ),
         OpDef::new(
             "memory.learn_now",
-            "Learn from conversations now",
+            "Learn from conversations and the journal now",
             Risk::Write,
             op_learn_now,
         ),
@@ -726,6 +960,8 @@ mod tests {
                 content: "The user has a cat called Momo".into(),
                 tentative: false,
                 source_excerpt: None,
+                concerns_on: None,
+                source_journal: None,
             },
             Some(thread.clone()),
         );
@@ -787,6 +1023,288 @@ mod tests {
         let profile = execute(&core, "memory.profile", Value::Null).unwrap();
         assert_eq!(profile["content"], "I am a nurse.");
         assert_eq!(profile["edited_by_user"], true);
+    }
+
+    fn entry(core: &Arc<Core>, date: &str, body: &str) -> String {
+        execute(core, "journal.save", json!({ "date": date, "body": body })).unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    fn dentist() -> Value {
+        json!([{ "action": "add", "kind": "circumstance", "content": "The user has a dentist appointment they dread",
+                 "source_excerpt": "dentist on Thursday, dreading it", "concerns_on": "2030-01-10" }])
+    }
+
+    #[test]
+    fn a_typed_journal_entry_is_learned_once_and_again_only_when_its_text_changes() {
+        let (core, _, _dir) = core();
+        let id = entry(
+            &core,
+            "2030-01-07",
+            "Long day. I have the dentist on Thursday, dreading it.",
+        );
+        let stub = script(
+            &core,
+            vec![
+                answer(dentist(), ""),
+                answer(
+                    json!([{ "action": "add", "kind": "experience", "content": "A walk at lunch helped the user with stress",
+                             "source_excerpt": "A walk at lunch helped", "concerns_on": "not a day" }]),
+                    "",
+                ),
+            ],
+        );
+        let result = learn(&core);
+        assert!(
+            result.starts_with("1 journal entry read, 1 memory added"),
+            "{result}"
+        );
+        let sent = stub.requests.lock().unwrap()[0][1]["content"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(
+            sent.contains("wrote on 2030-01-07, a Monday") && sent.contains("dentist on Thursday"),
+            "{sent}"
+        );
+        let item = &execute(&core, "memory.list", Value::Null).unwrap()[0];
+        assert_eq!(item["origin"], "background");
+        assert_eq!(item["source_journal"], id.as_str());
+        assert!(item["source_thread"].is_null());
+        assert_eq!(item["concerns_on"], "2030-01-10");
+        // Read once; a new title or date is not new text.
+        assert_eq!(learn(&core), "nothing");
+        execute(
+            &core,
+            "journal.save",
+            json!({ "id": id, "date": "2030-01-08", "title": "Monday",
+                    "body": "Long day. I have the dentist on Thursday, dreading it." }),
+        )
+        .unwrap();
+        assert_eq!(learn(&core), "nothing");
+        assert_eq!(stub.requests.lock().unwrap().len(), 1);
+        // New text is read again; a day the model wrote badly is dropped, the item kept.
+        execute(
+            &core,
+            "journal.save",
+            json!({ "id": id, "body": "Long day. I have the dentist on Thursday, dreading it.\n\nA walk at lunch helped." }),
+        )
+        .unwrap();
+        assert!(learn(&core).contains("1 memory added"));
+        let list = execute(&core, "memory.list", Value::Null).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 2);
+        let walk = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["kind"] == "experience")
+            .unwrap();
+        assert!(walk["concerns_on"].is_null());
+        // No topic is made from the journal.
+        assert!(
+            execute(&core, "topic.list", Value::Null)
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn an_entry_written_from_a_chat_and_personal_or_learning_off_learn_nothing() {
+        let (core, _, _dir) = core();
+        execute(
+            &core,
+            "journal.write",
+            json!({ "body": "I have the dentist on Thursday, dreading it." }),
+        )
+        .unwrap();
+        let stub = script(&core, vec![]);
+        assert_eq!(learn(&core), "nothing");
+        // Editing it keeps where it came from.
+        let written = execute(&core, "journal.list", Value::Null).unwrap()[0]["id"].clone();
+        execute(
+            &core,
+            "journal.save",
+            json!({ "id": written, "body": "I have the dentist on Thursday. Dreading it a lot." }),
+        )
+        .unwrap();
+        assert_eq!(learn(&core), "nothing");
+
+        entry(
+            &core,
+            "2030-01-07",
+            "I have the dentist on Thursday, dreading it.",
+        );
+        crate::settings::patch(&core, "modules", &json!({ "personal": false })).unwrap();
+        assert_eq!(learn(&core), "nothing");
+        assert_eq!(
+            execute(&core, "memory.learning_status", Value::Null).unwrap()["waiting_entries"],
+            0
+        );
+        crate::settings::patch(&core, "modules", &json!({ "personal": true })).unwrap();
+        crate::settings::patch(&core, "memory", &json!({ "background_learning": false })).unwrap();
+        assert_eq!(learn(&core), "off");
+        assert!(stub.requests.lock().unwrap().is_empty());
+        crate::settings::patch(&core, "memory", &json!({ "background_learning": true })).unwrap();
+        assert_eq!(
+            execute(&core, "memory.learning_status", Value::Null).unwrap()["waiting_entries"],
+            1
+        );
+    }
+
+    #[test]
+    fn what_was_removed_or_excluded_does_not_return_from_an_entry_and_deleting_the_source_takes_its_items()
+     {
+        let (core, _, _dir) = core();
+        let id = entry(
+            &core,
+            "2030-01-07",
+            "I have the dentist on Thursday, dreading it. My salary went up to 5000.",
+        );
+        execute(&core, "exclusion.add", json!({ "content": "salary" })).unwrap();
+        let both = json!([
+            dentist()[0],
+            { "action": "add", "kind": "fact", "content": "The user's salary is 5000", "source_excerpt": "My salary went up to 5000" },
+        ]);
+        let stub = script(&core, vec![answer(both.clone(), ""), answer(both, "")]);
+        learn(&core);
+        let list = execute(&core, "memory.list", Value::Null).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+        execute(&core, "memory.remove", json!({ "id": list[0]["id"] })).unwrap();
+        // The entry changes and is read again: the model is told what not to propose, and
+        // what it proposes anyway is refused.
+        execute(
+            &core,
+            "journal.save",
+            json!({ "id": id, "body": "I have the dentist on Thursday, dreading it. My salary went up to 5000. Tired." }),
+        )
+        .unwrap();
+        learn(&core);
+        let sent = stub.requests.lock().unwrap()[1][1]["content"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(
+            sent.contains("Not to be remembered again")
+                && sent.contains("- The user has a dentist appointment they dread"),
+            "{sent}"
+        );
+        assert!(contents(&core).is_empty());
+
+        // Deleting the source of an item learned from an entry deletes the entry and
+        // removes everything learned from it.
+        let other = entry(
+            &core,
+            "2030-01-08",
+            "I started learning the cello and I love it.",
+        );
+        stub.script.lock().unwrap().push_back(answer(
+            json!([
+                { "action": "add", "kind": "fact", "content": "The user is learning the cello", "source_excerpt": "I started learning the cello" },
+                { "action": "add", "kind": "preference", "content": "The user loves playing music", "source_excerpt": "learning the cello and I love it" },
+            ]),
+            "",
+        ));
+        learn(&core);
+        let list = execute(&core, "memory.list", Value::Null).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 2, "{list}");
+        let out = execute(
+            &core,
+            "memory.delete_source",
+            json!({ "id": list[0]["id"] }),
+        )
+        .unwrap();
+        assert!(out["scope"].as_str().unwrap().contains("journal entry"));
+        assert!(contents(&core).is_empty());
+        let left = execute(&core, "journal.list", Value::Null).unwrap();
+        assert_eq!(left.as_array().unwrap().len(), 1);
+        assert_ne!(left[0]["id"], other.as_str());
+    }
+
+    /// A provider that changes the journal while it "thinks", then answers.
+    struct Meddler {
+        core: std::sync::Weak<Core>,
+        meddle: fn(&Arc<Core>),
+        reply: Value,
+    }
+
+    impl ChatProvider for Meddler {
+        fn stream<'a>(
+            &'a self,
+            _request: ChatRequest,
+            _on_text: crate::agent::provider::TextSink<'a>,
+            _cancel: CancellationToken,
+        ) -> crate::agent::provider::ChatFuture<'a> {
+            Box::pin(async move {
+                (self.meddle)(&self.core.upgrade().unwrap());
+                answer(self.reply.clone(), "")
+            })
+        }
+    }
+
+    #[test]
+    fn an_entry_edited_or_deleted_during_a_run_stores_nothing() {
+        fn edit(core: &Arc<Core>) {
+            let id = execute(core, "journal.list", Value::Null).unwrap()[0]["id"].clone();
+            execute(
+                core,
+                "journal.save",
+                json!({ "id": id, "body": "Nothing much happened today." }),
+            )
+            .unwrap();
+        }
+        fn delete(core: &Arc<Core>) {
+            let id = execute(core, "journal.list", Value::Null).unwrap()[0]["id"].clone();
+            execute(core, "journal.delete", json!({ "id": id })).unwrap();
+        }
+        for (meddle, still_waiting) in [(edit as fn(&Arc<Core>), 1), (delete, 0)] {
+            let (core, _, _dir) = core();
+            entry(
+                &core,
+                "2030-01-07",
+                "I have the dentist on Thursday, dreading it.",
+            );
+            *core.provider_override.lock().unwrap() = Some(Arc::new(Meddler {
+                core: Arc::downgrade(&core),
+                meddle,
+                reply: dentist(),
+            }));
+            let result = learn(&core);
+            assert!(result.contains("0 memories added"), "{result}");
+            assert!(contents(&core).is_empty());
+            // An edited entry still waits to be read; a deleted one is gone.
+            let waiting = pending_entries(&core, Utc::now() + Duration::hours(1), Duration::zero());
+            assert_eq!(waiting.len(), still_waiting);
+        }
+    }
+
+    #[test]
+    fn a_long_entry_is_read_in_parts_at_paragraph_breaks() {
+        let paragraph = |word: &str| format!("{word} ").repeat(BATCH_CHARS / 2 / (word.len() + 1));
+        let body = format!(
+            "{}\n\n{}\n\nI have the dentist on Thursday, dreading it.",
+            paragraph("alpha"),
+            paragraph("beta")
+        );
+        let split = parts(&body);
+        assert_eq!(split.len(), 2);
+        assert!(split[0].contains("alpha") && split[0].contains("beta"));
+        assert!(split.iter().all(|p| p.chars().count() <= BATCH_CHARS));
+        assert_eq!(parts(&"x".repeat(BATCH_CHARS * 20)).len(), ENTRY_PARTS);
+
+        let (core, _, _dir) = core();
+        entry(&core, "2030-01-07", &body);
+        let stub = script(&core, vec![answer(json!([]), ""), answer(dentist(), "")]);
+        let result = learn(&core);
+        assert!(
+            result.contains("1 memory added") && result.contains("2 model requests"),
+            "{result}"
+        );
+        // Grounded in the part it was read from.
+        assert_eq!(stub.requests.lock().unwrap().len(), 2);
     }
 
     #[test]

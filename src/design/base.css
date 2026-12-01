@@ -494,6 +494,11 @@ a {
 .section .record {
   background: var(--surface);
 }
+/* The record another page pointed at, such as the journal entry a memory came from. */
+.record[aria-current="true"] {
+  background: var(--fill-selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
 .record-title {
   font-weight: 500;
   overflow-wrap: anywhere;

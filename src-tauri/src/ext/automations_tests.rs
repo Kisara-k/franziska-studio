@@ -425,6 +425,70 @@ fn a_quiet_topic_is_followed_up_once() {
 }
 
 #[test]
+fn a_remembered_day_is_raised_once_on_the_day_or_the_day_after() {
+    let (core, _, _dir) = core();
+    let remember = |content: &str, day: &str| {
+        crate::memory::add(
+            &core,
+            crate::memory::AddInput {
+                kind: "circumstance".into(),
+                content: content.into(),
+                tentative: false,
+                source_excerpt: None,
+                concerns_on: Some(day.into()),
+                source_journal: None,
+            },
+            "background",
+            None,
+        )
+        .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let dentist = remember(
+        "The user has a dentist appointment they dread",
+        "2030-01-10",
+    );
+    remember("The user gives a talk at the meetup", "2030-01-20");
+    add(
+        &core,
+        at("2030-01-07", "09:00"),
+        json!({ "name": "Follow up", "trigger": { "kind": "topic_idle", "days": 3 },
+                "action": { "kind": "follow_up" } }),
+    );
+    let raised = |id: &str| -> Option<String> {
+        core.db()
+            .query_row("SELECT raised_at FROM memories WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })
+            .unwrap()
+    };
+    // Not before its day.
+    assert_eq!(tick(&core, at("2030-01-09", "09:00")), 0);
+    assert!(raised(&dentist).is_none());
+    // On the day: once, with what was remembered as the notification's text.
+    assert_eq!(tick(&core, at("2030-01-10", "09:00")), 1);
+    assert!(raised(&dentist).is_some());
+    let body: String = core
+        .db()
+        .query_row(
+            "SELECT body FROM notifications WHERE kind = 'automation'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(body.contains("dentist"), "{body}");
+    assert_eq!(tick(&core, at("2030-01-11", "09:00")), 0);
+    // A day that was missed is still raised the day after, and not later than that.
+    assert_eq!(tick(&core, at("2030-01-21", "09:00")), 1);
+    assert_eq!(tick(&core, at("2030-01-23", "09:00")), 0);
+    assert_eq!(statuses(&core), ["completed", "completed"]);
+    // Raising a day makes no task.
+    assert!(task_titles(&core).is_empty());
+}
+
+#[test]
 fn a_break_is_suggested_once_per_long_stretch_and_needs_permission() {
     let (core, _, _dir) = core();
     let secs = |t: DateTime<Utc>| t.to_rfc3339_opts(SecondsFormat::Secs, true);

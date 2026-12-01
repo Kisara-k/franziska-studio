@@ -172,6 +172,8 @@ export interface LearningStatus {
   last_run_at: string | null;
   last_result: string | null;
   waiting: number;
+  /** Typed journal entries not read yet, or changed since; 0 while Personal is off. */
+  waiting_entries: number;
   idle_minutes: number;
   search_model: {
     installed: boolean;
@@ -189,5 +191,6 @@ export function useLearningStatus() {
     "settings.changed",
     "job.changed",
     "conversation.changed",
+    "journal.changed",
   ]);
 }
