@@ -20,6 +20,29 @@ ARCHITECTURE.md and DESIGN.md (design) and PLAN.md (a milestone or gate), and de
 Ids that were removed from SPEC.md when a topic was deferred (for example N3 and AC4) are not
 reused for anything else and return with the topic.
 
+## Profiles: separate sets of chats and memory
+
+**Set aside because:** the application has one user, and what profiles would give that user is
+already covered: a private chat is never saved from and never referenced, each chat has a memory
+switch, a subject can be excluded and any remembered item removed or corrected. Profiles that keep
+only chats and memory apart (sharing settings, the character and every record, as requested) would
+not separate two people or two lives: the character in one profile still sees the journal,
+check-ins and day of the other. Meanwhile every later feature that reads or writes chats or memory
+(M8 follow-ups, check-ins, rules) would have to decide which profile it belongs to, and a query that
+forgot would quietly land in the first profile. Decision:
+[profiles set aside](history/records/2026-12-01-profiles-set-aside.md).
+
+**What exists:** a complete, tested implementation (milestone id M14, requirement id R19, scenario
+S48, section C13, all reserved) on the local branch `feat/m14-profiles`, built on the M13 merge
+`6377465`. Its plan is `docs/plans/archive/m14-profiles.md` on that branch, and its design record
+is `docs/history/records/2026-12-01-profiles.md` there.
+
+**Take it up when:** a second person uses the same installation, or the owner wants the character
+to keep two lives apart (for example work and personal). For the first, sharing the journal,
+check-ins, goals and activity is wrong, and the boundary on the branch must be widened before it is
+merged. In either case the branch must be rebased onto the current `main`, and every query added
+since over chats or memory must take the profile scope.
+
 ## Data protection, privacy and disclosure control
 
 **Set aside because:** in the early application the only data that leaves the machine is the

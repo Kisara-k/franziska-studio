@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 milestone: M11, M12, M13
 updated: 2026-12-01
 ---
@@ -12,7 +12,7 @@ need the owner's answer first.
 
 ## Context
 
-Findings from the code at `e105276` (labels as in [../DEVELOPMENT.md](../DEVELOPMENT.md)).
+Findings from the code at `e105276` (labels as in [../DEVELOPMENT.md](../../DEVELOPMENT.md)).
 
 - [verified] Modules are one setting, `modules` (`settings.rs` defaults: memory, tasks, focus,
   reminders, planner, habits, wellbeing, journal, goals, reviews, activity, shortcuts).
@@ -39,7 +39,7 @@ Findings from the code at `e105276` (labels as in [../DEVELOPMENT.md](../DEVELOP
   motion is upper-body only. No postprocessing, particles or custom shaders exist.
 - [verified] Prior decisions: VRM with generated motion, samples downloaded not shipped, VRoid
   sample terms unread, pixiv VRMA pack and Mixamo rejected
-  ([record](../history/records/2026-11-30-vrm-character-renderer.md)); SQLite, no database server
+  ([record](../../history/records/2026-11-30-vrm-character-renderer.md)); SQLite, no database server
   (D2).
 
 ## External research (reported, from the sources named)

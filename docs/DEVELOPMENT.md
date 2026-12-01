@@ -537,6 +537,44 @@ procedures are always sufficient; tools only automate them and are not stored in
   node scripts/devtools.mjs op main diagnostics.get
   ```
 
+  To use the interface as a person would, `click <window> <name>` presses a control found by its
+  accessible name or visible text with real mouse events (`css:<selector>` when it has no usable
+  name; it refuses a control that is disabled or covered), `type <window> <text>` types into the
+  focused field, `key <window> Enter` presses a key and `text <window> [selector]` prints what is
+  on screen. Prefer these to `op` when the check is about the interface: `op` skips it. A capture
+  of the transparent character window comes out on white, which shows how it looks on a bright
+  wallpaper.
+- **Testing as a real user without touching personal data.** Use the test build, never the
+  installed application:
+
+  ```powershell
+  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9223"; pnpm tauri dev --config src-tauri/tauri.test.conf.json
+  ```
+
+  Its identifier ends in `.test`, so everything it keeps is separate from the personal data: the
+  data folder (`%APPDATA%\studio.franziska.desktop.test`, with its database, characters, backups and
+  models), the credentials (service `franziska-studio.test` in Windows Credential Manager), the
+  single-instance lock, and its notifications, which are marked. It can run beside the installed
+  application.
+  - **A clean start:** close the test build and delete its data folder.
+  - **Realistic data:** the owner creates a backup in the installed application with Configuration,
+    Data, Folder set to `%APPDATA%\studio.franziska.desktop.test\backups`, then restores it in the
+    test build. A backup only reads the personal data. The restored copy waits for its review before
+    reminders and other background work run, so nothing fires twice.
+  - **A live model:** backups never hold credentials. The owner enters the provider key once in the
+    test build (Configuration, AI Providers); it is stored for the test build only. An agent never
+    types a key. Without it, use the dev build, whose key the owner has set.
+  - **What is still shared:** the screen, the pointer and global key combinations. With both
+    running, a combination already taken by the installed application cannot be registered and is
+    reported in the test build's Shortcuts section. A packaged test build overwrites the personal
+    release executable (see the handoff), so test with `tauri dev`, or rebuild with
+    `pnpm app:build` afterwards.
+  - **Never** start the installed application, its shortcut or `src-tauri/target/release` for a
+    check, and never point a script at `%APPDATA%\studio.franziska.desktop`.
+- **Live model checks** need a provider. The owner's local proxy is
+  `C:\Tools\CLIProxyAPI\cli-proxy-api.exe` on port 8317; start it only for the check and stop it
+  afterwards, because requests use the owner's account.
+
 - **Time-based behavior** is tested with an explicit clock: the functions behind focus sessions,
   reminders, habit reminders and the scheduler tick take the instant as a parameter.
 - **The model in tests** is `StubProvider` (scripted replies and tool calls). It never counts as a
