@@ -163,6 +163,16 @@ struct UpdateInput {
 
 fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
     let input: UpdateInput = parse(input)?;
+    // The character changes a planned day or time only through a proposal the user
+    // approves. Tool input reaches this operation unchecked, so the rule is kept here.
+    if crate::ops::caller_thread().is_some()
+        && (input.planned_date.is_some() || input.planned_time.is_some())
+    {
+        return Err(OpError::new(
+            "needs_proposal",
+            "A task's planned day or time is not changed this way. Use plan_propose: the user sees the change and approves it. Nothing was changed.",
+        ));
+    }
     valid_date(&input.due_date)?;
     valid_date(&input.planned_date)?;
     {
@@ -314,6 +324,10 @@ fn many_schema() -> Value {
 fn update_schema() -> Value {
     let mut properties = task_properties();
     properties["id"] = json!({ "type": "string" });
+    // Moving a task on the plan is plan_propose's, with the user's approval.
+    if let Some(map) = properties.as_object_mut() {
+        map.remove("planned_date");
+    }
     json!({ "type": "object", "properties": properties, "required": ["id"] })
 }
 
@@ -336,7 +350,13 @@ pub fn ops() -> Vec<OpDef> {
             op_create_many,
         )
         .tool(many_schema),
-        OpDef::new("task.update", "Change a task", Risk::Write, op_update).tool(update_schema),
+        OpDef::new(
+            "task.update",
+            "Change a task's title, notes, priority, due date, estimate or project. Not its planned day or time: that is plan_propose.",
+            Risk::Write,
+            op_update,
+        )
+        .tool(update_schema),
         OpDef::new("task.complete", "Mark a task as done", Risk::Write, op_complete).tool(id_schema),
         OpDef::new("task.reopen", "Mark a done task as open again", Risk::Write, op_reopen).tool(id_schema),
         OpDef::new("task.delete", "Delete a task permanently", Risk::Confirm, op_delete)
@@ -386,6 +406,49 @@ mod tests {
                 .is_empty()
         );
         assert!(events.lock().unwrap().iter().all(|e| e.0 == "task.changed"));
+    }
+
+    #[test]
+    fn the_character_cannot_move_a_task_on_the_plan_without_a_proposal() {
+        let (core, _, _dir) = core();
+        let task = execute(
+            &core,
+            "task.create",
+            json!({ "title": "Write report", "planned_date": "2030-01-07" }),
+        )
+        .unwrap();
+        let id = task["id"].as_str().unwrap();
+        let thread = execute(&core, "thread.create", json!({ "mode": "normal" })).unwrap();
+        let thread = thread["id"].as_str().unwrap();
+        for change in [
+            json!({ "id": id, "planned_date": "2030-01-09" }),
+            json!({ "id": id, "planned_date": "" }),
+            json!({ "id": id, "planned_time": "10:00" }),
+        ] {
+            let refused =
+                crate::ops::execute_for_thread(&core, thread, "task.update", change).unwrap_err();
+            assert_eq!(refused.code, "needs_proposal");
+            assert!(refused.message.contains("plan_propose"));
+        }
+        // Everything else it may still change, and the plan did not move.
+        let renamed = crate::ops::execute_for_thread(
+            &core,
+            thread,
+            "task.update",
+            json!({ "id": id, "title": "Write the report" }),
+        )
+        .unwrap();
+        assert_eq!(renamed["planned_date"], "2030-01-07");
+        // The user's own edit, from the interface, is unaffected.
+        let moved = execute(
+            &core,
+            "task.update",
+            json!({ "id": id, "planned_date": "2030-01-09" }),
+        )
+        .unwrap();
+        assert_eq!(moved["planned_date"], "2030-01-09");
+        let schema = (crate::ops::find("task.update").unwrap().tool.unwrap())();
+        assert!(schema["properties"]["planned_date"].is_null());
     }
 
     #[test]
