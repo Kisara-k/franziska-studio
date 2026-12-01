@@ -32,9 +32,10 @@ new milestone takes the next unused number.
 | M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | |
 | M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | |
 | M10 | Evolve through use | all | a usable baseline | |
-| M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | [m11-modules-memory-character](plans/m11-modules-memory-character.md) |
+| M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | [m11-modules-memory-character](plans/archive/m11-modules-memory-character.md) |
 | M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | same plan |
 | M13 | Full-body character and the orb | R12, N9 | M3 | same plan |
+| M14 | Profiles (separate chats and memory): built on `feat/m14-profiles`, not merged; set aside in [DEFERRED.md](DEFERRED.md). The id stays reserved. | none | | |
 
 Each milestone leaves the repository working and demonstrable.
 
