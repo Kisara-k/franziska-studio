@@ -59,6 +59,7 @@ function linkFor(kind: string | null, id: string | null): (() => void) | null {
   if (kind === "task") return () => nav.openMain("P05", id ?? undefined);
   if (kind === "session") return () => nav.openMain("P04");
   if (kind === "habit") return () => nav.openMain("P06", id ?? undefined);
+  if (kind === "rule") return () => nav.openMain("P12", id ?? undefined);
   return null;
 }
 
@@ -184,6 +185,11 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
               <button className="btn small" onClick={() => run("notification.mark_read", { id: n.id })}>
                 Mark as seen
               </button>
+              {linkFor(n.link_kind, n.link_id) && (
+                <button className="btn small quiet" onClick={linkFor(n.link_kind, n.link_id)!}>
+                  {n.link_kind === "rule" ? "Open Automations" : "Open"}
+                </button>
+              )}
             </div>
           </div>
         </div>

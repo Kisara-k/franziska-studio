@@ -611,7 +611,11 @@ export function AutomationsPage() {
                   </div>
                 </div>
                 <div className="record-actions">
-                  <button className="btn small" onClick={() => setEditing(fromTemplate(t))}>
+                  <button
+                    className="btn small"
+                    aria-label={`Use ${t.name}`}
+                    onClick={() => setEditing(fromTemplate(t))}
+                  >
                     <Plus aria-hidden /> Use
                   </button>
                 </div>
