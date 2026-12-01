@@ -1081,6 +1081,13 @@ mod tests {
         assert_eq!(item["source_journal"], id.as_str());
         assert!(item["source_thread"].is_null());
         assert_eq!(item["concerns_on"], "2030-01-10");
+        // In the prompt it is dated by the day of its entry, not by when it was read.
+        let later = chrono::NaiveDate::from_ymd_opt(2030, 3, 1).unwrap();
+        let prompt = memory::for_prompt_on(&core, "the dentist", later);
+        assert!(
+            prompt.contains("[circumstance written in the journal on 2030-01-07]"),
+            "{prompt}"
+        );
         // One entry never becomes the profile, whatever the model returns for it.
         assert!(
             execute(&core, "memory.profile", Value::Null)
