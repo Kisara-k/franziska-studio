@@ -593,5 +593,8 @@ procedures are always sufficient; tools only automate them and are not stored in
   takes the pointer and where clicks pass through.
 - **A new operation** is added to its module's `ops()` list; give it `.tool(schema)` only if the
   character should be able to use it, and `Risk::Confirm` plus `.target(...)` if it is consequential.
-  A new table is a new file in `src-tauri/migrations/`, appended to `MIGRATIONS` in `store.rs`;
-  shipped migrations are never edited.
+  A new table is a new file in `src-tauri/migrations/`, appended to `MIGRATIONS` in `store.rs`.
+  Until the application is distributed, build no backward compatibility or data ingestion into it:
+  a schema may be changed in its existing file, and existing local and test data is converted in
+  place, by a one-off script or otherwise. From distribution on, shipped migrations are never
+  edited.

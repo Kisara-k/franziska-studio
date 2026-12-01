@@ -16,11 +16,12 @@ Windows-first, local-first desktop character: a context-aware agent with persona
 - Driving the running app: `docs/DEVELOPMENT.md`, "This project".
 
 ## Rules
-- Requirements and acceptance criteria only in `docs/SPEC.md`, design in `docs/ARCHITECTURE.md` and `docs/DESIGN.md` (UI); link, don't restate. Never commit design files (`.fig`, mockup exports, `design/`); do commit screenshots of the running app to `docs/screenshots/`.
-- Meaningful change: follow `docs/DEVELOPMENT.md` (instruction edits: merge, don't append; budget check before committing). Over 3 substantive files: plan first. Over 3 relevant files or a broad survey: delegate read-only exploration.
+- Requirements and acceptance criteria only in `docs/SPEC.md`, design in `docs/ARCHITECTURE.md` and `docs/DESIGN.md` (UI); link, don't restate. Never commit design files (`.fig`, mockups, `design/`); commit app screenshots to `docs/screenshots/`.
+- Meaningful change: follow `docs/DEVELOPMENT.md` (instruction edits: merge, don't append; check budget). Over 3 substantive files: plan first. Over 3 relevant files: delegate read-only exploration.
 - Done means the check ran; report command and result. Label claims verified, reported, proposed or unknown.
+- Until distribution: no upgrade or import code in the app; convert local and test data in place.
 - Commit, branch and merge locally without asking; never push unasked; leave pushed commits intact.
-- Record decisions and failed approaches in `docs/history/`. Update `docs/HANDOFF.md` before stopping or clearing context; on resuming, read it and confirm `git status`.
+- Record decisions and failed approaches in `docs/history/`. Update `docs/HANDOFF.md` before stopping; on resuming, read it and check `git status`.
 
 ## Read on demand
-- `docs/README.md` maps every document, including the plan.
+- `docs/README.md` maps every document.
