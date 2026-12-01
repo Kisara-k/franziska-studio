@@ -7,8 +7,9 @@ updated: 2026-12-01
 The order in which the application is built, what each milestone depends on and the gate it must
 pass. Requirements are in [SPEC.md](SPEC.md), design in [ARCHITECTURE.md](ARCHITECTURE.md) and
 [DESIGN.md](DESIGN.md), scenarios in [SCENARIOS.md](SCENARIOS.md). A milestone gets a detailed plan
-in [plans/](plans/README.md) when it is about to start. This document holds sequencing and criteria
-only; it does not record progress. Topics that are set aside and belong to no milestone are in
+in [plans/](plans/README.md) when it is about to start. This document holds sequencing, criteria and
+one status per milestone, changed only at a milestone boundary; work in progress and day-to-day
+state are in [HANDOFF.md](HANDOFF.md). Topics that are set aside and belong to no milestone are in
 [DEFERRED.md](DEFERRED.md); nothing there is scheduled or checked by a gate.
 
 The character and its interactions are built first (M1 to M4); the productivity, personal-management
@@ -20,24 +21,27 @@ DESIGN.md, and no design artifact is a prerequisite.
 A milestone id is a permanent name, not a position: if the order changes, rows move and ids stay; a
 new milestone takes the next unused number.
 
-| Id | Goal | Covers | Needs | Detailed plan |
-|---|---|---|---|---|
-| M1 | Character core: desktop foundation, text conversation, personality, desktop presence with a temporary visual | R10 (conversation), R11 (conversation, support preferences), R12 (personality, character), R17 (provider), R18 (part), N1, N6, N7, N9, AC13 | none | [m1-character-core](plans/archive/m1-character-core.md) |
-| M2 | Voice: speech in and out with interruption | R12 (voice) | M1 | |
-| M3 | Rendered character, after a prototype | R12 (character), N9 | M1 | |
-| M4 | Continuity and personal memory | R11 (topics, continuity), R13 | M1 | |
-| M5 | First extension: tasks, focus timer and reminders, directly and through the character | R01 (part), R02 (timer), R03 (basic), R10 (task execution), R15, N2, N5, N10 | M1 | |
-| M6 | Planning, shortcuts, widgets, quick interaction | R01, R02, R03, R14 | M5 | |
-| M7 | Personal management, wellbeing and activity context | R04 to R09 | M5; M6 for replanning and widgets | |
-| M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | |
-| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | |
-| M10 | Evolve through use | all | a usable baseline | |
-| M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | [m11-modules-memory-character](plans/archive/m11-modules-memory-character.md) |
-| M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | same plan |
-| M13 | Full-body character and the orb | R12, N9 | M3 | same plan |
-| M14 | Profiles (separate chats and memory): built on `feat/m14-profiles`, not merged; set aside in [DEFERRED.md](DEFERRED.md). The id stays reserved. | none | | |
+| Id | Goal | Covers | Needs | Status | Detailed plan |
+|---|---|---|---|---|---|
+| M1 | Character core: desktop foundation, text conversation, personality, desktop presence with a temporary visual | R10 (conversation), R11 (conversation, support preferences), R12 (personality, character), R17 (provider), R18 (part), N1, N6, N7, N9, AC13 | none | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | [m1-character-core](plans/archive/m1-character-core.md) |
+| M2 | Voice: speech in and out with interruption | R12 (voice) | M1 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
+| M3 | Rendered character, after a prototype | R12 (character), N9 | M1 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
+| M4 | Continuity and personal memory | R11 (topics, continuity), R13 | M1 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
+| M5 | First extension: tasks, focus timer and reminders, directly and through the character | R01 (part), R02 (timer), R03 (basic), R10 (task execution), R15, N2, N5, N10 | M1 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
+| M6 | Planning, shortcuts, widgets, quick interaction | R01, R02, R03, R14 | M5 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
+| M7 | Personal management, wellbeing and activity context | R04 to R09 | M5; M6 for replanning and widgets | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
+| M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | next | |
+| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | planned | |
+| M10 | Evolve through use | all | a usable baseline | planned | |
+| M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | [m11-modules-memory-character](plans/archive/m11-modules-memory-character.md) |
+| M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md), [live checks](history/records/2026-12-01-live-memory-checks-and-orb-backing.md)) | same plan |
+| M13 | Full-body character and the orb | R12, N9 | M3 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | same plan |
+| M14 | Profiles (separate chats and memory): built on `feat/m14-profiles`, not merged. The id stays reserved. | none | | set aside ([DEFERRED.md](DEFERRED.md)) | |
 
-Each milestone leaves the repository working and demonstrable.
+Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
+by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
+[SCENARIOS.md](SCENARIOS.md) requires; M9 records them); `done` (gate run and its results recorded
+where the link points); `set aside`. Each milestone leaves the repository working and demonstrable.
 
 ## Sequencing rules
 - M1 to M4 together are the character; no extension is a prerequisite for any of them. M2, M3 and
@@ -118,7 +122,7 @@ running timer. Scenarios: S02, S07 (decomposition), S10 to S12, S27 to S32, S42.
 | M6 | Plans reflect real tasks and approved changes; manual plan editing is reliable before the character plans; deterministic shortcuts run without a model; widgets and quick interaction use the same services. | S07 to S15 (task, time and history parts), S23 to S25 |
 | M7 | Each slice works directly first, then through the character. Dated context is not treated as current; wellbeing may influence a proposed plan but never changes it; aspirations do not silently become tasks; activity observation is opt-in. | S09, S13 to S18, S21, S22, S25 (habit widget) |
 | M8 | The scheduler and events grow into configurable rules, with the Automations destination and the full notification and background-operation panels. Eligibility, optional generation and delivery are separate; policy precedence, quiet hours, missed events and failures are verified; forgetting survives scheduled reprocessing. | S26 (as applicable), S27 to S42 |
-| M9 | Remaining destinations, sections and module configuration; integrations added one at a time; every deferred or partial branch revisited. No email, no audio-native model. | S43, plus all earlier scenarios again |
+| M9 | Remaining destinations, sections and module configuration; integrations added one at a time; every deferred or partial branch revisited, and the gate scenarios of every milestone marked `built` recorded one by one. No email, no audio-native model. | S43, plus all earlier scenarios again |
 
 ### M10: evolve through use
 Keep a working release in regular use. Classify issues as blocking (wrong behavior, data or

@@ -4,7 +4,7 @@ How the system is, or is planned to be, built. States the current outcome only: 
 alternatives belong in [history/](history/README.md), required behavior in [SPEC.md](SPEC.md), the
 interface specification in [DESIGN.md](DESIGN.md), upcoming work in [PLAN.md](PLAN.md).
 
-Status: partly implemented <!-- proposed | implemented | partly implemented --> (M1 to M7 are built, see "As built"; M8 to M10 are planned)
+Status: partly implemented <!-- proposed | implemented | partly implemented --> (what exists is under "As built"; milestone status is in [PLAN.md](PLAN.md))
 
 This is an architectural guide, not a mandatory folder tree or a speculative framework. Confirm it
 against the actual environment at the M1 bootstrap and choose the simplest working implementation for
@@ -100,7 +100,7 @@ patterns are reused across the main workspace, the configuration workspace and t
   minimize, toggle-maximize and close to `main` and `config`.
 
 ## As built
-What exists after M1 to M7. Verified by `pnpm verify` and by running the application; where a
+What exists after M1 to M7 and M11 to M13. Verified by `pnpm verify` and by running the application; where a
 statement comes from documentation only, the plan or record it came from says so.
 
 **Stack.** Tauri 2.13, React 19, TypeScript 6, Vite 8; Rust core with `rusqlite` (bundled SQLite),

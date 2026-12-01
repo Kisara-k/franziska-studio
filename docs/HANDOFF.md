@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-01
 branch: main
-history: [2026-12-01-wave-hop-and-orb-motion, 2026-12-01-profiles-set-aside]
+history: [2026-12-01-milestone-status-in-plan, 2026-12-01-wave-hop-and-orb-motion, 2026-12-01-profiles-set-aside]
 plan: docs/PLAN.md
 ---
 
@@ -11,9 +11,10 @@ Current development state, written so that work can continue from the repository
 at each handoff (git keeps earlier versions). Durable decisions go to `docs/history/`, not here.
 
 ## Goal
-Deliver what [SPEC.md](SPEC.md) specifies. M1 to M7 and M11 to M13 are built; next is M8
-(automations and proactive interaction), see [PLAN.md](PLAN.md). M14 (profiles) was built and set
-aside; see [DEFERRED.md](DEFERRED.md).
+Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
+[PLAN.md](PLAN.md): M1 to M7 built (gates not recorded one by one; M9 records them), M11 to M13
+done, M8 next (automations and proactive interaction). M14 (profiles) was built and set aside; see
+[DEFERRED.md](DEFERRED.md).
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -75,7 +76,9 @@ aside; see [DEFERRED.md](DEFERRED.md).
    and resize it by hand.
 2. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`): an idle
    3D character with a moving orb is now drawn at 20 frames a second instead of 12.
-3. Write the detailed plan for M8 in `docs/plans/` before starting it.
+3. Write the detailed plan for M8 in `docs/plans/` before starting it. When a milestone finishes,
+   set its status in PLAN.md and copy this handoff to `handoffs/archive/`
+   ([record](history/records/2026-12-01-milestone-status-in-plan.md)).
 
 ## Blockers and open questions
 - None blocking. Open by choice: whether a
