@@ -14,6 +14,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 | [DEFERRED.md](DEFERRED.md) | Topics deliberately set aside: not required, not designed for, not in any milestone (currently data protection, privacy and disclosure control) | The owner defers a topic or adopts one back into the other documents |
 | [PLAN.md](PLAN.md) | Milestones, sequencing rules, milestone gates and one status per milestone with a link to its evidence | The build order, dependencies or gates change, or a milestone starts, finishes or is set aside |
 | [plans/](plans/README.md) | Detailed milestone plans; finished ones move to `plans/archive/` | A milestone starts or finishes |
+| [ISSUES.md](ISSUES.md) | Observations from using the application, classed blocking, important or refinement (M10) | Something is noticed in use, or an issue is fixed |
 | [HANDOFF.md](HANDOFF.md) | Where the work stands right now and how to resume | Before stopping work |
 | [handoffs/archive/](handoffs/archive/README.md) | Snapshots of past handoffs at milestone boundaries | A milestone finishes |
 | [history/](history/README.md) | Why things are as they are: dated, append-only records (including decision records) with an index | After a significant decision or finding |

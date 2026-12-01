@@ -31,8 +31,8 @@ new milestone takes the next unused number.
 | M6 | Planning, shortcuts, widgets, quick interaction | R01, R02, R03, R14 | M5 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
 | M7 | Personal management, wellbeing and activity context | R04 to R09 | M5; M6 for replanning and widgets | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
 | M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | built ([evidence](history/records/2026-12-01-automation-rules.md)) | [m8-automations](plans/m8-automations.md) |
-| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | next | |
-| M10 | Evolve through use | all | a usable baseline | planned | |
+| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | active | [m9-integrated-alpha](plans/m9-integrated-alpha.md) |
+| M10 | Evolve through use | all | a usable baseline | active (ongoing; the list is [ISSUES.md](ISSUES.md)) | |
 | M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | [m11-modules-memory-character](plans/archive/m11-modules-memory-character.md) |
 | M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md), [live checks](history/records/2026-12-01-live-memory-checks-and-orb-backing.md)) | same plan |
 | M13 | Full-body character and the orb | R12, N9 | M3 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | same plan |
@@ -125,7 +125,8 @@ running timer. Scenarios: S02, S07 (decomposition), S10 to S12, S27 to S32, S42.
 | M9 | Remaining destinations, sections and module configuration; integrations added one at a time; every deferred or partial branch revisited, and the gate scenarios of every milestone marked `built` recorded one by one. No email, no audio-native model. | S43, plus all earlier scenarios again |
 
 ### M10: evolve through use
-Keep a working release in regular use. Classify issues as blocking (wrong behavior, data or
+Keep a working release in regular use and note what is observed in [ISSUES.md](ISSUES.md). This
+milestone has no end state and is never `done`. Classify issues as blocking (wrong behavior, data or
 security), important (repeated friction) or refinement; fix blockers at once. Measure before large
 rewrites and change the design where use contradicts it.
 
