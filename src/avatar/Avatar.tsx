@@ -1,9 +1,12 @@
 // The character's visual, driven only by the presentation state. One component for the
-// desktop surface, the Character destination and the Character Setup preview.
+// desktop surface, the Character destination and the Character Setup preview. What the
+// character does is worked out in behavior/; each renderer here only draws it: the 3D
+// model (VrmAvatar) and the built-in vector character (BuiltinAvatar).
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { OrbMotion } from "./orb";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { BuiltinAvatar } from "./BuiltinAvatar";
 import type { Gesture } from "./gestures";
+import type { OrbMotion } from "./orb";
 import type { VrmOptions } from "./VrmAvatar";
 import "./avatar.css";
 
@@ -95,13 +98,19 @@ function Figure(props: {
     () => Object.fromEntries(Object.entries(pack.animations ?? {}).map(([k, v]) => [k, convertFileSrc(v)])),
     [pack.animations],
   );
+  const builtin = (
+    <BuiltinAvatar
+      presentation={presentation}
+      followCursor={props.options?.followCursor}
+      gestures={props.options?.gestures}
+    />
+  );
   if (pack.kind === "model" && pack.model && broken !== pack.id) {
-    const fallback = <BuiltinAvatar presentation={presentation} />;
     // The model and its renderer exist only while this avatar can actually be seen.
     if (props.options?.active === false) return <div className="avatar-vrm" />;
     return (
       <WhenVisible>
-        <Suspense fallback={fallback}>
+        <Suspense fallback={<BuiltinAvatar presentation={presentation} />}>
           <VrmAvatar
             modelUrl={convertFileSrc(pack.model)}
             animations={animations}
@@ -141,7 +150,7 @@ function Figure(props: {
       );
     }
   }
-  return <BuiltinAvatar presentation={presentation} />;
+  return builtin;
 }
 
 /** Mounts its children only while the element is laid out and on screen. */
@@ -159,118 +168,5 @@ function WhenVisible(props: { children: React.ReactNode }) {
     <div ref={ref} className="avatar-vrm">
       {visible && props.children}
     </div>
-  );
-}
-
-const mouths: Record<string, string> = {
-  neutral: "M88 150 Q100 156 112 150",
-  happy: "M84 147 Q100 164 116 147",
-  sad: "M88 155 Q100 147 112 155",
-  angry: "M88 153 Q100 148 112 153",
-  relaxed: "M86 149 Q100 159 114 149",
-  surprised: "M100 146 a6 7 0 1 0 0.01 0",
-};
-
-/** The built-in character: an original, neutral placeholder drawn for this application. */
-export function BuiltinAvatar({ presentation }: { presentation: Presentation }) {
-  const { mode, expression } = presentation;
-  const uid = useId().replace(/:/g, "");
-  const closedEyes = expression === "happy" || expression === "relaxed";
-  const browTilt = expression === "angry" ? 9 : expression === "sad" ? -8 : 0;
-  const eyeRy = expression === "surprised" ? 11 : 9;
-  return (
-    <svg
-      className={`avatar-builtin mode-${mode} expr-${expression}`}
-      viewBox="0 0 200 260"
-      role="img"
-      aria-label={`Character, ${mode}, ${expression}`}
-    >
-      <defs>
-        <linearGradient id={`${uid}-hair`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2f6f5a" />
-          <stop offset="1" stopColor="#1c4a3c" />
-        </linearGradient>
-        <linearGradient id={`${uid}-coat`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e9f3ee" />
-          <stop offset="1" stopColor="#c3d6cc" />
-        </linearGradient>
-      </defs>
-      <g className="av-float">
-        {/* hair behind */}
-        <path
-          d="M38 118 C30 40 170 40 162 118 C168 170 156 205 146 222 L54 222 C44 205 32 170 38 118Z"
-          fill={`url(#${uid}-hair)`}
-        />
-        {/* body */}
-        <path d="M58 258 C58 208 78 192 100 192 C122 192 142 208 142 258Z" fill={`url(#${uid}-coat)`} />
-        <path
-          d="M88 194 L100 214 L112 194"
-          fill="none"
-          stroke="#5fe0a8"
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* neck and head */}
-        <rect x="90" y="172" width="20" height="26" rx="8" fill="#f1d3bf" />
-        <g className="av-head">
-          <ellipse cx="100" cy="122" rx="54" ry="58" fill="#f8dfcd" />
-          {/* fringe */}
-          <path
-            d="M46 116 C44 62 96 52 104 78 C112 52 158 64 154 116 C146 96 132 86 118 84 C112 96 96 100 82 88 C68 90 54 98 46 116Z"
-            fill={`url(#${uid}-hair)`}
-          />
-          {/* brows */}
-          <g stroke="#1c4a3c" strokeWidth="3.5" strokeLinecap="round">
-            <line x1="66" y1="101" x2="84" y2="101" transform={`rotate(${browTilt} 75 101)`} />
-            <line x1="116" y1="101" x2="134" y2="101" transform={`rotate(${-browTilt} 125 101)`} />
-          </g>
-          {/* eyes */}
-          {closedEyes ? (
-            <g fill="none" stroke="#1d2b25" strokeWidth="4" strokeLinecap="round">
-              <path d="M66 122 Q75 112 84 122" />
-              <path d="M116 122 Q125 112 134 122" />
-            </g>
-          ) : (
-            <g className="av-eyes">
-              <ellipse cx="75" cy="121" rx="7.5" ry={eyeRy} fill="#1d2b25" />
-              <ellipse cx="125" cy="121" rx="7.5" ry={eyeRy} fill="#1d2b25" />
-              <circle cx="78" cy="117" r="2.6" fill="#fff" />
-              <circle cx="128" cy="117" r="2.6" fill="#fff" />
-            </g>
-          )}
-          {/* cheeks */}
-          <g className="av-blush" fill="#f29c8f">
-            <ellipse cx="62" cy="140" rx="9" ry="5" />
-            <ellipse cx="138" cy="140" rx="9" ry="5" />
-          </g>
-          {/* mouth */}
-          {mode === "speaking" ? (
-            <ellipse className="av-talk" cx="100" cy="152" rx="8" ry="6" fill="#8a3b3b" />
-          ) : (
-            <path
-              d={mouths[expression] ?? mouths.neutral}
-              fill={expression === "surprised" ? "#8a3b3b" : "none"}
-              stroke="#8a3b3b"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-            />
-          )}
-        </g>
-        {mode === "thinking" && (
-          <g className="av-dots" fill="#5fe0a8">
-            <circle cx="150" cy="52" r="5" />
-            <circle cx="166" cy="40" r="6" />
-            <circle cx="184" cy="26" r="7" />
-          </g>
-        )}
-        {mode === "listening" && (
-          <g className="av-listen" fill="none" stroke="#5fe0a8" strokeWidth="4" strokeLinecap="round">
-            <path d="M166 104 Q176 122 166 140" />
-            <path d="M178 94 Q194 122 178 150" />
-          </g>
-        )}
-      </g>
-    </svg>
   );
 }
