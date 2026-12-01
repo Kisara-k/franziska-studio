@@ -12,7 +12,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How it is built: components, dependencies, interfaces, quality strategy, design decisions (current outcome) | The design changes |
 | [DESIGN.md](DESIGN.md) | Interface specification: surfaces, the main and configuration workspaces, their destinations and sections, navigation, interaction behavior, cross-interface flows | The interface structure or expected behavior changes |
 | [DEFERRED.md](DEFERRED.md) | Topics deliberately set aside: not required, not designed for, not in any milestone (currently data protection, privacy and disclosure control) | The owner defers a topic or adopts one back into the other documents |
-| [PLAN.md](PLAN.md) | Milestones, sequencing rules and milestone gates (no progress tracking) | The build order, dependencies or gates change |
+| [PLAN.md](PLAN.md) | Milestones, sequencing rules, milestone gates and one status per milestone with a link to its evidence | The build order, dependencies or gates change, or a milestone starts, finishes or is set aside |
 | [plans/](plans/README.md) | Detailed milestone plans; finished ones move to `plans/archive/` | A milestone starts or finishes |
 | [HANDOFF.md](HANDOFF.md) | Where the work stands right now and how to resume | Before stopping work |
 | [handoffs/archive/](handoffs/archive/README.md) | Snapshots of past handoffs at milestone boundaries | A milestone finishes |
@@ -20,7 +20,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 | [reviews/](reviews/README.md) | Independent review reports and the review protocol | A milestone or risky change is reviewed |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Command and verification convention, conditional rules, optional tooling | The workflow changes |
 How they differ: the specification says what must be true; the architecture says how it is arranged
-now; plans say what to do next; the handoff says what is true right now; the history keeps the
+now; plans say what to do next and where each milestone stands; the handoff says what is true right now; the history keeps the
 reasoning over time, including decisions that were later superseded; reviews record an independent
 check of the work against the specification.
 
@@ -40,7 +40,7 @@ one thing across the whole repository.
 | C | Configuration section | DESIGN.md | C01 to C12 |
 | W | Cross-interface flow | DESIGN.md | W01 to W10 |
 | D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D7 |
-| M | Milestone | PLAN.md | M1 to M10 |
+| M | Milestone | PLAN.md | M1 to M14 |
 | T | Task, local to one detailed plan | plans/ | cite as "M1 T3" |
 | F | Review finding, local to one report | reviews/ | cite with the report |
 
