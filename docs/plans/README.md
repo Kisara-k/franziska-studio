@@ -24,6 +24,10 @@ their ids. Drop sections that do not apply; keep it proportionate.
   be green.
 - **Verification**: how each covered acceptance criterion is checked.
 - **Open questions and risks.**
+- **Ideas not taken**, when a plan weighs several: two separate lists. "Decided by the owner"
+  (reviewed and rejected by the owner, with reason and date; not proposed again) and "Set aside
+  by the assistant, not reviewed by the owner" (may be raised again at any time). An idea moves
+  to the first list only on the owner's own word.
 
 Frontmatter: `status` (`proposed`, `active`, `done`, `abandoned`), `milestone`, `updated`.
 
