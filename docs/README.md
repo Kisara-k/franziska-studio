@@ -40,7 +40,7 @@ one thing across the whole repository.
 | S | Acceptance scenario | SCENARIOS.md | S01 to S49 |
 | U | Surface (window, panel, tray) | DESIGN.md | U1 to U8 |
 | P | Main-workspace destination | DESIGN.md | P01 to P12 |
-| C | Configuration section | DESIGN.md | C01 to C12 |
+| C | Configuration section | DESIGN.md | C01 to C14 (C13 reserved) |
 | W | Cross-interface flow | DESIGN.md | W01 to W10 |
 | D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D7 |
 | M | Milestone | PLAN.md | M1 to M15 |
