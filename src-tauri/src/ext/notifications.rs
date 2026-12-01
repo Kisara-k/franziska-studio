@@ -88,6 +88,7 @@ pub fn deliver(core: &Core, id: &str, at: DateTime<Utc>, forced_reason: Option<&
         "focus" => setting["focus"].as_bool().unwrap_or(true),
         "reminder" => setting["reminders"].as_bool().unwrap_or(true),
         "habit" => setting["habits"].as_bool().unwrap_or(true),
+        "automation" => setting["automations"].as_bool().unwrap_or(true),
         _ => true,
     };
     // Reminders and timer completions were asked for; quiet mode holds them back only when

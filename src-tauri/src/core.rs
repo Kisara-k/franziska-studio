@@ -81,6 +81,9 @@ pub struct Core {
     pub embed_installing: std::sync::atomic::AtomicBool,
     /// Background learning from conversations: whether it runs, and how it last went.
     pub learning: crate::learn::State,
+    /// Whether an enabled automation rule waits for something the user does. When set, a
+    /// successful change wakes the scheduler so the rule runs at once.
+    pub event_rules: std::sync::atomic::AtomicBool,
 }
 
 impl Core {
@@ -107,6 +110,7 @@ impl Core {
             embedder: Mutex::new(None),
             embed_installing: Default::default(),
             learning: Default::default(),
+            event_rules: Default::default(),
         })
     }
 

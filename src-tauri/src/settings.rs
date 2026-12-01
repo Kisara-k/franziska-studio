@@ -39,7 +39,8 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
             json!({
                 "enabled": true, "focus": true, "reminders": true, "habits": true,
                 "quiet": false, "quiet_schedule": false, "quiet_from": "22:00", "quiet_to": "07:00",
-                "quiet_allows_requested": true, "missed_policy": "notify", "character_comment": false
+                "quiet_allows_requested": true, "missed_policy": "notify", "character_comment": false,
+                "automations": true
             }),
         ),
         (
@@ -47,12 +48,15 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
             json!({
                 "memory": true, "tasks": true, "focus": true, "reminders": true, "planner": true,
                 "habits": true, "wellbeing": true, "journal": true, "goals": true, "reviews": true,
-                "activity": true, "shortcuts": true
+                "activity": true, "shortcuts": true, "automations": true
             }),
         ),
         (
             "permissions",
-            json!({ "agent_actions": "ask_consequential", "activity_context": false }),
+            json!({
+                "agent_actions": "ask_consequential", "activity_context": false,
+                "unattended_actions": true
+            }),
         ),
         (
             "planner",
@@ -68,7 +72,10 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
         ),
         (
             "memory",
-            json!({ "new_chats_update": true, "background_learning": true }),
+            json!({
+                "new_chats_update": true, "background_learning": true,
+                "learn_window": false, "learn_from": "22:00", "learn_to": "07:00"
+            }),
         ),
         ("surfaces", json!({ "positions": {} })),
         ("activity", json!({ "paused": false })),

@@ -14,7 +14,9 @@ use crate::capability::module_enabled;
 use crate::core::{Core, OpError, OpResult, new_id, now, parse};
 use crate::ops::{self, OpDef, Risk};
 use crate::settings;
-use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveTime, SecondsFormat, TimeZone, Utc};
+use chrono::{
+    DateTime, Datelike, Duration, Local, NaiveDate, NaiveTime, SecondsFormat, TimeZone, Utc,
+};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -52,9 +54,13 @@ pub enum Trigger {
     FocusCompleted,
     TaskCompleted,
     /// Continuous recorded activity for this many minutes. Needs the Activity module.
-    Activity { minutes: i64 },
+    Activity {
+        minutes: i64,
+    },
     /// An ongoing topic nobody touched for this many days. Needs the Memory module.
-    TopicIdle { days: i64 },
+    TopicIdle {
+        days: i64,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -131,7 +137,8 @@ fn local_instant(date: NaiveDate, time: NaiveTime) -> Option<DateTime<Utc>> {
 }
 
 fn clock(text: &str) -> Result<NaiveTime, OpError> {
-    NaiveTime::parse_from_str(text, "%H:%M").map_err(|_| OpError::invalid("Times are written as HH:MM"))
+    NaiveTime::parse_from_str(text, "%H:%M")
+        .map_err(|_| OpError::invalid("Times are written as HH:MM"))
 }
 
 fn read_rule(r: &rusqlite::Row) -> rusqlite::Result<Option<Rule>> {
@@ -168,7 +175,11 @@ fn rules(conn: &Connection, only_enabled: bool) -> Result<Vec<Rule>, OpError> {
         "SELECT {RULE_COLUMNS} FROM rules WHERE enabled >= ?1 ORDER BY created_at"
     ))?;
     let rows = stmt.query_map([only_enabled], read_rule)?;
-    Ok(rows.collect::<Result<Vec<_>, _>>()?.into_iter().flatten().collect())
+    Ok(rows
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .flatten()
+        .collect())
 }
 
 fn rule(conn: &Connection, id: &str) -> Result<Rule, OpError> {
@@ -197,13 +208,17 @@ fn refresh_event_flag(core: &Core) {
 /// What a rule cannot do right now and why, for the interface. `None` when it can run.
 fn blocked(core: &Core, rule: &Rule) -> Option<String> {
     let on = |module: &str| module_enabled(core, module);
-    let needs = |module: &str, name: &str| (!on(module)).then(|| format!("Needs the {name} module, which is off."));
+    let needs = |module: &str, name: &str| {
+        (!on(module)).then(|| format!("Needs the {name} module, which is off."))
+    };
     let by_trigger = match rule.trigger {
         Trigger::FocusCompleted => needs("focus", "Focus"),
         Trigger::TaskCompleted => needs("tasks", "Tasks"),
         Trigger::Activity { .. } => needs("activity", "Activity").or_else(|| {
-            (!super::activity::enabled(core))
-                .then(|| "Needs activity context, which is not permitted (Configuration, Permissions).".to_string())
+            (!super::activity::enabled(core)).then(|| {
+                "Needs activity context, which is not permitted (Configuration, Permissions)."
+                    .to_string()
+            })
         }),
         Trigger::TopicIdle { .. } => needs("memory", "Memory"),
         Trigger::Time { .. } | Trigger::DayStart => None,
@@ -253,7 +268,11 @@ fn next_scheduled(time: NaiveTime, days: &[u32], after: DateTime<Utc>) -> Option
         .find(|due| *due > after)
 }
 
-fn completed_records(conn: &Connection, rule: &Rule, at: DateTime<Utc>) -> Result<Vec<Due>, OpError> {
+fn completed_records(
+    conn: &Connection,
+    rule: &Rule,
+    at: DateTime<Utc>,
+) -> Result<Vec<Due>, OpError> {
     let (sql, tag) = match rule.trigger {
         Trigger::FocusCompleted => (
             "SELECT s.id, s.finished_at, coalesce(t.title, nullif(s.label, ''), 'Focus session')
@@ -269,7 +288,11 @@ fn completed_records(conn: &Connection, rule: &Rule, at: DateTime<Utc>) -> Resul
     };
     let mut stmt = conn.prepare(sql)?;
     let rows = stmt.query_map((ts(rule.cursor), EVENTS_PER_TICK as i64), |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+        ))
     })?;
     Ok(rows
         .collect::<Result<Vec<_>, _>>()?
@@ -433,15 +456,18 @@ impl Outcome {
     }
 }
 
-fn condition_fails(conn: &Connection, condition: &Condition) -> Result<Option<&'static str>, OpError> {
+fn condition_fails(
+    conn: &Connection,
+    condition: &Condition,
+) -> Result<Option<&'static str>, OpError> {
     let count = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0));
     Ok(match condition {
-        Condition::OpenTasks => {
-            (count("SELECT count(*) FROM tasks WHERE status = 'open'")? == 0).then_some("No task is open.")
-        }
+        Condition::OpenTasks => (count("SELECT count(*) FROM tasks WHERE status = 'open'")? == 0)
+            .then_some("No task is open."),
         Condition::NoFocusSession => {
-            (count("SELECT count(*) FROM focus_sessions WHERE status IN ('running', 'paused')")? > 0)
-                .then_some("A focus session is in progress.")
+            (count("SELECT count(*) FROM focus_sessions WHERE status IN ('running', 'paused')")?
+                > 0)
+            .then_some("A focus session is in progress.")
         }
     })
 }
@@ -474,7 +500,11 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
     let conn = core.db();
     if tasks_on {
         let open: i64 = conn
-            .query_row("SELECT count(*) FROM tasks WHERE status = 'open'", [], |r| r.get(0))
+            .query_row(
+                "SELECT count(*) FROM tasks WHERE status = 'open'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap_or(0);
         let titles: Vec<String> = conn
             .prepare(
@@ -485,7 +515,10 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
             .unwrap_or_default();
         lines.push(match (open, titles.is_empty()) {
             (0, _) => "No open tasks.".to_string(),
-            (n, true) => format!("{n} open {}, none planned or due today.", if n == 1 { "task" } else { "tasks" }),
+            (n, true) => format!(
+                "{n} open {}, none planned or due today.",
+                if n == 1 { "task" } else { "tasks" }
+            ),
             (n, false) => format!(
                 "{n} open {}. For today: {}.",
                 if n == 1 { "task" } else { "tasks" },
@@ -497,7 +530,8 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
         lines.push(plan);
     }
     if reminders_on {
-        let day_end = local_instant(local.date_naive() + Duration::days(1), NaiveTime::MIN).unwrap_or(at);
+        let day_end =
+            local_instant(local.date_naive() + Duration::days(1), NaiveTime::MIN).unwrap_or(at);
         let due: Vec<String> = conn
             .prepare(
                 "SELECT text, due_at FROM reminders WHERE status = 'scheduled' AND due_at > ?1 AND due_at < ?2
@@ -525,9 +559,7 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
             lines.push(format!("Habits open today: {}.", open.join(", ")));
         }
     }
-    if wellbeing_on
-        && let Some(latest) = personal::checkins(&conn, 1).unwrap_or_default().first()
-    {
+    if wellbeing_on && let Some(latest) = personal::checkins(&conn, 1).unwrap_or_default().first() {
         let values: Vec<String> = ["mood", "energy", "stress"]
             .iter()
             .filter_map(|k| latest[*k].as_i64().map(|v| format!("{k} {v}/5")))
@@ -603,7 +635,14 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
     match &rule.action {
         Action::Notify { title, body } => done(
             title,
-            format!("{body}{}", if body.is_empty() { due.subject.clone() } else { about(&due.subject) }),
+            format!(
+                "{body}{}",
+                if body.is_empty() {
+                    due.subject.clone()
+                } else {
+                    about(&due.subject)
+                }
+            ),
             None,
         ),
         Action::Operation { op, input } => {
@@ -622,7 +661,10 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
                 return Outcome {
                     status: "failed",
                     detail: format!("{op} may not be run by a rule."),
-                    notice: Some((format!("{} did not run", rule.name), format!("{op} may not be run by a rule."))),
+                    notice: Some((
+                        format!("{} did not run", rule.name),
+                        format!("{op} may not be run by a rule."),
+                    )),
                     say: None,
                 };
             }
@@ -660,25 +702,37 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
             let minutes = due.extra.parse::<i64>().unwrap_or(0);
             let strained = module_enabled(core, "wellbeing") && {
                 let conn = core.db();
-                personal::checkins(&conn, 1).unwrap_or_default().first().is_some_and(|c| {
-                    c["energy"].as_i64().is_some_and(|v| v <= 2) || c["stress"].as_i64().is_some_and(|v| v >= 4)
-                })
+                personal::checkins(&conn, 1)
+                    .unwrap_or_default()
+                    .first()
+                    .is_some_and(|c| {
+                        c["energy"].as_i64().is_some_and(|v| v <= 2)
+                            || c["stress"].as_i64().is_some_and(|v| v >= 4)
+                    })
             };
             let text = format!(
                 "You have been at it for about {minutes} minutes.{}",
-                if strained { " Your last check-in reported low energy or high stress." } else { "" }
+                if strained {
+                    " Your last check-in reported low energy or high stress."
+                } else {
+                    ""
+                }
             );
             done(
                 "Time for a break?",
                 text.clone(),
-                Some(format!("(Recorded activity shows: {text} Suggest a short break in one sentence, as an option. Do not use any tool.)")),
+                Some(format!(
+                    "(Recorded activity shows: {text} Suggest a short break in one sentence, as an option. Do not use any tool.)"
+                )),
             )
         }
         Action::ResumeSuggestion => match resume_point(core, at) {
             Some(text) => done(
                 "Pick up where you left off?",
                 text.clone(),
-                Some(format!("(From the records: {text} Mention it in one sentence as something they could pick up; they decide. Do not use any tool.)")),
+                Some(format!(
+                    "(From the records: {text} Mention it in one sentence as something they could pick up; they decide. Do not use any tool.)"
+                )),
             ),
             None => Outcome::skipped("Nothing recorded to pick up."),
         },
@@ -692,7 +746,11 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
                 Some(format!(
                     "(An ongoing topic has been quiet for a while: \"{}\". What you noted about it: {}. Offer one short, optional check-in about it, in keeping with the user's support preference. Do not use any tool.)",
                     due.subject,
-                    if due.extra.is_empty() { "nothing yet" } else { &due.extra }
+                    if due.extra.is_empty() {
+                        "nothing yet"
+                    } else {
+                        &due.extra
+                    }
                 )),
             )
         }
@@ -723,7 +781,13 @@ fn may_speak(core: &Core, at: DateTime<Utc>) -> Result<(), &'static str> {
 
 /// Runs one occurrence: records it first, then acts, then delivers. Returns how many
 /// notifications were delivered or held back by policy (recorded either way).
-fn run(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>, manual: bool) -> Result<usize, OpError> {
+fn run(
+    core: &Arc<Core>,
+    rule: &Rule,
+    due: &Due,
+    at: DateTime<Utc>,
+    manual: bool,
+) -> Result<usize, OpError> {
     let run_id = new_id();
     {
         // The rule is checked again in the statement that claims the occurrence: one that
@@ -738,7 +802,8 @@ fn run(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>, manual: bool
             return Ok(0);
         }
     }
-    let late = matches!(rule.trigger, Trigger::Time { .. }) && at - due.due_at > Duration::minutes(LATE_MINUTES);
+    let late = matches!(rule.trigger, Trigger::Time { .. })
+        && at - due.due_at > Duration::minutes(LATE_MINUTES);
     let failed_condition = {
         let conn = core.db();
         let mut failed = None;
@@ -755,7 +820,9 @@ fn run(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>, manual: bool
     let outcome = if late {
         Outcome {
             status: "missed",
-            detail: "It came due while the application was not running, too long ago to be useful now.".to_string(),
+            detail:
+                "It came due while the application was not running, too long ago to be useful now."
+                    .to_string(),
             notice: None,
             say: None,
         }
@@ -768,7 +835,11 @@ fn run(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>, manual: bool
     let mut delivered = 0;
     let mut detail = outcome.detail.clone();
     // A failure is always recorded as a notification; delivery policy still applies to it.
-    if let Some((title, body)) = outcome.notice.as_ref().filter(|_| rule.notify || outcome.status == "failed") {
+    if let Some((title, body)) = outcome
+        .notice
+        .as_ref()
+        .filter(|_| rule.notify || outcome.status == "failed")
+    {
         let notice = notifications::record(
             &core.db(),
             &Intent {
@@ -789,9 +860,10 @@ fn run(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>, manual: bool
         && outcome.status == "completed"
         && let Some(note) = &outcome.say
     {
-        match may_speak(core, at).map_err(str::to_string).and_then(|()| {
-            crate::agent::start_prompted_turn(core, note).map_err(|e| e.message)
-        }) {
+        match may_speak(core, at)
+            .map_err(str::to_string)
+            .and_then(|()| crate::agent::start_prompted_turn(core, note).map_err(|e| e.message))
+        {
             Ok(()) => spoke = true,
             Err(reason) => detail.push_str(&format!("\nThe character said nothing: {reason}.")),
         }
@@ -805,7 +877,10 @@ fn run(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>, manual: bool
         let job = crate::jobs::start(core, "automation", &rule.name, Some("P12"));
         crate::jobs::finish(core, &job.id, outcome.status, &detail);
     }
-    core.emit("automation.changed", json!({ "rule_id": rule.id, "run_id": run_id }));
+    core.emit(
+        "automation.changed",
+        json!({ "rule_id": rule.id, "run_id": run_id }),
+    );
     Ok(delivered)
 }
 
@@ -825,7 +900,9 @@ pub fn tick(core: &Arc<Core>, at: DateTime<Utc>) -> usize {
     let mut delivered = 0;
     for rule in list {
         // A trigger whose module is off, or whose permission is missing, is not evaluated.
-        if blocked(core, &rule).is_some() && !matches!(rule.action, Action::Operation { .. } | Action::Review) {
+        if blocked(core, &rule).is_some()
+            && !matches!(rule.action, Action::Operation { .. } | Action::Review)
+        {
             continue;
         }
         let due = match due_occurrences(&core.db(), &rule, at) {
@@ -846,9 +923,10 @@ pub fn tick(core: &Arc<Core>, at: DateTime<Utc>) -> usize {
         }
         // Everything up to now has been considered. Written only when something was due,
         // so an idle application writes nothing.
-        let _ = core
-            .db()
-            .execute("UPDATE rules SET cursor = ?2 WHERE id = ?1", (&rule.id, ts(at)));
+        let _ = core.db().execute(
+            "UPDATE rules SET cursor = ?2 WHERE id = ?1",
+            (&rule.id, ts(at)),
+        );
     }
     delivered
 }
@@ -895,7 +973,9 @@ fn validate(rule: &Rule) -> Result<(), OpError> {
             return Err(OpError::invalid("Prolonged activity is 10 to 600 minutes"));
         }
         Trigger::TopicIdle { days } if !(1..=90).contains(days) => {
-            return Err(OpError::invalid("A topic counts as quiet after 1 to 90 days"));
+            return Err(OpError::invalid(
+                "A topic counts as quiet after 1 to 90 days",
+            ));
         }
         _ => {}
     }
@@ -910,28 +990,31 @@ fn validate(rule: &Rule) -> Result<(), OpError> {
                 return Err(OpError::invalid(format!("{op} cannot be run by a rule")));
             }
             if !(input.is_object() || input.is_null()) {
-                return Err(OpError::invalid("The operation's input is an object of fields"));
+                return Err(OpError::invalid(
+                    "The operation's input is an object of fields",
+                ));
             }
             Ok(())
         }
-        (Action::BreakSuggestion, trigger) if !matches!(trigger, Trigger::Activity { .. }) => {
-            Err(OpError::invalid("A break suggestion goes with the prolonged-activity trigger"))
-        }
-        (Action::FollowUp, trigger) if !matches!(trigger, Trigger::TopicIdle { .. }) => {
-            Err(OpError::invalid("A follow-up goes with the quiet-topic trigger"))
-        }
-        (action, Trigger::TopicIdle { .. }) if *action != Action::FollowUp => {
-            Err(OpError::invalid("The quiet-topic trigger goes with a follow-up"))
-        }
+        (Action::BreakSuggestion, trigger) if !matches!(trigger, Trigger::Activity { .. }) => Err(
+            OpError::invalid("A break suggestion goes with the prolonged-activity trigger"),
+        ),
+        (Action::FollowUp, trigger) if !matches!(trigger, Trigger::TopicIdle { .. }) => Err(
+            OpError::invalid("A follow-up goes with the quiet-topic trigger"),
+        ),
+        (action, Trigger::TopicIdle { .. }) if *action != Action::FollowUp => Err(
+            OpError::invalid("The quiet-topic trigger goes with a follow-up"),
+        ),
         _ => Ok(()),
     }
 }
 
 fn rule_json(core: &Core, rule: &Rule, last: Option<&Value>, at: DateTime<Utc>) -> Value {
     let next = match &rule.trigger {
-        Trigger::Time { at: time, days } if rule.enabled => {
-            clock(time).ok().and_then(|t| next_scheduled(t, days, at)).map(ts)
-        }
+        Trigger::Time { at: time, days } if rule.enabled => clock(time)
+            .ok()
+            .and_then(|t| next_scheduled(t, days, at))
+            .map(ts),
         _ => None,
     };
     json!({
@@ -1004,7 +1087,9 @@ fn save(core: &Arc<Core>, input: SaveInput, at: DateTime<Utc>) -> OpResult {
     let rule = Rule {
         id: input.id.unwrap_or_else(new_id),
         name: input.name.trim().to_string(),
-        enabled: input.enabled.unwrap_or_else(|| existing.as_ref().is_some_and(|r| r.enabled)),
+        enabled: input
+            .enabled
+            .unwrap_or_else(|| existing.as_ref().is_some_and(|r| r.enabled)),
         trigger: input.trigger,
         conditions: input.conditions,
         action: input.action,
@@ -1014,7 +1099,6 @@ fn save(core: &Arc<Core>, input: SaveInput, at: DateTime<Utc>) -> OpResult {
         cursor: at,
     };
     validate(&rule)?;
-    let text = |value: &dyn erased::Json| value.text();
     core.db().execute(
         "INSERT INTO rules(id, name, enabled, trigger, conditions, action, notify, speak, revision, cursor, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
@@ -1041,16 +1125,9 @@ fn save(core: &Arc<Core>, input: SaveInput, at: DateTime<Utc>) -> OpResult {
     Ok(json!({ "id": rule.id, "revision": rule.revision }))
 }
 
-mod erased {
-    /// Serializes a rule part for storage. These types always serialize.
-    pub trait Json {
-        fn text(&self) -> String;
-    }
-    impl<T: serde::Serialize> Json for T {
-        fn text(&self) -> String {
-            serde_json::to_string(self).unwrap_or_default()
-        }
-    }
+/// A rule part as stored. These types always serialize.
+fn text<T: Serialize>(value: &T) -> String {
+    serde_json::to_string(value).unwrap_or_default()
 }
 
 fn op_save(core: &Arc<Core>, input: Value) -> OpResult {
@@ -1090,7 +1167,8 @@ struct IdInput {
 
 fn op_delete(core: &Arc<Core>, input: Value) -> OpResult {
     let input: IdInput = parse(input)?;
-    core.db().execute("DELETE FROM rules WHERE id = ?1", [&input.id])?;
+    core.db()
+        .execute("DELETE FROM rules WHERE id = ?1", [&input.id])?;
     refresh_event_flag(core);
     core.emit("automation.changed", json!({ "rule_id": input.id }));
     core.wake_scheduler();
@@ -1112,7 +1190,9 @@ fn op_runs(core: &Arc<Core>, input: Value) -> OpResult {
 fn op_run_now(core: &Arc<Core>, input: Value) -> OpResult {
     let input: IdInput = parse(input)?;
     if super::scheduler::suspended(core) {
-        return Err(OpError::conflict("A restored backup awaits review; nothing runs until then."));
+        return Err(OpError::conflict(
+            "A restored backup awaits review; nothing runs until then.",
+        ));
     }
     let at = Utc::now();
     let rule = rule(&core.db(), &input.id)?;
@@ -1138,7 +1218,9 @@ fn op_run_now(core: &Arc<Core>, input: Value) -> OpResult {
                 )
                 .optional()?;
             let Some((title, summary)) = topic else {
-                return Err(OpError::conflict("There is no ongoing topic to follow up on."));
+                return Err(OpError::conflict(
+                    "There is no ongoing topic to follow up on.",
+                ));
             };
             (due.subject, due.extra) = (title, summary);
         }
@@ -1151,7 +1233,12 @@ fn op_run_now(core: &Arc<Core>, input: Value) -> OpResult {
 
 /// Ready-made rules the interface offers, and the operations a rule may run.
 fn op_templates(_core: &Arc<Core>, _input: Value) -> OpResult {
-    let template = |key: &str, name: &str, about: &str, trigger: Value, action: Value, speak: bool| {
+    let template = |key: &str,
+                    name: &str,
+                    about: &str,
+                    trigger: Value,
+                    action: Value,
+                    speak: bool| {
         json!({ "key": key, "name": name, "about": about, "trigger": trigger, "conditions": [], "action": action, "notify": true, "speak": speak })
     };
     Ok(json!({
@@ -1175,12 +1262,51 @@ fn op_templates(_core: &Arc<Core>, _input: Value) -> OpResult {
 
 pub fn ops() -> Vec<OpDef> {
     vec![
-        OpDef::new("automation.list", "Automation rules with their state and last run", Risk::Read, op_list),
-        OpDef::new("automation.templates", "Ready-made rules and the operations a rule may run", Risk::Read, op_templates),
-        OpDef::new("automation.runs", "Recent runs of the rules, with their real outcome", Risk::Read, op_runs),
-        OpDef::new("automation.save", "Create or change a rule", Risk::Write, op_save),
-        OpDef::new("automation.set_enabled", "Turn a rule on or off", Risk::Write, op_set_enabled),
-        OpDef::new("automation.run_now", "Run a rule's action once, now", Risk::Write, op_run_now),
-        OpDef::new("automation.delete", "Delete a rule; its past runs stay in the record", Risk::Write, op_delete),
+        OpDef::new(
+            "automation.list",
+            "Automation rules with their state and last run",
+            Risk::Read,
+            op_list,
+        ),
+        OpDef::new(
+            "automation.templates",
+            "Ready-made rules and the operations a rule may run",
+            Risk::Read,
+            op_templates,
+        ),
+        OpDef::new(
+            "automation.runs",
+            "Recent runs of the rules, with their real outcome",
+            Risk::Read,
+            op_runs,
+        ),
+        OpDef::new(
+            "automation.save",
+            "Create or change a rule",
+            Risk::Write,
+            op_save,
+        ),
+        OpDef::new(
+            "automation.set_enabled",
+            "Turn a rule on or off",
+            Risk::Write,
+            op_set_enabled,
+        ),
+        OpDef::new(
+            "automation.run_now",
+            "Run a rule's action once, now",
+            Risk::Write,
+            op_run_now,
+        ),
+        OpDef::new(
+            "automation.delete",
+            "Delete a rule; its past runs stay in the record",
+            Risk::Write,
+            op_delete,
+        ),
     ]
 }
+
+#[cfg(test)]
+#[path = "automations_tests.rs"]
+mod tests;

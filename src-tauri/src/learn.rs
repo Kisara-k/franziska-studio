@@ -269,6 +269,30 @@ async fn learn_thread(
     Ok(stats)
 }
 
+/// The scheduling policy of memory maintenance: with a window set, the background run
+/// reads chats only between two times of day (the window may span midnight). "Learn now"
+/// ignores it. Without a window, any quiet moment will do.
+pub(crate) fn in_window(core: &Core, at: DateTime<Utc>) -> bool {
+    let Ok(setting) = crate::settings::get(core, "memory") else {
+        return true;
+    };
+    if !setting["learn_window"].as_bool().unwrap_or(false) {
+        return true;
+    }
+    let time = |key: &str| {
+        chrono::NaiveTime::parse_from_str(setting[key].as_str().unwrap_or(""), "%H:%M").ok()
+    };
+    let (Some(from), Some(to)) = (time("learn_from"), time("learn_to")) else {
+        return true;
+    };
+    let now = at.with_timezone(&chrono::Local).time();
+    if from <= to {
+        now >= from && now < to
+    } else {
+        now >= from || now < to
+    }
+}
+
 /// One run: every chat that is due, one batch each. `manual` is the user asking for it
 /// now, which also clears a stop after repeated failures. Returns what happened, in words.
 pub async fn run(core: &Arc<Core>, at: DateTime<Utc>, idle: Duration, manual: bool) -> String {
@@ -278,6 +302,9 @@ pub async fn run(core: &Arc<Core>, at: DateTime<Utc>, idle: Duration, manual: bo
     }
     if crate::ext::scheduler::suspended(core) {
         return "suspended".into();
+    }
+    if !manual && !in_window(core, at) {
+        return "outside the window".into();
     }
     if manual {
         state.failures.store(0, Ordering::SeqCst);
