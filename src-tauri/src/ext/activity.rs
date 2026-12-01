@@ -33,9 +33,41 @@ fn paused(core: &Core) -> bool {
         .unwrap_or(false)
 }
 
-/// The application and window title in front right now.
+/// Without keyboard or pointer input for this long, nobody is taken to be at the computer:
+/// a window merely left in front is not activity, so nothing is recorded and a stretch of
+/// activity ends.
+const AWAY_AFTER_SECONDS: u64 = 180;
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn away(idle_seconds: u64) -> bool {
+    idle_seconds >= AWAY_AFTER_SECONDS
+}
+
+/// Seconds since the last keyboard or pointer input anywhere in the session.
+#[cfg(windows)]
+fn idle_seconds() -> u64 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    unsafe {
+        if !GetLastInputInfo(&mut info).as_bool() {
+            return 0;
+        }
+        // Both are milliseconds since start as 32 bits; the difference survives the wrap.
+        u64::from(GetTickCount().wrapping_sub(info.dwTime)) / 1000
+    }
+}
+
+/// The application and window title in front right now, while someone is using the
+/// computer; `None` when there has been no input for a while.
 #[cfg(windows)]
 pub fn foreground() -> Option<(String, String)> {
+    if away(idle_seconds()) {
+        return None;
+    }
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Threading::{
         OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -266,6 +298,17 @@ mod tests {
             .with_timezone(&Utc)
             + Duration::seconds(seconds)
     }
+    #[test]
+    fn a_window_left_in_front_is_not_activity_once_input_has_stopped() {
+        assert!(!away(0) && !away(AWAY_AFTER_SECONDS - 1));
+        assert!(away(AWAY_AFTER_SECONDS));
+        // Nothing observed means nothing recorded, so the record ends where input did.
+        let (core, _, _dir) = core();
+        crate::settings::patch(&core, "modules", &json!({ "activity": true })).unwrap();
+        assert!(sample(&core, t(0), seen("Editor", "notes")).unwrap());
+        assert!(!sample(&core, t(60), None).unwrap());
+    }
+
     fn seen(app: &str, title: &str) -> Option<(String, String)> {
         Some((app.to_string(), title.to_string()))
     }
