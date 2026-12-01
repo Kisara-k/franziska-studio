@@ -10,8 +10,8 @@ import { Dialog, Field, Notice, Segmented, Setting, Toggle } from "../design/ui"
 interface Shortcut {
   id: string;
   name: string;
-  kind: "internal" | "launch" | "agent";
-  payload: { action?: string; target?: string; prompt?: string };
+  kind: "internal" | "launch" | "agent" | "automation";
+  payload: { action?: string; target?: string; prompt?: string; rule_id?: string };
   hotkey: string | null;
   hotkey_error: string | null;
   in_wheel: boolean;
@@ -22,6 +22,7 @@ const KIND_LABEL = {
   internal: "Application action",
   launch: "Open on this computer",
   agent: "Ask the character",
+  automation: "Run an automation rule",
 };
 
 export function Shortcuts() {
@@ -178,7 +179,11 @@ export function Shortcuts() {
 
 function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onClose: () => void }) {
   const actions = useQuery<{ id: string; label: string }[]>("shortcut.actions", null, []).data ?? [];
+  // The rules are only listed here; they are made and changed in Automations.
+  const rules =
+    useQuery<{ id: string; name: string }[]>("automation.list", null, ["automation.changed"]).data ?? [];
   const [form, setForm] = useState({
+    rule_id: shortcut?.payload.rule_id ?? "",
     name: shortcut?.name ?? "",
     kind: shortcut?.kind ?? ("internal" as Shortcut["kind"]),
     action: shortcut?.payload.action ?? "focus.start25",
@@ -195,10 +200,16 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
         ? { action: form.action }
         : form.kind === "launch"
           ? { target: form.target }
-          : { prompt: form.prompt };
+          : form.kind === "automation"
+            ? { rule_id: form.rule_id || rules[0]?.id || "" }
+            : { prompt: form.prompt };
     const name =
       form.name.trim() ||
-      (form.kind === "internal" ? (actions.find((a) => a.id === form.action)?.label ?? "") : "");
+      (form.kind === "internal"
+        ? (actions.find((a) => a.id === form.action)?.label ?? "")
+        : form.kind === "automation"
+          ? (rules.find((r) => r.id === payload.rule_id)?.name ?? "")
+          : "");
     op("shortcut.save", {
       id: shortcut?.id,
       name,
@@ -233,6 +244,7 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
               { value: "internal", label: "App action" },
               { value: "launch", label: "Open" },
               { value: "agent", label: "Ask character" },
+              { value: "automation", label: "Run a rule" },
             ]}
             onChange={(kind) => set({ kind })}
           />
@@ -281,6 +293,33 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
               onChange={(e) => set({ prompt: e.target.value })}
             />
           )}
+        </Field>
+      )}
+      {form.kind === "automation" && (
+        <Field
+          label="Rule"
+          hint="Runs the rule's action once, under the rule's own permissions and quiet mode. Rules are made and changed in Automations."
+        >
+          {(id) =>
+            rules.length === 0 ? (
+              <button className="btn small" onClick={() => nav.openMain("P12")}>
+                Open Automations to make a rule
+              </button>
+            ) : (
+              <select
+                id={id}
+                className="select"
+                value={form.rule_id || rules[0].id}
+                onChange={(e) => set({ rule_id: e.target.value })}
+              >
+                {rules.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            )
+          }
         </Field>
       )}
       <Field label="Name">
