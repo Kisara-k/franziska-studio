@@ -113,6 +113,7 @@ export default function VrmAvatar(props: Props) {
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
       camera.aspect = w / h;
+      orb.resize(w, h);
       frame();
     };
     const frame = () => {

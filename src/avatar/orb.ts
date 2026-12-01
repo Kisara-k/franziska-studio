@@ -4,9 +4,17 @@
 // of listening, thinking and speaking, a burst when the character acts, and, on its own,
 // a lightweight stand-in for the character.
 //
+// The look: a bright flared core inside a network of glowing nodes and links, a faceted outer
+// shell with a node at each vertex, tilted orbit rings and drifting square motes.
+//
 // Glow is made with additive sprites, not a bloom pass: a bloom pass would need a second
-// render target and loses the window's transparency.
+// render target and loses the window's transparency. Additive light vanishes on a bright
+// wallpaper, so every line and node also has a thin deep-blue outline drawn beneath it, and
+// the core a pale blue haze: the orb's own shape stays readable without a dark disc behind it.
 import * as THREE from "three";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
 export interface OrbState {
   mode: "idle" | "listening" | "thinking" | "speaking";
@@ -43,6 +51,8 @@ export interface Orb {
   /** Radius of everything the orb draws, in the group's units, for framing and hit tests. */
   extent: number;
   update(dt: number, state: OrbState): void;
+  /** The size of the view in CSS pixels; line widths are in the same pixels. */
+  resize(width: number, height: number): void;
   /** The character started an operation: a short outward burst. */
   burst(): void;
   /** An operation failed: a brief dim flicker. */
@@ -52,11 +62,15 @@ export interface Orb {
   dispose(): void;
 }
 
-const NODES = 46;
-const MOTES = 16;
+const NODES = 56;
+const INNER = 18;
+const MOTES = 22;
+/** Deep blue of the rings under the nodes: ink on a bright wallpaper, faint on a dark one. */
+const INK = 0x16466e;
+/** Steel blue of the lines' bodies, readable on bright and dark backgrounds. */
+const LINE_BODY = 0x6c9fcc;
 
-function sprite(draw: (ctx: CanvasRenderingContext2D, size: number) => void): THREE.CanvasTexture {
-  const size = 64;
+function sprite(draw: (ctx: CanvasRenderingContext2D, size: number) => void, size = 64): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   draw(canvas.getContext("2d")!, size);
@@ -65,32 +79,66 @@ function sprite(draw: (ctx: CanvasRenderingContext2D, size: number) => void): TH
   return texture;
 }
 
+const radial = (stops: [number, string][]) =>
+  sprite((ctx, size) => {
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    for (const [at, colour] of stops) g.addColorStop(at, colour);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  });
+
 const glowTexture = () =>
-  sprite((ctx, size) => {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.18, "rgba(255,255,255,0.85)");
-    g.addColorStop(0.45, "rgba(255,255,255,0.22)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-  });
+  radial([
+    [0, "rgba(255,255,255,1)"],
+    [0.18, "rgba(255,255,255,0.85)"],
+    [0.45, "rgba(255,255,255,0.22)"],
+    [1, "rgba(255,255,255,0)"],
+  ]);
 
-const backingTexture = () =>
-  sprite((ctx, size) => {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, "rgba(6,14,24,0.78)");
-    g.addColorStop(0.45, "rgba(6,14,24,0.62)");
-    g.addColorStop(0.75, "rgba(6,14,24,0.22)");
-    g.addColorStop(1, "rgba(6,14,24,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-  });
+/** A small hard dot with a soft edge, for nodes. */
+const dotTexture = () =>
+  radial([
+    [0, "rgba(255,255,255,1)"],
+    [0.3, "rgba(255,255,255,1)"],
+    [0.5, "rgba(255,255,255,0.35)"],
+    [1, "rgba(255,255,255,0)"],
+  ]);
 
-const squareTexture = () =>
+/** The ring of ink around a node, drawn beneath it. */
+const dotShadowTexture = () =>
+  radial([
+    [0, "rgba(255,255,255,0.9)"],
+    [0.42, "rgba(255,255,255,0.75)"],
+    [0.6, "rgba(255,255,255,0.2)"],
+    [1, "rgba(255,255,255,0)"],
+  ]);
+
+/** Long thin rays crossing at the centre, the flare of a bright light. */
+const flareTexture = () =>
   sprite((ctx, size) => {
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
-    ctx.fillRect(size * 0.25, size * 0.25, size * 0.5, size * 0.5);
+    const c = size / 2;
+    for (const [w, h, a] of [
+      [size, size * 0.05, 1],
+      [size * 0.05, size, 1],
+      [size * 0.6, size * 0.03, 0.5],
+    ] as const) {
+      const g = ctx.createRadialGradient(c, c, 0, c, c, Math.max(w, h) / 2);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(c - w / 2, c - h / 2, w, h);
+    }
+  }, 128);
+
+/** A pale square with a blue edge, so it shows on light and dark backgrounds alike. */
+const moteTexture = () =>
+  sprite((ctx, size) => {
+    const a = size * 0.24;
+    const s = size * 0.52;
+    ctx.fillStyle = "rgba(90,160,210,0.85)";
+    ctx.fillRect(a, a, s, s);
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.fillRect(a + size * 0.05, a + size * 0.05, s - size * 0.1, s - size * 0.1);
   });
 
 /** Evenly spread points on a unit sphere. */
@@ -103,6 +151,43 @@ function spherePoints(count: number): THREE.Vector3[] {
   });
 }
 
+/** Segment pairs from each point to its nearest neighbours, each pair once. */
+function nearestLinks(points: THREE.Vector3[], scale: number, count: number): number[] {
+  const out: number[] = [];
+  const seen = new Set<string>();
+  points.forEach((p, i) => {
+    points
+      .map((q, j) => ({ j, d: p.distanceToSquared(q) }))
+      .filter((n) => n.j !== i)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, count)
+      .forEach(({ j }) => {
+        const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(
+          p.x * scale,
+          p.y * scale,
+          p.z * scale,
+          points[j].x * scale,
+          points[j].y * scale,
+          points[j].z * scale,
+        );
+      });
+  });
+  return out;
+}
+
+const circle = (segments = 72) => {
+  const out: number[] = [];
+  for (let i = 0; i < segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    const b = ((i + 1) / segments) * Math.PI * 2;
+    out.push(Math.cos(a), 0, Math.sin(a), Math.cos(b), 0, Math.sin(b));
+  }
+  return out;
+};
+
 const damp = (current: number, target: number, rate: number, dt: number) =>
   current + (target - current) * (1 - Math.exp(-rate * dt));
 
@@ -111,138 +196,205 @@ const damp = (current: number, target: number, rate: number, dt: number) =>
  * Additive blending on a transparent canvas only shows over what is behind the window when
  * colours are premultiplied, which three.js does by default for a transparent renderer.
  */
-export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Orb {
+export function createOrb(radius: number, color = 0x9fdcff, warm = 0xff8a6a): Orb {
   const group = new THREE.Group();
   const tint = new THREE.Color(color);
   const warmTint = new THREE.Color(warm);
   const white = new THREE.Color(0xffffff);
   const glow = glowTexture();
-  const square = squareTexture();
+  const dot = dotTexture();
+  const dotShadow = dotShadowTexture();
+  const flare = flareTexture();
+  const square = moteTexture();
+  const resolution = new THREE.Vector2(512, 512);
   const additive = {
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     depthTest: false,
   };
+  const normal = { transparent: true, depthWrite: false, depthTest: false };
+  const geometries: { dispose(): void }[] = [];
+  const materials: THREE.Material[] = [];
+  const lineMaterials: LineMaterial[] = [];
+  const own = <L, T extends L>(list: L[], item: T): T => (list.push(item), item);
 
-  // Nodes on the sphere, each with its own brightness.
-  const points = spherePoints(NODES);
-  const nodeGeometry = new THREE.BufferGeometry().setFromPoints(
-    points.map((p) => p.clone().multiplyScalar(radius)),
-  );
-  const nodeColors = new Float32Array(NODES * 3);
-  nodeGeometry.setAttribute("color", new THREE.BufferAttribute(nodeColors, 3));
-  const nodeMaterial = new THREE.PointsMaterial({
-    map: glow,
-    size: radius * 0.34,
-    vertexColors: true,
-    sizeAttenuation: true,
-    ...additive,
-  });
-  const nodes = new THREE.Points(nodeGeometry, nodeMaterial);
-
-  // Links from each node to its nearest neighbours.
-  const linkPositions: number[] = [];
-  points.forEach((p, i) => {
-    const nearest = points
-      .map((q, j) => ({ j, d: p.distanceToSquared(q) }))
-      .filter((n) => n.j !== i)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 3);
-    for (const n of nearest) {
-      if (n.j < i) continue;
-      linkPositions.push(p.x * radius, p.y * radius, p.z * radius);
-      linkPositions.push(points[n.j].x * radius, points[n.j].y * radius, points[n.j].z * radius);
+  /**
+   * A glowing line over a wider body of steel blue. The body is opaque: wide lines are drawn
+   * as overlapping pieces, and a translucent body would darken at every joint. Returns the
+   * group holding both and the glow's material, whose colour and opacity the update sets.
+   */
+  function strokes(positions: number[], width: number, withBody = true) {
+    const holder = new THREE.Group();
+    if (withBody) {
+      const wide = own(geometries, new LineSegmentsGeometry().setPositions(positions));
+      const body = own(materials, new LineMaterial({ color: LINE_BODY, linewidth: width, ...normal }));
+      lineMaterials.push(body);
+      const outline = new LineSegments2(wide, body);
+      outline.renderOrder = 0;
+      holder.add(outline);
     }
-  });
-  const linkGeometry = new THREE.BufferGeometry();
-  linkGeometry.setAttribute("position", new THREE.Float32BufferAttribute(linkPositions, 3));
-  const linkMaterial = new THREE.LineBasicMaterial({ color: tint, opacity: 0.3, ...additive });
-  const links = new THREE.LineSegments(linkGeometry, linkMaterial);
+    const thin = own(geometries, new THREE.BufferGeometry());
+    thin.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    const light = own(materials, new THREE.LineBasicMaterial({ color: tint, ...additive }));
+    const line = new THREE.LineSegments(thin, light);
+    line.renderOrder = 2;
+    holder.add(line);
+    return { holder, light };
+  }
 
-  // A wider faceted shell that turns the other way.
-  const shellGeometry = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(radius * 1.45, 0));
-  const shellMaterial = new THREE.LineBasicMaterial({ color: tint, opacity: 0.22, ...additive });
-  const shell = new THREE.LineSegments(shellGeometry, shellMaterial);
+  /** Glowing points with an ink ring beneath each. */
+  function dots(positions: THREE.Vector3[], size: number, colours = false) {
+    const geometry = own(geometries, new THREE.BufferGeometry().setFromPoints(positions));
+    const colourData = new Float32Array(positions.length * 3).fill(1);
+    if (colours) geometry.setAttribute("color", new THREE.BufferAttribute(colourData, 3));
+    const ink = own(
+      materials,
+      new THREE.PointsMaterial({
+        map: dotShadow,
+        color: INK,
+        size: size * 1.25,
+        opacity: 0.4,
+        sizeAttenuation: true,
+        ...normal,
+      }),
+    );
+    const light = own(
+      materials,
+      new THREE.PointsMaterial({
+        map: dot,
+        color: white,
+        vertexColors: colours,
+        size,
+        sizeAttenuation: true,
+        ...additive,
+      }),
+    );
+    const shadow = new THREE.Points(geometry, ink);
+    const points = new THREE.Points(geometry, light);
+    shadow.renderOrder = 1;
+    points.renderOrder = 3;
+    const holder = new THREE.Group();
+    holder.add(shadow, points);
+    return { holder, light, ink, colourData, geometry };
+  }
 
-  // Two orbital rings.
-  const ringMaterial = new THREE.LineBasicMaterial({ color: white, opacity: 0.3, ...additive });
-  const ringGeometry = new THREE.BufferGeometry().setFromPoints(
-    Array.from({ length: 73 }, (_, i) => {
-      const a = (i / 72) * Math.PI * 2;
-      return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-    }),
+  // The network: nodes on the sphere linked to their neighbours, and a few loose nodes inside.
+  const surface = spherePoints(NODES);
+  const network = strokes(nearestLinks(surface, radius, 3), 1.6);
+  const nodes = dots(
+    surface.map((p) => p.clone().multiplyScalar(radius)),
+    radius * 0.6,
+    true,
   );
-  const rings = [0.5, -0.9].map((tilt, i) => {
-    const ring = new THREE.Line(ringGeometry, ringMaterial);
-    ring.rotation.set(tilt, 0, i === 0 ? 0.25 : -0.4);
-    ring.scale.setScalar(radius * (1.18 + i * 0.16));
+  const inside = Array.from({ length: INNER }, (_, i) => {
+    const d = spherePoints(INNER)[i];
+    return d.multiplyScalar(radius * (0.35 + ((i * 37) % 10) / 22));
+  });
+  const innerNodes = dots(inside, radius * 0.4);
+  const spinning = new THREE.Group();
+  spinning.add(network.holder, nodes.holder, innerNodes.holder);
+
+  // A wider faceted shell that turns the other way, with a bright node at each vertex.
+  const icosahedron = new THREE.IcosahedronGeometry(radius * 1.55, 0);
+  const edges = new THREE.EdgesGeometry(icosahedron);
+  const shellLines = strokes(Array.from(edges.attributes.position.array as Float32Array), 1.4);
+  edges.dispose();
+  const vertexList: THREE.Vector3[] = [];
+  const raw = icosahedron.attributes.position;
+  for (let i = 0; i < raw.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(raw, i);
+    if (!vertexList.some((u) => u.distanceToSquared(v) < 1e-8)) vertexList.push(v);
+  }
+  icosahedron.dispose();
+  const shellNodes = dots(vertexList, radius * 0.95);
+  const shell = new THREE.Group();
+  shell.add(shellLines.holder, shellNodes.holder);
+
+  // Three orbit rings at different tilts.
+  const ringShape = circle();
+  const ringSpecs = [
+    { tilt: 0.5, roll: 0.25, size: 1.2, speed: 0.5 },
+    { tilt: -0.95, roll: -0.4, size: 1.34, speed: -0.35 },
+    { tilt: 1.35, roll: 0.9, size: 1.1, speed: 0.28 },
+  ];
+  const rings = ringSpecs.map((spec) => {
+    const ring = strokes(ringShape, 1.6);
+    ring.holder.rotation.set(spec.tilt, 0, spec.roll);
+    ring.holder.scale.setScalar(radius * spec.size);
     return ring;
   });
 
-  // The glowing core.
-  const coreMaterial = new THREE.SpriteMaterial({ map: glow, color: white, ...additive });
+  // The core: a hot white centre, a blue halo and a flare, over a pale blue haze that is what
+  // shows of it on a bright background.
+  const hazeMaterial = own(
+    materials,
+    new THREE.SpriteMaterial({ map: glow, color: 0x7cc6f2, opacity: 0.3, ...normal }),
+  );
+  const haze = new THREE.Sprite(hazeMaterial);
+  haze.renderOrder = -1;
+  const coreMaterial = own(materials, new THREE.SpriteMaterial({ map: glow, color: white, ...additive }));
   const core = new THREE.Sprite(coreMaterial);
-  const haloMaterial = new THREE.SpriteMaterial({ map: glow, color: tint, opacity: 0.5, ...additive });
+  const haloMaterial = own(
+    materials,
+    new THREE.SpriteMaterial({ map: glow, color: tint, opacity: 0.5, ...additive }),
+  );
   const halo = new THREE.Sprite(haloMaterial);
+  const flareMaterial = own(materials, new THREE.SpriteMaterial({ map: flare, color: white, ...additive }));
+  const flareSprite = new THREE.Sprite(flareMaterial);
+  for (const s of [core, halo, flareSprite]) s.renderOrder = 4;
 
-  // A soft dark backing, drawn first and blended normally. Additive light adds nothing to
-  // a bright wallpaper; with this behind it the orb reads on any background, and on a dark
-  // one the backing itself cannot be seen.
-  const backingMaterial = new THREE.SpriteMaterial({
-    map: backingTexture(),
-    transparent: true,
-    depthWrite: false,
-    depthTest: false,
-  });
-  const backing = new THREE.Sprite(backingMaterial);
-  backing.scale.setScalar(radius * 4.4);
-  backing.renderOrder = -1;
-
-  // Small square motes drifting around it.
+  // Square motes drifting around it.
   const moteSeeds = Array.from({ length: MOTES }, (_, i) => ({
     angle: (i / MOTES) * Math.PI * 2 + Math.sin(i * 12.9) * 0.6,
-    lift: Math.sin(i * 7.3) * 0.9,
-    orbit: 1.7 + ((i * 37) % 10) / 12,
+    lift: Math.sin(i * 7.3) * 1.1,
+    orbit: 1.65 + ((i * 37) % 10) / 9,
     speed: 0.12 + ((i * 53) % 10) / 60,
   }));
   const motePositions = new Float32Array(MOTES * 3);
   const moteColors = new Float32Array(MOTES * 3).fill(1);
-  const moteGeometry = new THREE.BufferGeometry();
+  const moteGeometry = own(geometries, new THREE.BufferGeometry());
   moteGeometry.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
   moteGeometry.setAttribute("color", new THREE.BufferAttribute(moteColors, 3));
-  const moteMaterial = new THREE.PointsMaterial({
-    map: square,
-    color: white,
-    vertexColors: true,
-    size: radius * 0.2,
-    opacity: 0.55,
-    sizeAttenuation: true,
-    ...additive,
-  });
+  const moteMaterial = own(
+    materials,
+    new THREE.PointsMaterial({
+      map: square,
+      color: white,
+      vertexColors: true,
+      size: radius * 0.9,
+      opacity: 0.8,
+      sizeAttenuation: true,
+      ...normal,
+    }),
+  );
   const motes = new THREE.Points(moteGeometry, moteMaterial);
+  motes.renderOrder = 3;
 
   // A ripple facing the viewer: drawn inward while listening, sent outward with the voice
   // and with a burst.
-  const rippleMaterial = new THREE.LineBasicMaterial({ color: tint, opacity: 0, ...additive });
-  const rippleGeometry = new THREE.BufferGeometry().setFromPoints(
-    Array.from({ length: 73 }, (_, i) => {
-      const a = (i / 72) * Math.PI * 2;
-      return new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
-    }),
-  );
-  const ripple = new THREE.Line(rippleGeometry, rippleMaterial);
+  const rippleShape: number[] = [];
+  for (let i = 0; i < ringShape.length; i += 3) rippleShape.push(ringShape[i], ringShape[i + 2], 0);
+  // Light only: it fades, which an opaque body cannot.
+  const ripple = strokes(rippleShape, 0, false);
 
-  const spinning = new THREE.Group();
-  spinning.add(nodes, links);
-  // Everything but the backing floats together; the backing stays put so the drift reads.
+  // Everything floats together.
   const body = new THREE.Group();
-  body.add(halo, core, spinning, shell, ...rings, motes, ripple);
-  group.add(backing, body);
+  body.add(
+    haze,
+    halo,
+    core,
+    flareSprite,
+    spinning,
+    shell,
+    ...rings.map((r) => r.holder),
+    motes,
+    ripple.holder,
+  );
+  group.add(body);
   // A group's render order applies to everything inside it, so the inner group needs the same
-  // order, or the backing would be drawn over the glow.
+  // order to keep the outlines beneath the light.
   group.renderOrder = body.renderOrder = 10;
-  const ringTilts = rings.map((ring) => ring.rotation.x);
 
   let time = 0;
   let spin = 0;
@@ -253,6 +405,7 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
   let faltering = 0;
   let kick = 0;
   let ripplePhase = 0;
+  const scratch = new THREE.Color();
 
   function update(dt: number, state: OrbState) {
     time += dt;
@@ -266,7 +419,7 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     // What each state asks for.
     const spinTarget =
       pace * (mode === "thinking" ? 1.1 : mode === "speaking" ? 0.4 : mode === "listening" ? 0.12 : 0.28);
-    const brightTarget = mode === "idle" ? 0.5 : mode === "listening" ? 0.8 : 0.95;
+    const brightTarget = mode === "idle" ? 0.62 : mode === "listening" ? 0.85 : 1;
     const ringTarget = mode === "listening" ? 0.84 : mode === "thinking" ? 1.08 : 1;
     spin = damp(spin, spinTarget, 3, dt);
     // A nudge adds a spin that dies away over a little under a second.
@@ -298,47 +451,62 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     const flicker = faltering > 0 ? 0.35 + 0.3 * Math.abs(Math.sin(faltering * 40)) : 1;
     const hue = faltering > 0 ? warmTint : tint;
     const level = brightness * flicker * state.intensity;
+    const swell = acting >= 0 ? 1 + 0.4 * Math.sin(acting * Math.PI) : 1;
+    // Lines run from the tint toward white as the orb brightens.
+    const lineColour = scratch.copy(hue).lerp(white, 0.25 + 0.3 * pulse);
 
     spinning.rotation.y += turning * dt;
     spinning.rotation.x = Math.sin(time * 0.3) * 0.25 * motion;
     shell.rotation.y -= turning * 0.6 * dt;
     shell.rotation.z += turning * 0.25 * dt;
-    const swell = acting >= 0 ? 1 + 0.4 * Math.sin(acting * Math.PI) : 1;
     shell.scale.setScalar(swell);
-    shellMaterial.opacity = Math.min(1, (0.2 + (acting >= 0 ? 0.5 * (1 - acting) : 0)) * level * 1.6);
-    shellMaterial.color.copy(hue);
+    shellLines.light.color.copy(lineColour);
+    shellLines.light.opacity = Math.min(1, (0.45 + (acting >= 0 ? 0.5 * (1 - acting) : 0)) * level);
+    shellNodes.light.opacity = Math.min(1, 0.9 * level + 0.1);
     rings.forEach((ring, i) => {
-      ring.scale.setScalar(radius * (1.18 + i * 0.16) * ringScale * swell);
+      const spec = ringSpecs[i];
+      ring.holder.scale.setScalar(radius * spec.size * ringScale * swell);
+      ring.light.color.copy(lineColour);
+      ring.light.opacity = Math.min(1, 0.55 * level);
       if (reduced) return;
-      ring.rotation.y += (i === 0 ? 0.5 : -0.35) * (0.4 + turning) * pace * dt;
+      ring.holder.rotation.y += spec.speed * (0.4 + turning) * pace * dt;
       // The rings' planes wobble slowly, like orbits that precess.
-      ring.rotation.x = ringTilts[i] + Math.sin(time * (0.37 + i * 0.11) + i * 2) * 0.18 * motion;
+      ring.holder.rotation.x = spec.tilt + Math.sin(time * (0.37 + i * 0.11) + i * 2) * 0.18 * motion;
     });
-    ringMaterial.opacity = Math.min(1, 0.32 * level * 1.5);
-    linkMaterial.opacity = Math.min(
+    network.light.color.copy(lineColour);
+    network.light.opacity = Math.min(
       1,
-      (0.28 + (mode === "thinking" ? 0.18 : 0) + (acting >= 0 ? 0.4 * (1 - acting) : 0)) * level * 1.5,
+      (0.5 + (mode === "thinking" ? 0.2 : 0) + (acting >= 0 ? 0.4 * (1 - acting) : 0)) * level,
     );
-    linkMaterial.color.copy(hue);
 
     // Nodes: a soft twinkle, or lit one after another while thinking.
     for (let i = 0; i < NODES; i++) {
       const wave =
         mode === "thinking" && !reduced
           ? 0.35 + 0.65 * Math.max(0, Math.sin(time * 5 * pace - i * 0.55))
-          : 0.75 + 0.25 * motion * Math.sin(time * (1.1 + (i % 7) * 0.23) + i * 2.4);
-      const c = (i % 5 === 0 ? white : hue).clone().multiplyScalar(Math.min(1.4, wave * level * 1.4));
-      nodeColors[i * 3] = c.r;
-      nodeColors[i * 3 + 1] = c.g;
-      nodeColors[i * 3 + 2] = c.b;
+          : 0.8 + 0.2 * motion * Math.sin(time * (1.1 + (i % 7) * 0.23) + i * 2.4);
+      const c = (i % 4 === 0 ? white : hue)
+        .clone()
+        .lerp(white, 0.5)
+        .multiplyScalar(Math.min(1.4, wave * level * 1.5));
+      nodes.colourData[i * 3] = c.r;
+      nodes.colourData[i * 3 + 1] = c.g;
+      nodes.colourData[i * 3 + 2] = c.b;
     }
-    nodeGeometry.attributes.color.needsUpdate = true;
+    nodes.geometry.attributes.color.needsUpdate = true;
+    innerNodes.light.opacity = Math.min(1, 0.7 * level);
 
-    core.scale.setScalar(radius * (1.1 + pulse * 0.9));
-    coreMaterial.opacity = Math.min(1, 0.55 + pulse * 0.45) * Math.min(1, level * 1.4);
-    halo.scale.setScalar(radius * (3.4 + pulse * 1.4) * swell);
-    haloMaterial.opacity = Math.min(1, (0.3 + pulse * 0.3) * level);
+    core.scale.setScalar(radius * (0.9 + pulse * 0.8));
+    coreMaterial.opacity = Math.min(1, 0.7 + pulse * 0.3) * Math.min(1, level * 1.5);
+    halo.scale.setScalar(radius * (2.6 + pulse * 1.2) * swell);
+    haloMaterial.opacity = Math.min(1, (0.55 + pulse * 0.35) * level);
     haloMaterial.color.copy(hue);
+    flareSprite.scale.setScalar(radius * (2.2 + pulse * 1.6) * swell);
+    flareMaterial.rotation = Math.sin(time * 0.4) * 0.12 * motion;
+    flareMaterial.opacity = Math.min(1, (0.45 + pulse * 0.5) * level);
+    haze.scale.setScalar(radius * (2.8 + pulse * 0.6) * swell);
+    hazeMaterial.opacity = Math.min(0.45, (0.2 + pulse * 0.15) * Math.min(1.2, level * 1.4));
+    hazeMaterial.color.copy(hue).lerp(scratch.set(0x4aa3e0), 0.5);
 
     // Motes drift, and fly outward during a burst.
     const reach = acting >= 0 ? 1 + 0.8 * Math.sin(acting * Math.PI) : 1;
@@ -349,12 +517,12 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
       motePositions[i * 3 + 1] = (m.lift + Math.sin(time * 0.7 + i) * 0.15 * motion) * radius;
       motePositions[i * 3 + 2] = Math.sin(m.angle) * r * 0.6;
       // Each mote glints on its own rhythm.
-      const glint = 1 - 0.55 * motion * (0.5 + 0.5 * Math.sin(time * (1.6 + (i % 5) * 0.37) + i * 1.7));
+      const glint = 1 - 0.35 * motion * (0.5 + 0.5 * Math.sin(time * (1.6 + (i % 5) * 0.37) + i * 1.7));
       moteColors[i * 3] = moteColors[i * 3 + 1] = moteColors[i * 3 + 2] = glint;
     });
     moteGeometry.attributes.position.needsUpdate = true;
     moteGeometry.attributes.color.needsUpdate = true;
-    moteMaterial.opacity = Math.min(1, 0.5 * level * 1.4);
+    moteMaterial.opacity = Math.min(1, 0.5 * level + 0.5);
 
     // The ripple: inward while listening, outward with the voice or a burst, none otherwise.
     const outward = acting >= 0 || mode === "speaking";
@@ -362,12 +530,13 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     ripplePhase =
       (ripplePhase + dt * (acting >= 0 ? 1.6 : mode === "speaking" ? 0.9 + pulse : 0.7) * pace) % 1;
     const p = outward ? ripplePhase : 1 - ripplePhase;
-    ripple.scale.setScalar(radius * (1 + 1.5 * p));
+    ripple.holder.scale.setScalar(radius * (1 + 1.5 * p));
     const strength = acting >= 0 ? 1 : mode === "speaking" ? 0.35 + 0.65 * pulse : 0.7;
-    rippleMaterial.opacity = rippling
-      ? Math.min(1, (outward ? 1 - p : p * (1 - p) * 4) * 0.45 * strength * level * motion)
-      : damp(rippleMaterial.opacity, 0, 8, dt);
-    rippleMaterial.color.copy(hue);
+    const rippleOpacity = rippling
+      ? Math.min(1, (outward ? 1 - p : p * (1 - p) * 4) * 0.6 * strength * level * motion)
+      : damp(ripple.light.opacity, 0, 8, dt);
+    ripple.light.opacity = rippleOpacity;
+    ripple.light.color.copy(lineColour);
 
     bursting = Math.max(0, bursting - dt);
     faltering = Math.max(0, faltering - dt);
@@ -377,34 +546,17 @@ export function createOrb(radius: number, color = 0x8fd4ff, warm = 0xff8a6a): Or
     group,
     extent: radius * 2.9,
     update,
+    resize(width, height) {
+      resolution.set(width, height);
+      for (const m of lineMaterials) m.resolution.copy(resolution);
+    },
     burst: () => (bursting = 0.9),
     falter: () => (faltering = 0.6),
     nudge: () => (kick = 1),
     dispose() {
-      for (const geometry of [
-        nodeGeometry,
-        linkGeometry,
-        shellGeometry,
-        ringGeometry,
-        moteGeometry,
-        rippleGeometry,
-      ])
-        geometry.dispose();
-      for (const material of [
-        rippleMaterial,
-        nodeMaterial,
-        linkMaterial,
-        shellMaterial,
-        ringMaterial,
-        coreMaterial,
-        haloMaterial,
-        moteMaterial,
-        backingMaterial,
-      ])
-        material.dispose();
-      backingMaterial.map?.dispose();
-      glow.dispose();
-      square.dispose();
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+      for (const t of [glow, dot, dotShadow, flare, square]) t.dispose();
     },
   };
 }

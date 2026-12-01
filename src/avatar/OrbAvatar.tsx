@@ -59,6 +59,7 @@ export default function OrbAvatar(props: Props) {
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
       camera.aspect = w / h;
+      orb.resize(w, h);
       // Far enough that the whole orb fits the smaller side of the view.
       const fov = (camera.fov * Math.PI) / 180;
       const fit = orb.extent / Math.tan(fov / 2) / Math.min(1, camera.aspect);
