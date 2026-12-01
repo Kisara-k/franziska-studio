@@ -136,7 +136,7 @@ const JOURNAL_RULES: &str = "
 - Leave \"profile\" empty: one entry is not who the user is.";
 
 const FORMAT: &str = "Reply with JSON only, in this form:
-{\"items\":[{\"action\":\"add\",\"kind\":\"fact\",\"content\":\"One short sentence about the user, in the third person.\",\"source_excerpt\":\"The user's own words it is based on.\"}],\"profile\":\"\"}
+{\"items\":[{\"action\":\"add\",\"kind\":\"fact\",\"content\":\"One short sentence that begins with The user.\",\"source_excerpt\":\"The user's own words it is based on.\"}],\"profile\":\"\"}
 
 - action is \"add\" for something new, or \"update\" when the user said something that changes an item already remembered (they moved, changed jobs, changed their mind). For \"update\" give \"replaces\": the id of that item.
 - kind is one of: fact, preference, aspiration, experience, circumstance.

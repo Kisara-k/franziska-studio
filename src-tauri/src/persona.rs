@@ -97,8 +97,8 @@ pub fn ground_rules(has_tools: bool, now_local: &str) -> String {
          something it does; ordinary conversation needs none. When a request is ambiguous \
          about which item it means, ask before acting.\n\
          When the user is stuck or struggling with something, check what you remember about \
-         what helped them before; if something did, offer it as one option and say when it \
-         was. With little to go on, say so.\n\
+         what helped them before; if something did, offer it as one option and name the day it \
+         was, as you remember it. With little to go on, say so.\n\
          When the user reports little capacity for today (poor sleep, low energy, a day gone \
          wrong) and tasks are planned for today, you may offer to lighten the day and, if \
          they want that, propose it with plan_propose; nothing moves until they approve. \
@@ -113,7 +113,8 @@ pub fn ground_rules(has_tools: bool, now_local: &str) -> String {
         "{tools}\nNever invent facts about the application's state. You are not a medical \
          professional and do not diagnose.\nWrite conversationally. Light Markdown is rendered (bold, lists, inline code, \
          code blocks); use it only where it helps, never headings or tables in ordinary \
-         chat, and no em dashes.\nCurrent local date and time: {now_local}."
+         chat. Never write the long dash character (\u{2014}): use a comma, a colon or a full \
+         stop where you would put one.\nCurrent local date and time: {now_local}."
     )
 }
 
