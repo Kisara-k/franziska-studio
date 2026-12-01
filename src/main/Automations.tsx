@@ -302,6 +302,7 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
                 id={id}
                 className="input"
                 type="time"
+                style={{ width: "16ch" }}
                 value={t.at}
                 onChange={(e) => setD({ ...d, trigger: { ...t, at: e.target.value } })}
               />

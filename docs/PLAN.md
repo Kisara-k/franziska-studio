@@ -30,8 +30,8 @@ new milestone takes the next unused number.
 | M5 | First extension: tasks, focus timer and reminders, directly and through the character | R01 (part), R02 (timer), R03 (basic), R10 (task execution), R15, N2, N5, N10 | M1 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
 | M6 | Planning, shortcuts, widgets, quick interaction | R01, R02, R03, R14 | M5 | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
 | M7 | Personal management, wellbeing and activity context | R04 to R09 | M5; M6 for replanning and widgets | built ([evidence](handoffs/archive/2026-11-30-m1-to-m7.md)) | |
-| M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | next | |
-| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | planned | |
+| M8 | Automations and proactive interaction | R11 (follow-ups, initiative), R15, R16, N4, N5 | M5; M4 for follow-ups | built ([evidence](history/records/2026-12-01-automation-rules.md)) | [m8-automations](plans/m8-automations.md) |
+| M9 | Remaining extensions and integrated alpha | R01 to R18, AC1, AC12 | M1 to M8 | next | |
 | M10 | Evolve through use | all | a usable baseline | planned | |
 | M11 | Modular interface: a disabled module leaves the interface, the tools and the schedule | R17 | M1 to M7 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | [m11-modules-memory-character](plans/archive/m11-modules-memory-character.md) |
 | M12 | Chat memory modes and layered long-term memory | R13 | M4; M11 for the memory switch | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md), [live checks](history/records/2026-12-01-live-memory-checks-and-orb-backing.md)) | same plan |
