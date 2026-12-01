@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Observable acceptance scenarios S01 to S47. Each states a situation and the result a person or a test
+Observable acceptance scenarios S01 to S49. Each states a situation and the result a person or a test
 must be able to observe. They are expected behavior, not test results. Which scenarios a milestone
 must pass is set by the gates in [PLAN.md](PLAN.md); which requirement each one represents is in the
 Scenario column of [SPEC.md](SPEC.md). How the application produces these results is in
@@ -83,6 +83,13 @@ character fails.
 | S45 | Chat with the memory switch off, then on | With the switch off nothing is added to long-term memory, during the chat or afterwards, and another chat can still find what was said. With it on, a stated fact is saved during the chat and background learning, when allowed, may add what was not saved. |
 | S46 | Use a private chat | Nothing from it reaches long-term memory and no other chat can find or reference it. It stays listed after a restart like any chat. With its memory use on it recalls remembered facts and other normal chats; with it off it recalls neither. |
 | S47 | Show the character in full body with the orb | The full-body character and the orb follow idle, listening, thinking and speaking; the orb alone works without a 3D model; replacing the model changes nothing else; the orb follows the system's reduced-motion setting unless the owner chooses its motion (lively, gentle, still); a wave shows the open palm to the viewer and a hop leaves the feet planted except in the air. |
+
+## Using what is already recorded (S48, S49)
+
+| Id | Situation | Expected result |
+|---|---|---|
+| S48 | Write in the journal about something coming on a particular day | It is remembered with the entry as its source, can be corrected or removed, and the character raises it around that day within initiative and quiet settings. No task is created. An entry written from a chat is not learned from its text. |
+| S49 | Ask what kept getting in the way over a period | An answer from the journal entries and records of that period that quotes what it relies on and says what is missing or was not read. Nothing changes. |
 
 ## S43: a complete day
 

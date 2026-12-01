@@ -12,7 +12,8 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 
 ## Goal
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
-[PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 done, and no milestone is open. Acceptance testing
+[PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 done, and M15 is next, planned and not started
+([plan](plans/m15-journal-memory.md); the owner has not yet said to build it). Acceptance testing
 (formerly M9) and evolving through use (formerly M10) are standing practices outside the
 milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles) was built and
 set aside; see [DEFERRED.md](DEFERRED.md).
