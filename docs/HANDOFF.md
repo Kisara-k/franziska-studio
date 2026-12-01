@@ -12,9 +12,10 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 
 ## Goal
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
-[PLAN.md](PLAN.md): M1 to M8 built (gates not recorded one by one), M11 to M13 done, M9 active
-(recording those gates: [plans/m9-integrated-alpha.md](plans/m9-integrated-alpha.md)), M10 ongoing
-([ISSUES.md](ISSUES.md)). M14 (profiles) was built and set aside; see [DEFERRED.md](DEFERRED.md).
+[PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 done, and no milestone is open. Acceptance testing
+(formerly M9) and evolving through use (formerly M10) are standing practices outside the
+milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles) was built and
+set aside; see [DEFERRED.md](DEFERRED.md).
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -66,9 +67,11 @@ Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
-- **M9**: the first pass of the scenario record is written from the automated tests and a short
-  dev-build run. 9 scenarios are recorded as passed, 2 blocked, the rest partial with the branch
-  left out named. Tasks T1 to T5 in [plans/m9-integrated-alpha.md](plans/m9-integrated-alpha.md).
+- Nothing. The end-to-end run of 2026-12-01 (dev build, live model, driven through the interface)
+  is recorded in [ACCEPTANCE.md](ACCEPTANCE.md): 24 scenarios passed, the rest partial with the
+  branch left out named. It found and fixed two faults (Reviews not refreshing on a module switch,
+  unnamed buttons on the timer widget) and left three observations in [ISSUES.md](ISSUES.md)
+  (I6 to I8). Everything the run created in the dev data was removed.
 
 ## Working tree
 - Branch `main`. The local branch `feat/m14-profiles` (tip `190ceb0`) holds profiles; do not
@@ -91,10 +94,10 @@ Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
    and resize it by hand.
 2. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`): an idle
    3D character with a moving orb is now drawn at 20 frames a second instead of 12.
-3. M9 T1: run the `partial` scenarios as a user in the test profile and record each; T2 needs the
-   owner. Decide the restore branch of S42 (T3).
-4. Look at what was not seen running: Reviews and Reflection with Wellbeing off, the rule editor's
-   other triggers and actions, the three new settings switches, a shortcut that runs a rule.
+3. Work down "Open" in [ACCEPTANCE.md](ACCEPTANCE.md): the scenarios that need the owner, a
+   restart or a real sleep; the restore branch of S42 is not built.
+4. Not seen running: the rule editor's other triggers and actions in the interface, the three new
+   settings switches, the shortcut editor's "Run a rule".
 5. When a milestone finishes, set its status in PLAN.md and copy this handoff to
    `handoffs/archive/` ([record](history/records/2026-12-01-milestone-status-in-plan.md)).
 

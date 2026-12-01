@@ -931,6 +931,8 @@ export function ReviewsPage() {
     "habit.changed",
     "checkin.changed",
     "journal.changed",
+    // A module switch changes which sections the review holds.
+    "settings.changed",
   ]).data;
   const [error, setError] = useState<string | null>(null);
   if (!review) return null;
