@@ -32,13 +32,13 @@ fn describe(op: &OpDef, input: &Value, target: &Option<Value>) -> String {
         .next()
         .unwrap_or(op.description)
         .to_string();
-    if let Some(Value::Object(fields)) = target
+    if let Some(items) = input["tasks"].as_array() {
+        let titles: Vec<&str> = items.iter().filter_map(|t| t["title"].as_str()).collect();
+        text = format!("Save {} tasks: {}", titles.len(), titles.join("; "));
+    } else if let Some(Value::Object(fields)) = target
         && let Some(name) = fields.get("name")
     {
         text.push_str(&format!(": {}", name.as_str().unwrap_or("")));
-    } else if let Some(items) = input["tasks"].as_array() {
-        let titles: Vec<&str> = items.iter().filter_map(|t| t["title"].as_str()).collect();
-        text = format!("Save {} tasks: {}", titles.len(), titles.join("; "));
     } else if let Some(body) = input["body"].as_str() {
         let excerpt: String = body.chars().take(140).collect();
         text.push_str(&format!(": \"{excerpt}\""));
@@ -54,7 +54,8 @@ pub fn request(
     op: &OpDef,
     input: &Value,
 ) -> Result<Approval, OpError> {
-    // A target that does not exist cannot be approved; the agent gets the reason instead.
+    // A target that does not exist, or input the operation would refuse anyway, cannot be
+    // approved; the agent gets the reason instead and the user is not asked.
     let target = match op.target {
         Some(snapshot) => Some(snapshot(core, input)?),
         None => None,
