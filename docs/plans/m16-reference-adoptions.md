@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: active
 milestone: M16
 updated: 2026-12-02
 ---
@@ -8,16 +8,22 @@ updated: 2026-12-02
 
 What is worth taking from the eight reference projects in
 `C:\Dev\Agentic\References\franziska-studio` (outside this repository, read-only), compared with
-the application at `e3556f9`. Requirements stay in [../SPEC.md](../SPEC.md). Nothing here is built;
-the owner decides which groups go ahead. A task that changes required behavior says so and waits
-for that agreement.
+the application at `e3556f9`. Requirements stay in [../SPEC.md](../SPEC.md). Group A is built
+(2026-12-02), on the owner's instruction to build what adds clear value to what exists with no
+noticeable drawback; the other groups wait for the owner. A task that changes required behavior
+says so and waits for that agreement.
+
+**Who decided what.** Every idea that is not taken says who set it aside. "Set aside by the
+assistant" is a judgment made while comparing, not reviewed by the owner: it may be raised again
+at any time. "Decided by the owner" is final until the owner reopens it, and is not proposed
+again. The two are separate tables under "Not adopted".
 
 ## Goal
 Take the few ideas that make the application more dependable or less tiring to use, each as the
 smallest change that fits the existing design. No new runtime, no plugin system, no extra model
 call per turn, no polling.
 
-Out of scope, checked and rejected (reasons under "Not adopted"): a contribution or plugin
+Out of scope, set aside by the assistant (reasons under "Not adopted"): a contribution or plugin
 registry, model roles, a heartbeat agent turn, parallel tool calls, sandboxed execution, an
 always-listening voice detector, a playback manager, evidence decay of memories, a settings
 interface generated from a schema, sitting on other windows.
@@ -87,28 +93,37 @@ code may be adapted (MIT, Apache-2.0 with notice) or only its idea (AGPL, source
 | E3 | One file that holds a character's manner, voice and model | SillyTavern `src/character-card-parser.js` (card v2 and v3) | low until characters are shared | medium | idea (AGPL) | later |
 | E4 | A message typed while a reply runs is taken up at the next step | Sentient `sentient/agent/loop.py` (`SteerQueue`) | low | medium | idea (AGPL) | later |
 
-Recommended order: A, B, D1, then C, then D2 and E as use asks for them. A and B are the two
+Recommended order: A (built), B, D1, then C, then D2 and E as use asks for them. A and B are the two
 groups where the application is weakest against its own goals (a dependable agent, initiative
 that does not nag).
 
 ## Design
 
 ### Group A: a turn that fails less and wastes less (`agent/mod.rs`, `agent/provider.rs`)
-- **A1.** Inside `run_turn` keep the last few calls as (operation, hash of arguments, failed). The
-  same failing call a second time adds one system note saying it failed twice and to try
-  something else or answer; a third time sends the next request with no tools, so the model must
-  answer in words. A success clears the record. The step cap stays as the outer bound.
-- **A2.** Before an operation runs, check the arguments against the schema already given to the
-  model (`.tool(schema)` in each module's `ops()`): required fields, types, enumerations. A string
-  that holds a number or a boolean where the schema wants one is converted first. A failure goes
-  back to the model as one message naming the fields. Each operation's own `parse` stays the
-  authority; this only makes the message uniform and saves a step. Confirm first that the schemas
-  are complete enough (see Open questions).
-- **A3.** In `provider.rs` classify a failure as transient (connect error, timeout before the
-  first byte, HTTP 429, 500 to 599) or not. A transient one is retried once after a short wait,
-  only while no text has been emitted and the turn was not cancelled. No fallback chain and no
-  circuit breaker: there is one provider. Tools cannot run twice because they run after the stream.
-- A1 to A3 touch the same two files: one change set, in that order, tested with `StubProvider`.
+As built on 2026-12-02 (`agent/mod.rs` `drive` and `run_tool_call`, `agent/args.rs`, tests in
+`agent/resilience_tests.rs`). Written fresh from the idea; no reference code was copied.
+- **A1.** `drive` counts failed calls of the reply by tool and arguments. The second failure of
+  the same call adds a note to the result the model reads (`REPEAT_NOTE`); the third adds
+  `REPEAT_STOP`, and a tool call after that is not run: the reply ends with a line saying the
+  step kept failing. A success clears the count. The step cap stays as the outer bound. The note
+  goes to the model only; the stored result is what the operation returned.
+  Differs from the proposal and from moltis: the request keeps listing the tools instead of
+  dropping them for the last step. A request with earlier tool calls and no tool list is a shape
+  this application never sent, and whether every OpenAI-compatible server accepts it could not
+  be checked; ending the reply here gives the same bound without it.
+- **A2.** `args::check` runs before approval and execution, against the schema the model was
+  given: required fields, types, enumerations, into arrays and nested objects. A scalar written
+  as another is converted where the meaning is not in doubt ("5" to 5, 10.0 to 10, "true" to
+  true, 7 to "7"). Everything else goes back as one message naming each field. Fields the schema
+  does not mention, and an optional field sent as null, are left to the operation, whose own
+  `parse` stays the authority. A test walks every registered tool schema.
+- **A3.** `drive` tries a request once more, after 800 ms, when it ended in
+  `ProviderError::Unavailable` (no connection, a timeout, a stream that broke) before any text
+  was shown, unless the reply was cancelled meanwhile. Tools cannot run twice: they run after a
+  complete response. No fallback chain and no circuit breaker: there is one provider.
+  Narrower than the proposal: HTTP 429 and 5xx are not retried. They arrive as `Rejected`
+  together with real refusals, a short wait rarely clears a rate limit, and telling them apart
+  needs a new error variant in four places. Left for when it is seen to matter.
 
 ### Group B: initiative that notices it is not wanted (`ext/automations.rs`)
 - **B1.** "Unanswered" is a remark from a rule (a run with `rule_runs.spoke` set, started through
@@ -157,7 +172,21 @@ that does not nag).
 - **E2.** A `jobs` table; a job found running at start is shown once as interrupted, never resumed.
 
 ## Not adopted
-| Idea | Reference | Why not |
+
+### Decided by the owner
+Reviewed and rejected by the owner. Final until the owner reopens one; do not propose these again.
+
+| Idea | Reference | Decision and reason | Date |
+|---|---|---|---|
+
+None yet. When the owner rejects (or accepts) an idea from the table below, move its row here
+with the owner's reason and the date.
+
+### Set aside by the assistant, not reviewed by the owner
+Judgments made by the assistant on 2026-12-02 while comparing. None of these was put to the
+owner. Any of them may be raised again; a new look needs no new evidence.
+
+| Idea | Reference | Why the assistant set it aside |
 |---|---|---|
 | Contribution or plugin registry | companion-desktop `src/plugins/registry.ts`, `src-tauri/src/plugin_host/` | Internal modules are a decision ([two modules](../history/records/2026-12-01-two-modules.md)); a registry invites runtime plugins with their loading, compatibility and security cost. |
 | Model roles (fast, deep, reflection, memory writer) | OpenAmika `config/llm_roles.json` | Extra calls per turn and constant reflection. |
@@ -178,9 +207,9 @@ disjoint paths.
 
 | Id | Task | Needs | Owns | Done when |
 |---|---|---|---|---|
-| T1 | A1 loop detection | | `agent/mod.rs`, `agent/tool_tests.rs` | A stub model repeating one failing call gets the note on the second and no tools on the third; a success resets; `cargo test agent` passes |
-| T2 | A2 argument check and coercion | T1 | `agent/mod.rs`, new `agent/args.rs` | Missing field, wrong type and "5" for 5 each covered by a test; every registered tool schema passes a test that it is an object schema |
-| T3 | A3 one retry on a transient failure | T2 | `agent/provider.rs` | Stub: connect failure then success gives one reply; a failure after text arrived is not retried; cancel during the wait ends the turn |
+| T1 | A1 loop detection. **Done 2026-12-02** | | `agent/mod.rs`, `agent/resilience_tests.rs` | A stub model repeating one failing call gets the note on the second failure and is stopped after the third; a success or other arguments reset the count. Verified by test |
+| T2 | A2 argument check and coercion. **Done 2026-12-02** | T1 | `agent/mod.rs`, new `agent/args.rs` | Missing field, wrong type and "5" for 5 each covered by a test; every registered tool schema passes the check. Verified by test |
+| T3 | A3 one retry when the connection fails. **Done 2026-12-02** | T2 | `agent/mod.rs`, `agent/provider.rs` (stub only) | Stub: failure then success gives one reply; a second failure, a refusal, and a failure after text was shown are not retried. Verified by test. Cancelling during the wait is in the code and has no test |
 | T4 | B1 back-off, B2 "said recently" `[P]` | owner agrees; SPEC line | `ext/automations.rs`, `ext/automations_tests.rs` | With an explicit clock: two unanswered remarks double the wait, four silence, a user message clears; the reason is listed |
 | T5 | D1 timer at rest `[P]` | | `src/avatar/VrmAvatar.tsx`, `src/avatar/OrbAvatar.tsx` | `measure-idle.ps1` median over five runs lower than before on the same machine, recorded beside the result; wake-up on pointer within one rest tick |
 | T6 | C1 budgeted prompt | | `context.rs`, `ext/mod.rs`, `memory.rs`, `persona.rs` | Tests: persona and ground rules survive any budget; sections drop in the stated order; today's prompts are unchanged under the default budget |
@@ -212,8 +241,12 @@ ideas only, written fresh. Every task above can be done as a fresh implementatio
 repository's own style; none needs a new dependency.
 
 ## Open questions and risks
-- Are the tool schemas complete JSON Schema (types and required fields on every tool)? Not
-  checked; T2 starts by testing that.
+- Group A is verified by tests with the scripted provider only (`pnpm verify`, 168 Rust tests).
+  Not verified against a live model: that a real model heeds the note about a repeated call, and
+  how often conversion of arguments is needed with the owner's models.
+- The tool schemas use only `type`, `properties`, `required`, `enum` and `items`, and all pass
+  the check (tested). A schema that states a field as required while its operation tolerates
+  leaving it out would now be refused earlier, with a clear message; none was found.
 - A rule's remark is an ordinary reply in the latest conversation (`automations.rs`, around
   l. 885). Whether a prompted turn's reply can be told apart from an asked-for one in the messages
   table was not checked; B2 may need a marker on the message.

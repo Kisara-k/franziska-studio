@@ -38,7 +38,7 @@ new milestone takes the next unused number.
 | M13 | Full-body character and the orb | R12, N9 | M3 | done ([evidence](handoffs/archive/2026-12-01-m11-to-m13.md)) | same plan |
 | M14 | Profiles (separate chats and memory): built on `feat/m14-profiles`, not merged. The id stays reserved. | none | | set aside ([DEFERRED.md](DEFERRED.md)) | |
 | M15 | Help from what the character already knows: journal memory, dated follow-ups, lighter plans, answers about a period | R06, R11, R13 | M7, M8, M12 | done ([evidence](history/records/2026-12-01-journal-memory.md), [gate](ACCEPTANCE.md)) | [m15-journal-memory](plans/archive/m15-journal-memory.md) |
-| M16 | Adoptions from the reference projects: a turn that fails less, initiative that backs off, a budgeted prompt, a cheaper character at rest | R10, R11, R12; changes to R11 and R18 need the owner's agreement | M1 to M8 | proposed: nothing built, the owner chooses the groups | [m16-reference-adoptions](plans/m16-reference-adoptions.md) |
+| M16 | Adoptions from the reference projects: a turn that fails less, initiative that backs off, a budgeted prompt, a cheaper character at rest | R10, R11, R12; changes to R11 and R18 need the owner's agreement | M1 to M8 | in progress: group A (a turn that fails less) built and tested on 2026-12-02; the other groups wait for the owner | [m16-reference-adoptions](plans/m16-reference-adoptions.md) |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as

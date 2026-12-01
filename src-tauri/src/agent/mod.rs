@@ -1,7 +1,10 @@
 //! Agent orchestration: one bounded loop per user message. It proposes, the operation
 //! registry disposes; the agent is never a source of application state.
 
+mod args;
 pub mod provider;
+#[cfg(test)]
+mod resilience_tests;
 #[cfg(test)]
 mod tool_tests;
 
@@ -20,6 +23,27 @@ use tokio_util::sync::CancellationToken;
 const MAX_STEPS: usize = 6;
 /// How many stored items are sent as history.
 const HISTORY_ITEMS: usize = 40;
+/// The pause before the one retry of a request that could not be completed. Only a request
+/// that has shown no text yet is retried, so nothing is ever said twice.
+const RETRY_DELAY: std::time::Duration =
+    std::time::Duration::from_millis(if cfg!(test) { 5 } else { 800 });
+/// The same failing call this many times in one reply gets a note with its result.
+const REPEAT_NOTE_AT: u32 = 2;
+/// And this many times ends the use of tools for the reply: the model is asked to answer in
+/// words, and a further tool call is not run. The request itself stays as it always is
+/// (tools still listed), so no provider sees a shape it did not see before.
+const REPEAT_STOP_AT: u32 = 3;
+const REPEAT_NOTE: &str = "This exact call already failed with the same arguments. Do not send it again unchanged: correct the arguments, use a different tool, or tell the user what went wrong.";
+const REPEAT_STOP: &str = "This call has now failed repeatedly with the same arguments. Do not call a tool again in this reply: tell the user plainly what could not be done and why.";
+const REPEAT_GAVE_UP: &str = "(I could not do that: the same step kept failing.)";
+
+/// What makes two tool calls the same call: the tool and its arguments, however spaced.
+fn fingerprint(call: &ToolCall) -> String {
+    let arguments = serde_json::from_str::<Value>(&call.arguments)
+        .map(|v| v.to_string())
+        .unwrap_or_else(|_| call.arguments.trim().to_string());
+    format!("{}\n{arguments}", call.name)
+}
 
 const KEY_NAME: &str = "provider_api_key";
 
@@ -325,40 +349,72 @@ async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(
         wire.push(json!({ "role": "system", "content": note }));
     }
 
+    // Failed calls of this reply by fingerprint; any success clears them.
+    let mut failed_calls: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
+    let mut words_only = false;
     for _step in 0..MAX_STEPS {
-        let mut filter = MoodFilter::default();
-        let outcome = {
-            let mut on_text = |chunk: &str| {
-                let shown = filter.push(chunk);
-                if let Some(mood) = filter.mood.take() {
-                    presentation::set(core, None, Some(&mood));
-                }
-                if !shown.is_empty() {
-                    presentation::set(core, Some("speaking"), None);
-                    turn.text.lock().unwrap().push_str(&shown);
-                    crate::voice::on_reply_text(core, &shown);
-                    core.emit(
-                        "agent.delta",
-                        json!({ "thread_id": thread_id, "message_id": turn.message_id, "text": shown }),
-                    );
-                }
+        let mut retried = false;
+        let outcome = loop {
+            let mut filter = MoodFilter::default();
+            let mut shown_any = false;
+            let attempt = {
+                let mut on_text = |chunk: &str| {
+                    let shown = filter.push(chunk);
+                    if let Some(mood) = filter.mood.take() {
+                        presentation::set(core, None, Some(&mood));
+                    }
+                    if !shown.is_empty() {
+                        shown_any = true;
+                        presentation::set(core, Some("speaking"), None);
+                        turn.text.lock().unwrap().push_str(&shown);
+                        crate::voice::on_reply_text(core, &shown);
+                        core.emit(
+                            "agent.delta",
+                            json!({ "thread_id": thread_id, "message_id": turn.message_id, "text": shown }),
+                        );
+                    }
+                };
+                provider
+                    .stream(
+                        ChatRequest {
+                            messages: wire.clone(),
+                            tools: tools.clone(),
+                        },
+                        &mut on_text,
+                        turn.cancel.clone(),
+                    )
+                    .await
             };
-            provider
-                .stream(
-                    ChatRequest {
-                        messages: wire.clone(),
-                        tools: tools.clone(),
-                    },
-                    &mut on_text,
-                    turn.cancel.clone(),
-                )
-                .await?
+            match attempt {
+                // A connection that failed or broke before anything was shown is tried once
+                // more. Tools run only after a complete response, so none can run twice.
+                Err(ProviderError::Unavailable(_)) if !retried && !shown_any => {
+                    retried = true;
+                    tokio::select! {
+                        _ = turn.cancel.cancelled() => return Err(ProviderError::Cancelled),
+                        _ = tokio::time::sleep(RETRY_DELAY) => {}
+                    }
+                }
+                other => {
+                    let outcome = other?;
+                    let rest = filter.finish();
+                    if !rest.is_empty() {
+                        turn.text.lock().unwrap().push_str(&rest);
+                    }
+                    break outcome;
+                }
+            }
         };
-        let rest = filter.finish();
-        if !rest.is_empty() {
-            turn.text.lock().unwrap().push_str(&rest);
-        }
         if outcome.tool_calls.is_empty() {
+            return Ok(());
+        }
+        if words_only {
+            // Asked for words and given another call: it is not run, and the reply says why.
+            let mut text = turn.text.lock().unwrap();
+            if !text.trim().is_empty() {
+                text.push_str("\n\n");
+            }
+            text.push_str(REPEAT_GAVE_UP);
             return Ok(());
         }
 
@@ -378,7 +434,20 @@ async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(
             if turn.cancel.is_cancelled() {
                 return Err(ProviderError::Cancelled);
             }
-            let result = run_tool_call(core, thread_id, call, &turn.cancel).await;
+            let mut result = run_tool_call(core, thread_id, call, &turn.cancel).await;
+            if result["ok"] == false {
+                let times = failed_calls.entry(fingerprint(call)).or_insert(0);
+                *times += 1;
+                // Said to the model only: the stored result stays what the operation returned.
+                if *times >= REPEAT_STOP_AT {
+                    words_only = true;
+                    result["note"] = json!(REPEAT_STOP);
+                } else if *times >= REPEAT_NOTE_AT {
+                    result["note"] = json!(REPEAT_NOTE);
+                }
+            } else {
+                failed_calls.clear();
+            }
             wire.push(
                 json!({ "role": "tool", "tool_call_id": call.id, "content": result.to_string() }),
             );
@@ -404,7 +473,7 @@ async fn run_tool_call(
     call: &ToolCall,
     cancel: &CancellationToken,
 ) -> Value {
-    let input: Value = if call.arguments.trim().is_empty() {
+    let mut input: Value = if call.arguments.trim().is_empty() {
         json!({})
     } else {
         match serde_json::from_str(&call.arguments) {
@@ -417,6 +486,13 @@ async fn run_tool_call(
     let Some(op) = op_for_tool(core, thread_id, &call.name) else {
         return json!({ "ok": false, "error": format!("{} is not an available tool", call.name) });
     };
+    // Checked against the schema the model was given, before an approval is asked for or
+    // anything is stored: what is approved and run is the corrected input.
+    if let Some(schema) = op.tool
+        && let Err(message) = args::check(&schema(), &mut input)
+    {
+        return json!({ "ok": false, "error": message });
+    }
 
     let meta = |extra: Value| {
         let mut meta = json!({

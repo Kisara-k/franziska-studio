@@ -5,7 +5,7 @@ use super::*;
 use crate::core::testing::core;
 use crate::ops::execute;
 
-fn turn_for(core: &Arc<Core>, text: &str) -> (String, ActiveTurn) {
+pub(super) fn turn_for(core: &Arc<Core>, text: &str) -> (String, ActiveTurn) {
     let conn = core.db();
     let thread = conversation::create_thread(&conn, "t").unwrap();
     conversation::insert_message(&conn, &thread, "user", text, "complete", None).unwrap();
@@ -23,7 +23,7 @@ fn turn_for(core: &Arc<Core>, text: &str) -> (String, ActiveTurn) {
     (thread, turn)
 }
 
-fn script(
+pub(super) fn script(
     core: &Arc<Core>,
     steps: Vec<Result<provider::ChatOutcome, ProviderError>>,
 ) -> Arc<StubProvider> {
@@ -32,7 +32,7 @@ fn script(
     stub
 }
 
-fn tool_items(core: &Core, thread: &str) -> Vec<Value> {
+pub(super) fn tool_items(core: &Core, thread: &str) -> Vec<Value> {
     conversation::messages(&core.db(), thread)
         .unwrap()
         .into_iter()

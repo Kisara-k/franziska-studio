@@ -269,6 +269,8 @@ pub struct StubProvider {
     pub tools_seen: std::sync::Mutex<Vec<usize>>,
     /// When set, the stub waits for cancellation instead of answering.
     pub hang: bool,
+    /// Shown before a scripted failure, for a connection that breaks in the middle of a reply.
+    pub said_before_failing: &'static str,
 }
 
 #[cfg(test)]
@@ -314,7 +316,11 @@ impl ChatProvider for StubProvider {
                 return Err(ProviderError::Cancelled);
             }
             let next = self.script.lock().unwrap().pop_front();
-            let outcome = next.unwrap_or_else(|| StubProvider::text("(no scripted reply)"))?;
+            let next = next.unwrap_or_else(|| StubProvider::text("(no scripted reply)"));
+            if next.is_err() && !self.said_before_failing.is_empty() {
+                on_text(self.said_before_failing);
+            }
+            let outcome = next?;
             // Deliver in two pieces so that streaming paths are exercised.
             let middle = outcome
                 .text

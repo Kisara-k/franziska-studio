@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-02
 branch: main
-history: [2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations, 2026-12-01-journal-memory]
+history: [2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -13,7 +13,7 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 ## Goal
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 [PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 and M15 done; M16 (adoptions from the reference
-projects) is proposed and waits for the owner to choose its groups.
+projects) has its first group built; the others wait for the owner.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -71,11 +71,20 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - [open] Eight observations from the same walk were not fixed and are under Open in ISSUES (I37
   to I44); the two classed important are the missing first-start guidance (I37) and no way to
   retry a failed reply (I38).
-- [proposed] **M16**: fifteen adoptions from the reference projects in
-  `C:\Dev\Agentic\References\franziska-studio`, in five groups, with twelve ideas rejected
+- [in progress] **M16**: fifteen adoptions from the reference projects in
+  `C:\Dev\Agentic\References\franziska-studio`, in five groups
   ([plan](plans/m16-reference-adoptions.md),
-  [record](history/records/2026-12-02-reference-comparison.md)). Nothing is built. The references
-  were read, not run.
+  [record](history/records/2026-12-02-reference-comparison.md)). The references were read, not run.
+- [verified by test, 2026-12-02] **M16 group A is built**: a tool call's arguments are checked
+  against its schema and plain scalars converted (`agent/args.rs`), the same failing call is
+  marked on its second failure and tool use ends after the third, and a request whose connection
+  failed before any text was shown is tried once more (`agent/mod.rs` `drive`). Tests in
+  `agent/resilience_tests.rs`; `pnpm verify` passed (24 Vitest, 168 Rust tests, 2 ignored).
+  [not verified] against a live model. Two parts are narrower than first proposed, with the
+  reasons in the plan: tools stay listed on the last step, and HTTP 429 and 5xx are not retried.
+- The twelve ideas not taken were **set aside by the assistant, not reviewed by the owner**; the
+  plan keeps them apart from an (empty) table of the owner's own decisions
+  ([record](history/records/2026-12-02-who-set-an-idea-aside.md)).
 - [not verified] In the walk: a conversation with a live model, voice, dragging the character,
   narrow window sizes, keyboard-only use of whole pages, pages holding many records, an
   input-method composition in the composer (the fix was read, not reproduced).
@@ -106,9 +115,11 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 
 ## Next steps
-0. The owner decides on M16: which groups to build (recommended order A, B, D1, then C), and
-   whether the two that change SPEC (initiative back-off, "allow for this chat") are wanted. Then
-   the open issues, I37 and I38 first.
+0. The owner decides on the rest of M16: which groups to build after A (recommended B, D1, then
+   C), and whether the two that change SPEC (initiative back-off, "allow for this chat") are
+   wanted. An idea the owner accepts or rejects goes into "Decided by the owner" in the plan.
+   Then the open issues, I37 and I38 first. One live chat with a small local model would show
+   whether group A's note about a repeated call is heeded.
 1. Rebuild the release (`pnpm app:build`): the installed executable is from before M15.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
    taught the character helps over weeks; watch the character's motion and drag and resize it by hand.
