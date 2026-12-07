@@ -161,7 +161,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 
 ## Blockers and open questions
 - None blocking. Open by choice: whether a better model with authored animations should become
-  the suggested character.
+  the suggested character; whether to take up the researched direction of a Claude engine for
+  demanding actions ([directions/claude-engine.md](directions/claude-engine.md)).
 
 ## Relevant files and records
 - Plan: [PLAN.md](PLAN.md); finished plans in [plans/archive/](plans/archive/README.md).

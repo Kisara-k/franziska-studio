@@ -12,6 +12,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How it is built: components, dependencies, interfaces, quality strategy, design decisions (current outcome) | The design changes |
 | [DESIGN.md](DESIGN.md) | Interface specification: surfaces, the main and configuration workspaces, their destinations and sections, navigation, interaction behavior, cross-interface flows | The interface structure or expected behavior changes |
 | [DEFERRED.md](DEFERRED.md) | Topics deliberately set aside: not required, not designed for, not in any milestone (currently data protection, privacy and disclosure control) | The owner defers a topic or adopts one back into the other documents |
+| [directions/](directions/README.md) | Researched possible directions: never part of the product definition, not scheduled, kept with their findings | A direction is researched, or the owner adopts one |
 | [PLAN.md](PLAN.md) | Milestones, sequencing rules, milestone gates and one status per milestone with a link to its evidence | The build order, dependencies or gates change, or a milestone starts, finishes or is set aside |
 | [plans/](plans/README.md) | Detailed milestone plans; finished ones move to `plans/archive/` | A milestone starts or finishes |
 | [ACCEPTANCE.md](ACCEPTANCE.md) | The latest observed result of every acceptance scenario, with its evidence | A scenario is run, or a change touches one |
