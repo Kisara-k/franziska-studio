@@ -13,7 +13,7 @@ related: [2026-11-30-modular-monolith]
 ## Context
 A Windows-first, local-first, single-user desktop app with a main window plus several lightweight
 surfaces (character, quick interaction, wheel, widgets, tray) that must share one state (SPEC R18, N10).
-The choice was made in the original architecture document (commit `faa65a9`) as an initial
+The choice was made in the original architecture document (commit `ae3cd4b`) as an initial
 recommendation, not a measured result.
 
 ## Decision

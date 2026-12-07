@@ -17,7 +17,7 @@ vowel shapes of the mouth); the owner's request decides the first. See
 [m16-reference-adoptions](m16-reference-adoptions.md), "Not adopted".
 
 ## Baseline
-Read and measured at `919b061` in the dev build (Sendagaya Shino, full body, orb "with", 30 fps).
+Read and measured at `3d77566` in the dev build (Sendagaya Shino, full body, orb "with", 30 fps).
 
 | Fault | Evidence |
 |---|---|

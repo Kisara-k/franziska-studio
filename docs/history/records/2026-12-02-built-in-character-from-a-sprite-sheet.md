@@ -6,14 +6,14 @@ kind: decision
 summary: The owner found the built-in vector face off-putting and supplied a full-body character as a sprite sheet. It replaces the placeholder; a director picks the frame for each state, mood, gesture, look direction and carry. No SVG, no GIFs.
 tags: [character, renderer, sprite, assets, licensing, windows]
 related: [2026-12-02-character-behavior-apart-from-rendering, 2026-11-30-vrm-character-renderer]
-commits: [361f878]
+commits: [e03b032]
 ---
 
 # The built-in 2D character is drawn from a sheet of frames
 
 ## Context
 The built-in character was a vector face drawn as a placeholder at M1 and brought to life in M17
-(`BuiltinAvatar.tsx`, commit `361f878`). The owner, 2026-12-02: it is off-putting and strange;
+(`BuiltinAvatar.tsx`, commit `e03b032`). The owner, 2026-12-02: it is off-putting and strange;
 remove it, do not keep it as a reference, and use the character in `design/avatars-2d/Furina` as
 the baseline 2D character, full body, with properly designed behavior. Whether that needs an SVG
 or can use the existing material was left to the assistant.
@@ -44,7 +44,7 @@ looking directions in two rows), with transparency, plus one GIF per row and the
 - **Clicks pass beside it.** The figure's shape is the sheet's own transparency, read once.
   The hit test now takes window coordinates for every renderer.
 - **The drawn placeholder is removed**, not kept aside: a half-body vector character would be
-  drawn anew, and the old one is in Git at `361f878` should anyone want it. The 3D character's
+  drawn anew, and the old one is in Git at `e03b032` should anyone want it. The 3D character's
   fallback while loading is now nothing instead of the placeholder.
 - Windows that let clicks through (another application's overlay) are neither a seat nor a cover
   in `perch.rs`: one such overlay made every edge under it count as covered.

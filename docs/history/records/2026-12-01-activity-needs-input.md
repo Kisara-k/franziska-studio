@@ -6,7 +6,7 @@ kind: decision
 summary: After three minutes without input nothing is recorded, so a window left in front is not activity and cannot lead to a break suggestion.
 tags: [activity, automations, windows]
 related: [2026-12-01-automation-rules, 2026-12-01-two-modules]
-commits: [e8b98b0]
+commits: [c2ccfd8]
 ---
 
 # Activity is recorded only while there is keyboard or pointer input

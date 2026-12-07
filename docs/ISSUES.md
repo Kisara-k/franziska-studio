@@ -25,14 +25,14 @@ history record.
 ## Open
 | Id | Class | Observed | Where | Since |
 |---|---|---|---|---|
-| I37 | important | A first start gives no way in. The window opens on Today with every card empty and "The character is unavailable: no model is configured" as the last card on the page; nothing says that a model, the speech models and a character are the three things to set up, or in what order. AI Providers asks for an address and a model name with no ready-made choices for the usual local servers. | Today, Character, Configuration (AI Providers) | `4267351`, test build with an empty profile |
-| I38 | important | A reply that failed or was stopped cannot be tried again: the message has to be typed again. A reply cannot be copied with one click, and a sent message cannot be changed. Read in the code (`Conversations.tsx`, `Item`), not run against a model. | Conversations, quick interaction | `4267351` |
-| I39 | refinement | Several direct actions drop a refusal without showing it: completing a task or a habit, starting focus from a task row or a widget, pausing a habit, approving from the conversation (`.catch(() => {})` or no handler). Nothing was seen to fail; if one does, the click simply does nothing. | Tasks, Habits, widgets, Conversations | `4267351` |
-| I40 | refinement | Today says "An open day. Add a task below" while Tasks holds open tasks that are not planned for today; nothing on Today mentions them or leads to them. | Today | `4267351` |
-| I41 | refinement | A reminder's time is set only through the date-and-time field: no "in 10 minutes", "in an hour" or "tomorrow morning", and no repeating reminder. "Open" on a reminder or notification for a task opens Tasks without showing which task; "Open tasks" on a focus session does the same. | Notifications panel, Activity History | `4267351` |
-| I42 | refinement | The shortcut wheel is empty until shortcuts are made, so its key combination shows "No shortcuts in the wheel yet" on first use, and it cannot be operated from the keyboard it was opened with (no arrow or number keys; read in `Surfaces.tsx`). | Shortcut wheel | `4267351` |
-| I43 | refinement | Personal Memory and the journal can be filtered by kind or not at all, not by text; a long list has to be read through. | Personal Memory, Reflection | `4267351` |
-| I44 | refinement | Switching Memory in a new conversation before the first message creates an empty conversation in the list (read in `Conversations.tsx`, `setMemory`). "Preview a state" in Character Setup lists raw lowercase state names. | Conversations, Character Setup | `4267351` |
+| I37 | important | A first start gives no way in. The window opens on Today with every card empty and "The character is unavailable: no model is configured" as the last card on the page; nothing says that a model, the speech models and a character are the three things to set up, or in what order. AI Providers asks for an address and a model name with no ready-made choices for the usual local servers. | Today, Character, Configuration (AI Providers) | `7e77593`, test build with an empty profile |
+| I38 | important | A reply that failed or was stopped cannot be tried again: the message has to be typed again. A reply cannot be copied with one click, and a sent message cannot be changed. Read in the code (`Conversations.tsx`, `Item`), not run against a model. | Conversations, quick interaction | `7e77593` |
+| I39 | refinement | Several direct actions drop a refusal without showing it: completing a task or a habit, starting focus from a task row or a widget, pausing a habit, approving from the conversation (`.catch(() => {})` or no handler). Nothing was seen to fail; if one does, the click simply does nothing. | Tasks, Habits, widgets, Conversations | `7e77593` |
+| I40 | refinement | Today says "An open day. Add a task below" while Tasks holds open tasks that are not planned for today; nothing on Today mentions them or leads to them. | Today | `7e77593` |
+| I41 | refinement | A reminder's time is set only through the date-and-time field: no "in 10 minutes", "in an hour" or "tomorrow morning", and no repeating reminder. "Open" on a reminder or notification for a task opens Tasks without showing which task; "Open tasks" on a focus session does the same. | Notifications panel, Activity History | `7e77593` |
+| I42 | refinement | The shortcut wheel is empty until shortcuts are made, so its key combination shows "No shortcuts in the wheel yet" on first use, and it cannot be operated from the keyboard it was opened with (no arrow or number keys; read in `Surfaces.tsx`). | Shortcut wheel | `7e77593` |
+| I43 | refinement | Personal Memory and the journal can be filtered by kind or not at all, not by text; a long list has to be read through. | Personal Memory, Reflection | `7e77593` |
+| I44 | refinement | Switching Memory in a new conversation before the first message creates an empty conversation in the list (read in `Conversations.tsx`, `setMemory`). "Preview a state" in Character Setup lists raw lowercase state names. | Conversations, Character Setup | `7e77593` |
 
 Not looked at in the run of 2026-12-02: a conversation with a live model, voice, dragging and
 resizing the character, narrow window sizes, the whole interface by keyboard alone, and the pages
@@ -51,7 +51,7 @@ instruction to apply the sensible practice.
 ## Closed
 | Id | Class | Observed | Fixed in |
 |---|---|---|---|
-| I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `2d60cda`, `f063ed2` |
+| I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `8174187`, `8cea275` |
 | I29 | important | Tab left an open dialog for the page behind it, and from there Escape no longer closed the dialog (seen in "New task": 22 presses of Tab reached the navigation). Focus now cycles inside the dialog. | the commit that adds this line |
 | I30 | important | A reminder that was refused ("That time has already passed") lost the text that had been typed. The text is kept now. | the commit that adds this line |
 | I31 | important | The bin deleted at once, with no question, on a goal, a check-in, a "what helped" record and a shortcut. Each asks first now and says what is and is not removed. | the commit that adds this line |
@@ -62,19 +62,19 @@ instruction to apply the sensible practice.
 | I36 | refinement | No way to find one conversation or task in a long list. Both lists get a filter field once they hold more than five. | the commit that adds this line |
 | I26 | refinement | Memory settings were under Configuration, Data, with no entry named Memory. Configuration has a Memory section now (C14), beside Personality; Personal Memory's "Settings" opens it. | the commit that adds this line |
 | I28 | refinement | A strategy from the journal was offered with "recently" instead of its date: a journal memory is now dated by its entry in the character's context, and 2 of 3 live replies named the day. A follow-up remark opened with "Morning!" late in the evening, copying an earlier chat: the remark is now told the time, and one live remark at 00:50 after a "Good morning" chat did not copy it. Whether journal memory helps over weeks is a question for use, kept in the handoff's next steps and not an issue. | the commit that adds this line |
-| I1 | important | A break suggestion counted a window left in front as activity. Nothing is recorded now after three minutes without input ([record](history/records/2026-12-01-activity-needs-input.md)). Not observed on a machine left idle. | `e8b98b0` |
-| I3 | refinement | A notification from an automation carried a link to its rule that the notifications panel did not follow. It has "Open Automations" now. | `68cca00` |
-| I8 | refinement | The approval card for saving several tasks read "Create many task needs your approval". | `b77c8b7` |
-| I17 | important | The user was asked to approve saving a journal entry with no text ([ticket](issues/I17-approval-for-empty-entry.md)). | `b77c8b7` |
-| I18 | important | In Planner the time of a planned task read "09:30 AN" ([ticket](issues/I18-planner-time-clipped.md)). | `81bba87` |
-| I19 | important | The bin on a journal entry deleted it at once ([ticket](issues/I19-journal-delete-without-confirmation.md)). | `223fcc3` |
-| I20 | refinement | Steps the character took read as rearranged operation names ("What helped checkin done"); a proposal read "Renew passport to off the plan". | `b77c8b7`, `81bba87` |
-| I21 | refinement | The six "Use" buttons of the ready-made rules had the same accessible name. | `68cca00` |
-| I22 | refinement | A journal entry without a title showed its day twice. | `223fcc3` |
-| I23 | refinement | Reviews listed focus time per task including rows of "0 min". | `81bba87` |
-| I24 | refinement | Replies used an em dash in 2 of 3 runs of one prompt. After naming the character and what to write instead: 0 of 3 runs of the same prompt. Model behavior, so it may recur. | `f6914c2` |
-| I25 | refinement | Next showed "planned for 09:30 today" late in the evening without saying that the time had passed. | `81bba87` |
-| I27 | refinement | Remembered items were worded "They have..." or "The user...". Both ways of saving now ask for "The user"; items saved earlier keep their wording. | `f6914c2` |
+| I1 | important | A break suggestion counted a window left in front as activity. Nothing is recorded now after three minutes without input ([record](history/records/2026-12-01-activity-needs-input.md)). Not observed on a machine left idle. | `c2ccfd8` |
+| I3 | refinement | A notification from an automation carried a link to its rule that the notifications panel did not follow. It has "Open Automations" now. | `4805ebe` |
+| I8 | refinement | The approval card for saving several tasks read "Create many task needs your approval". | `9a2ef8e` |
+| I17 | important | The user was asked to approve saving a journal entry with no text ([ticket](issues/I17-approval-for-empty-entry.md)). | `9a2ef8e` |
+| I18 | important | In Planner the time of a planned task read "09:30 AN" ([ticket](issues/I18-planner-time-clipped.md)). | `491d5c4` |
+| I19 | important | The bin on a journal entry deleted it at once ([ticket](issues/I19-journal-delete-without-confirmation.md)). | `08bd662` |
+| I20 | refinement | Steps the character took read as rearranged operation names ("What helped checkin done"); a proposal read "Renew passport to off the plan". | `9a2ef8e`, `491d5c4` |
+| I21 | refinement | The six "Use" buttons of the ready-made rules had the same accessible name. | `4805ebe` |
+| I22 | refinement | A journal entry without a title showed its day twice. | `08bd662` |
+| I23 | refinement | Reviews listed focus time per task including rows of "0 min". | `491d5c4` |
+| I24 | refinement | Replies used an em dash in 2 of 3 runs of one prompt. After naming the character and what to write instead: 0 of 3 runs of the same prompt. Model behavior, so it may recur. | `18f576b` |
+| I25 | refinement | Next showed "planned for 09:30 today" late in the evening without saying that the time had passed. | `491d5c4` |
+| I27 | refinement | Remembered items were worded "They have..." or "The user...". Both ways of saving now ask for "The user"; items saved earlier keep their wording. | `18f576b` |
 | I6 | refinement | With support set to "advise", a message about a bad day got only acknowledgement and vague comfort, close to "listen". The advise line spoke of "a problem" and the default initiative said "keep to what is asked". | the commit that adds this line (M15 T1) |
 | I9 | important | The Reviews page kept showing a module's section after the module was switched off, until something else refreshed it. | the commit that adds this line |
 | I10 | important | The timer widget's pause, resume and stop buttons had no accessible name. | the commit that adds this line |

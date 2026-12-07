@@ -1,9 +1,9 @@
 # I18: the time of a planned task is cut off in Planner
 
 - Class: important
-- Status: fixed in `81bba87`: the field is wider and showed "12:05 AM" whole in the dev build
+- Status: fixed in `491d5c4`: the field is wider and showed "12:05 AM" whole in the dev build
   ([after](../screenshots/issue-planner-time-fixed.png)); its scroll width equals its width.
-- Found: 2026-12-01, dev build on `feat/m15-journal-memory` at `daeeb5e`, dev profile, Windows 11
+- Found: 2026-12-01, dev build on `feat/m15-journal-memory` at `eb9e4f9`, dev profile, Windows 11
   with a 12-hour clock, main window about 1475 px wide
 - How often: every time a planned task has a time
 

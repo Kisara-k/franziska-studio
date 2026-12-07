@@ -34,7 +34,7 @@ forgot would quietly land in the first profile. Decision:
 
 **What exists:** a complete, tested implementation (milestone id M14, requirement id R19, scenario
 S48, section C13, all reserved) on the local branch `feat/m14-profiles`, built on the M13 merge
-`6377465`. Its plan is `docs/plans/archive/m14-profiles.md` on that branch, and its design record
+`080e1c8`. Its plan is `docs/plans/archive/m14-profiles.md` on that branch, and its design record
 is `docs/history/records/2026-12-01-profiles.md` there.
 
 **Take it up when:** a second person uses the same installation, or the owner wants the character

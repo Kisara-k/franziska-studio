@@ -12,7 +12,7 @@ tags: [agent, voice, python]
 ## Context
 Agentic interaction is a core purpose (SPEC R10), voice and character are optional presentation layers
 (R12), and deterministic functions must work without them (N1). From the original requirements and
-architecture (commit `faa65a9`).
+architecture (commit `ae3cd4b`).
 
 ## Decision
 Build a text agent first (M2). Voice is STT to text agent to TTS (M4a), each optional with a text

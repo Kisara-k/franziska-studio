@@ -12,7 +12,7 @@ related: [2026-12-01-modularity-assessed, 2026-12-01-module-switches]
 
 ## Context
 The owner questioned why wellbeing is part of the application: the original idea was supportive
-feedback from what the user writes and says, not metrics. A survey of the code (base `704c978`)
+feedback from what the user writes and says, not metrics. A survey of the code (base `759cc8b`)
 found the tracker is a self-report log (mood, energy, stress on 1 to 5, sleep, a note) and a
 "What helped" list, with averages, one low-energy rule and its latest values in the prompt. No
 code assesses emotion; the character cannot read the journal, and support in chat is only the

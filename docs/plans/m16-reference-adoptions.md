@@ -8,7 +8,7 @@ updated: 2026-12-02
 
 What is worth taking from the eight reference projects in
 `C:\Dev\Agentic\References\franziska-studio` (outside this repository, read-only), compared with
-the application at `e3556f9`. Requirements stay in [../SPEC.md](../SPEC.md). Group A is built
+the application at `4b9a372`. Requirements stay in [../SPEC.md](../SPEC.md). Group A is built
 (2026-12-02), on the owner's instruction to build what adds clear value to what exists with no
 noticeable drawback; the other groups wait for the owner. A task that changes required behavior
 says so and waits for that agreement.

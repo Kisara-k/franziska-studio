@@ -21,7 +21,7 @@ classifier, stored emotion labels, voice tone, a reaction each time an entry is 
 removing the "not a medical professional" line from the prompt (`persona.rs` `ground_rules`).
 
 ## Context
-Read in code on 2026-12-01 at `b95b27b` on `main`; nothing was run. Paths are
+Read in code on 2026-12-01 at `18d443c` on `main`; nothing was run. Paths are
 under `src-tauri/src/` unless they start with `src/`.
 
 **Background learning** (`learn.rs`)

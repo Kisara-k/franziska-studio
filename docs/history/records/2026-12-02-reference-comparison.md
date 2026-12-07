@@ -6,7 +6,7 @@ kind: finding
 summary: The application already has what the references do for memory, scheduling and speech; fifteen small adoptions are proposed as M16 and twelve larger ideas are rejected with reasons.
 tags: [references, agent, memory, automations, character, prompt, planning]
 related: [2026-12-01-two-modules, 2026-12-01-automation-rules, 2026-12-01-journal-memory]
-commits: [e3556f9]
+commits: [4b9a372]
 ---
 
 # Compared with eight reference projects, the gaps are small
@@ -15,7 +15,7 @@ commits: [e3556f9]
 The owner keeps read-only checkouts of eight projects as references
 (`C:\Dev\Agentic\References\franziska-studio`, outside this repository) and asked which of their
 implementations are worth adapting. Four read-only investigations compared them with the code at
-`e3556f9`, one each for memory and initiative, the agent runtime, the character and voice, and
+`4b9a372`, one each for memory and initiative, the agent runtime, the character and voice, and
 personality and modularity.
 
 ## What was found

@@ -1,10 +1,10 @@
 # I19: a journal entry is deleted on one click, with no confirmation and no undo
 
 - Class: important
-- Status: fixed in `223fcc3`: the bin opens "Delete this journal entry?", which says the entry
+- Status: fixed in `08bd662`: the bin opens "Delete this journal entry?", which says the entry
   cannot be brought back and that what was remembered from it stays. Seen in the dev build; Cancel
   left the entry in place. No undo was added.
-- Found: 2026-12-01, `feat/m15-journal-memory` at `daeeb5e`, read in the code and seen on the page
+- Found: 2026-12-01, `feat/m15-journal-memory` at `eb9e4f9`, read in the code and seen on the page
 - How often: every time
 
 ## Steps to reproduce

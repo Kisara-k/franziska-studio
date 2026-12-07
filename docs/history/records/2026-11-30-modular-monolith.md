@@ -13,7 +13,7 @@ related: [2026-11-30-initial-stack]
 ## Context
 Manual controls, agent requests, shortcuts, widgets and automations must act on the same validated
 operations and state (SPEC N10), and durable timers and reminders must fire once across restarts
-(N5). From the original architecture document (commit `faa65a9`).
+(N5). From the original architecture document (commit `ae3cd4b`).
 
 ## Decision
 One application authority as a modular monolith. Ordinary typed domain events published after commit

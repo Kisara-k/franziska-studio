@@ -6,7 +6,7 @@ kind: decision
 summary: M17 as built. Blink, gaze, expression, mouth, posture and gestures are pure modules shared by the 3D and the vector character; the body no longer snaps; the character sits on a window it is dropped on. Live2D waits for the owner's word on its license.
 tags: [character, renderer, vrm, motion, windows, licensing, references]
 related: [2026-11-30-vrm-character-renderer, 2026-12-01-modularity-assessed, 2026-12-01-wave-hop-and-orb-motion, 2026-12-02-reference-comparison]
-commits: [7c55d40, 87103ac]
+commits: [5151198, fc03ee0]
 ---
 
 # The character's behavior is computed apart from its rendering
@@ -16,7 +16,7 @@ The owner asked on 2026-12-02 for the 3D character's behavior to be analyzed and
 (gestures, eye movement, emotional expression, sitting on windows), kept modular, and for a vector
 or Live2D character if that fits. The fluid behavior of the existing 3D character came first.
 
-Measured and read at `919b061` in the dev build (Sendagaya Shino, full body, orb, 30 fps):
+Measured and read at `3d77566` in the dev build (Sendagaya Shino, full body, orb, 30 fps):
 - The thinking arm, the listening lean and the talking motion were step functions of the state:
   the body snapped.
 - At rest the pose changed 42 times in 4 s (median gap 67 ms, largest 183 ms) where 20 per second

@@ -19,8 +19,8 @@ asked whether the complexity was worth it, and on the recommendation decided to 
 `main`.
 
 ## Decision
-`main` was reset to the M13 merge (`6377465`); the profiles work stays on the local branch
-`feat/m14-profiles` (tip `190ceb0`). Fixes found while building it that do not depend on profiles
+`main` was reset to the M13 merge (`080e1c8`); the profiles work stays on the local branch
+`feat/m14-profiles` (tip `9c6d54a`). Fixes found while building it that do not depend on profiles
 were applied to `main` again: the orb's dark backing, the instruction that lets background
 learning write the short description, the devtools commands that click and type, and the lock
 taken twice by an unprompted reply. The topic is recorded in [DEFERRED.md](../../DEFERRED.md).

@@ -6,7 +6,7 @@ kind: decision
 summary: M15 as built. Typed journal entries are learned like chats, a memory can carry the day it is about, task.update refuses plan dates from the character, and the profile is written from chats only.
 tags: [memory, journal, learning, planner, automations, persona]
 related: [2026-12-01-wellbeing-kept-journal-memory-next, 2026-12-01-layered-memory, 2026-12-01-two-modules, 2026-12-01-no-compatibility-before-distribution]
-commits: [2ef6989, 8b98e76, 0991ccd, f8da4bf, daeeb5e]
+commits: [7f34eb1, 1cb4ac7, a0803d9, 06efafd, eb9e4f9]
 ---
 
 # The journal is a source of memory; days belong to memories; the character moves a plan only by proposal
@@ -44,13 +44,13 @@ what helped before is offered again, and a question about a period is answered f
 - Hashing the body to detect change: a dependency for what a string comparison does. Not done.
 
 ## Evidence
-- `pnpm verify` passed at `daeeb5e` (148 Rust tests, 2 ignored; 20 Vitest).
+- `pnpm verify` passed at `eb9e4f9` (148 Rust tests, 2 ignored; 20 Vitest).
 - Live, dev profile, `gpt-6-luna`: the rows S06, S09, S18, S46, S48 and S49 of
   [ACCEPTANCE.md](../../ACCEPTANCE.md).
 - **Finding, live:** after reading one journal entry the model returned a profile that was one
   sentence about that entry ("They used a ten-minute timer..."), and it replaced the profile. The
   shared instructions ask for a profile "written from everything remembered", which one entry does
-  not give. Fixed in `daeeb5e` with a test.
+  not give. Fixed in `eb9e4f9` with a test.
 - **Finding, live:** a strategy was first remembered without when it happened, so it could only be
   offered as "recently". The journal instructions now ask for what it was for, how it went and the
   entry's date; the re-learned memory began "On 2026-11-29".

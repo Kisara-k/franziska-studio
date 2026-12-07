@@ -6,7 +6,7 @@ kind: decision
 summary: Rejections by the owner are final and kept apart from ideas the assistant set aside unreviewed, which may be raised again; corrects the wording of the reference comparison.
 tags: [process, planning, references, documentation]
 related: [2026-12-02-reference-comparison]
-commits: [cddd038]
+commits: [f3cb748]
 ---
 
 # An idea that is not taken records who set it aside

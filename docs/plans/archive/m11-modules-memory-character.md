@@ -12,7 +12,7 @@ need the owner's answer first.
 
 ## Context
 
-Findings from the code at `e105276` (labels as in [../DEVELOPMENT.md](../../DEVELOPMENT.md)).
+Findings from the code at `cedf1c1` (labels as in [../DEVELOPMENT.md](../../DEVELOPMENT.md)).
 
 - [verified] Modules are one setting, `modules` (`settings.rs` defaults: memory, tasks, focus,
   reminders, planner, habits, wellbeing, journal, goals, reviews, activity, shortcuts).
