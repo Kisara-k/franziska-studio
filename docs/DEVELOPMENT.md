@@ -312,9 +312,7 @@ user said not to commit.
 4. **Write the message.** Follow the repository's existing style (`git log --oneline -10`). Without
    one: a subject of about 50 characters in the imperative, a blank line, then a body saying why the
    change was made, what was verified (command and result) and what was left out. One logical
-   change per commit. A formal convention (for example Conventional Commits) is adopted only when
-   tooling or the team needs it; record that as a decision in the history. Add any attribution
-   trailers the user's instructions require.
+   change per commit. Add any attribution trailers the user's instructions require.
 5. **Commit.** `git commit` (repeat `-m` for paragraphs). Let hooks run: do not use `--no-verify`
    unless the user says to; fix the cause of a hook failure instead.
 6. **Reference, don't copy.** Take the hash from `git log -1 --format=%h`. Cite it where it helps a
