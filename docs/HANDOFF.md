@@ -143,11 +143,11 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 ## Working tree
 - M19 was built on `feat/separate-agent-and-studio` in the worktree
   `.claude/worktrees/separate-agent-and-studio` and is merged into `main`. The worktree and the
-  branch are still there and can be removed (`git worktree remove`, `git branch -d`). The release
-  in the main checkout is not rebuilt yet: the host is now `franziska.exe`, the
-  `franziska-studio.exe` in its `target/release` is still the whole application from before M15,
-  and the project root needs two shortcuts, `Franziska.lnk` and `Franziska Studio.lnk` (the
-  existing `Franziska Studio.lnk` points at the old executable). Run `pnpm app:build` there first.
+  branch are still there and can be removed (`git worktree remove`, `git branch -d`).
+- [verified, 2026-12-10] The release in the main checkout was rebuilt (`pnpm app:build`):
+  `target/release` holds `franziska.exe` (the host) and `franziska-studio.exe` (the launcher), and
+  the project root has `Franziska.lnk` and `Franziska Studio.lnk` pointing at them. Neither was
+  started.
 - Branch `main`, with `feat/m15-journal-memory`, `fix/issues-from-m15-run` and `fix/open-issues`
   merged into it and deleted. Activity is now recorded only while there is input
   ([record](history/records/2026-12-01-activity-needs-input.md)). The
@@ -166,8 +166,6 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   profile's database was set aside for the walk of 2026-12-02 and put back afterwards; the records
   the walk made went with its temporary database.
 - There is no personal data folder yet: the release build has not been started on this machine.
-  The release executable and `Franziska Studio.lnk` are from before M15; run `pnpm app:build` to
-  refresh them.
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 - [verified, 2026-12-07] **Every commit message was rewritten** to Conventional Commits, so every
   hash changed; hashes in the docs were updated
@@ -184,7 +182,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
    For M17: drag the character by hand onto a window and off again, watch the motion, and say
    whether Live2D is wanted under its license. Then measure idle use (step 3).
    M18 starts with a plan in `plans/`, which settles how the history is stored.
-1. Rebuild the release (`pnpm app:build`): the installed executable is from before M15.
+1. Start Franziska and Franziska Studio from their shortcuts and check by hand what a script
+   cannot: the two taskbar entries, pinning, and Studio taking focus.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
    taught the character helps over weeks; watch the character's motion and drag and resize it by hand.
 3. Measure idle use once more with the orb shown and moving (`scripts/measure-idle.ps1`).
