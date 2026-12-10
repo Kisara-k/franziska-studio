@@ -426,10 +426,7 @@ making anything easier to change on its own.
   and schemas (F8).
 - External workflow engine: not used; revisit only if the internal scheduler and rules prove
   insufficient.
-- History of memory and documents (R13), to settle in the plan of M18. Proposed: SQLite stays the
-  authority, and a Git repository in the profile's data folder keeps a text copy, committed in the
-  background after a change; a worktree only if a change is to be reviewed before it takes effect.
-  Open: which documents it covers, whether backups include it, and whether deleting a source also
-  erases it from the history.
+- History of memory and documents (R13): proposed in the plan of
+  [M18](plans/m18-open-workings.md), a small SQLite table of replaced text rather than Git.
 - At each milestone, update the actual stack, commands, key service boundaries and data and recovery
   decisions here if they changed, with measured evidence where claimed.

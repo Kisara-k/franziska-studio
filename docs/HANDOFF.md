@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-10
-branch: feat/separate-agent-and-studio
+branch: main
 history: [2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
@@ -16,8 +16,8 @@ Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 projects) has its first group built; the others wait for the owner. M17 (a character that moves
 well) is built; Live2D waits for the owner. M18 (a history of memory, and the application's workings
 visible in the Studio window) is planned: the owner's direction of 2026-12-10, so far only in the
-documents. M19 (Franziska and Franziska Studio start separately) is built on the branch
-`feat/separate-agent-and-studio`, not merged into `main`.
+documents. M19 (Franziska and Franziska Studio start separately) is built and merged
+into `main` at the owner's word on 2026-12-10.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -141,13 +141,13 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   `journal.write` live (the model did not try it again; a test covers it).
 
 ## Working tree
-- M19 is on `feat/separate-agent-and-studio`, in the worktree
-  `.claude/worktrees/separate-agent-and-studio` (cut from `main` at `80a22eb`). Merge it into
-  `main` when the owner has tried it; then remove the worktree and the branch. After merging, the
-  release must be rebuilt: the host is now `franziska.exe`, the old `franziska-studio.exe` in
-  `target/release` is the whole application from before M15, and the project root needs two
-  shortcuts, `Franziska.lnk` and `Franziska Studio.lnk` (the old `Franziska Studio.lnk` points at
-  the old executable).
+- M19 was built on `feat/separate-agent-and-studio` in the worktree
+  `.claude/worktrees/separate-agent-and-studio` and is merged into `main`. The worktree and the
+  branch are still there and can be removed (`git worktree remove`, `git branch -d`). The release
+  in the main checkout is not rebuilt yet: the host is now `franziska.exe`, the
+  `franziska-studio.exe` in its `target/release` is still the whole application from before M15,
+  and the project root needs two shortcuts, `Franziska.lnk` and `Franziska Studio.lnk` (the
+  existing `Franziska Studio.lnk` points at the old executable). Run `pnpm app:build` there first.
 - Branch `main`, with `feat/m15-journal-memory`, `fix/issues-from-m15-run` and `fix/open-issues`
   merged into it and deleted. Activity is now recorded only while there is input
   ([record](history/records/2026-12-01-activity-needs-input.md)). The
