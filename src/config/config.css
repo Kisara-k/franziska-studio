@@ -112,26 +112,24 @@ input[type="range"] {
   margin: 2px 0;
 }
 
-/* C15 Workings: earlier wording beside the current, and a look into recent replies. */
-.workings-head {
-  align-items: center;
-}
+/* C15 Workings: built from the shared record list; only what a record lacks is added here. */
 .workings-body {
   min-width: 0;
 }
 .workings-meta {
   margin-top: 0;
 }
-.history-pair {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px var(--s3);
-  margin-top: var(--s2);
-  align-items: baseline;
-}
-.history-text {
+.workings-text {
+  margin-top: var(--s1);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.workings-old {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.workings-alert {
+  color: var(--danger);
 }
 .record.workings-reply {
   flex-direction: column;
@@ -171,37 +169,42 @@ input[type="range"] {
 .workings-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
-  padding: var(--s2) var(--s3) var(--s3);
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 var(--s3) var(--s3) calc(var(--s3) + 16px + var(--s2));
+  font-size: var(--text-sm);
 }
-.workings-detail h3 {
-  margin-top: var(--s2);
+.workings-detail details {
+  width: 100%;
+  min-width: 0;
 }
-.workings-block {
-  padding: var(--s2) var(--s3);
-  border-radius: var(--r-control);
-  background: var(--surface-raised);
-}
-.workings-block summary {
+.workings-detail summary {
   display: flex;
   align-items: baseline;
   gap: var(--s3);
+  padding: 3px 0;
+  color: var(--text-2);
   cursor: default;
 }
-.workings-block summary > :first-child {
+.workings-detail summary > :first-child {
   flex: none;
-  font-weight: 500;
+  width: 104px;
+  color: var(--text-3);
 }
-.workings-pre {
-  margin: 0;
-  max-height: 320px;
+.workings-detail summary > .workings-alert {
+  color: var(--danger);
+}
+.workings-detail summary:hover {
+  color: var(--text);
+}
+.workings-detail pre {
+  margin: 2px 0 var(--s2);
+  padding: var(--s2) var(--s3);
+  max-height: 360px;
   overflow: auto;
+  border-radius: var(--r-control);
+  background: var(--surface-raised);
   font: var(--text-sm) / 1.5 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.workings-block details > .workings-pre,
-details.workings-block > .workings-pre,
-.workings-tools {
-  margin-top: var(--s2);
 }

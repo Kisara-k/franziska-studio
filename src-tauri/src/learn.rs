@@ -1239,6 +1239,15 @@ mod tests {
         .unwrap();
         assert!(out["scope"].as_str().unwrap().contains("journal entry"));
         assert!(contents(&core).is_empty());
+        // Deleted means gone: the history keeps no copy of the entry or of what it taught.
+        let kept = execute(&core, "history.list", Value::Null).unwrap();
+        assert!(
+            kept.as_array()
+                .unwrap()
+                .iter()
+                .all(|e| e["kind"] != "journal" && !e["text"].as_str().unwrap().contains("cello")),
+            "{kept}"
+        );
         let left = execute(&core, "journal.list", Value::Null).unwrap();
         assert_eq!(left.as_array().unwrap().len(), 1);
         assert_ne!(left[0]["id"], other.as_str());

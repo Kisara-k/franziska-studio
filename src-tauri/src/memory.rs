@@ -463,6 +463,15 @@ fn op_delete_source(core: &Arc<Core>, input: Value) -> OpResult {
             &format!("DELETE FROM memory_fts WHERE memory_id IN (SELECT id FROM memories WHERE {column} = ?1)"),
             [&id],
         )?;
+        // Deleting a source means its text is gone: the history keeps no copy of the entry
+        // or of what was learned from it.
+        conn.execute(
+            &format!(
+                "DELETE FROM history WHERE (kind = 'journal' AND item_id = ?1)
+                    OR (kind = 'memory' AND item_id IN (SELECT id FROM memories WHERE {column} = ?1))"
+            ),
+            [&id],
+        )?;
         conn.execute(
             &format!("DELETE FROM embeddings WHERE owner_kind = 'memory' AND owner_id IN (SELECT id FROM memories WHERE {column} = ?1)"),
             [&id],

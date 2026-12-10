@@ -1,16 +1,15 @@
 // C15 Workings: what the character remembered or wrote before, and what recent replies were
-// given and ran. Inspection only; the records themselves are changed where they live.
-import { ChevronDown, ChevronRight, Eye, History, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+// given and ran. Each entry leads to where the thing itself is changed.
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { nav } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
-import { Confirm, Empty, Notice, formatTime } from "../design/ui";
+import { Confirm, Notice, formatTime } from "../design/ui";
 
 interface HistoryEntry {
   id: number;
   at: string;
   kind: "memory" | "profile" | "topic" | "journal";
-  item_id: string;
   change: "replaced" | "removed";
   label: string;
   text: string;
@@ -38,18 +37,29 @@ interface ReplyTrace {
   operations: Operation[];
 }
 
-const KIND_LABEL = { memory: "Memory", profile: "Profile", topic: "Topic", journal: "Journal entry" };
+const KIND = {
+  memory: { label: "Memory", page: "P11" },
+  profile: { label: "Profile", page: "P11" },
+  topic: { label: "Topic", page: "P11" },
+  journal: { label: "Journal entry", page: "P07" },
+};
+// A finished reply is the ordinary case and gets no mark.
 const STATUS = {
   running: { label: "Replying", tone: "info" },
-  complete: { label: "Finished", tone: "ok" },
+  complete: null,
   failed: { label: "Failed", tone: "danger" },
   cancelled: { label: "Stopped", tone: "warning" },
 } as const;
-const ROLE_LABEL: Record<string, string> = {
-  system: "Instructions",
-  user: "You",
-  assistant: "Character",
-  tool: "Operation result",
+/** Where what an operation touched is looked at and changed, by the operation's prefix. */
+const MANAGED_IN: Record<string, { page: string; label: string }> = {
+  memory: { page: "P11", label: "Personal Memory" },
+  topic: { page: "P11", label: "Personal Memory" },
+  automation: { page: "P12", label: "Automations" },
+  task: { page: "P05", label: "Tasks" },
+  plan: { page: "P04", label: "Planner" },
+  habit: { page: "P06", label: "Habits" },
+  journal: { page: "P07", label: "Reflection" },
+  goal: { page: "P08", label: "Goals" },
 };
 
 export function Workings() {
@@ -58,31 +68,11 @@ export function Workings() {
       <div className="page-head">
         <div>
           <h1>Workings</h1>
-          <p className="hint">
-            A look inside: what was remembered or written before, and what the character was given for its
-            recent replies. The character itself sees none of this.
-          </p>
+          <p className="hint">For looking into what the character did. It sees none of this itself.</p>
         </div>
       </div>
       <MemoryHistory />
       <Replies />
-      <section className="section">
-        <h2>Where the rest is</h2>
-        <div className="chip-row">
-          <button className="btn small" onClick={() => nav.openMain("P11")}>
-            Personal Memory
-          </button>
-          <button className="btn small" onClick={() => nav.openMain("P12")}>
-            Automations and their runs
-          </button>
-          <button className="btn small" onClick={() => nav.openConfig("C14", "memory")}>
-            Learning
-          </button>
-          <button className="btn small" onClick={() => nav.openConfig("C12")}>
-            Diagnostics
-          </button>
-        </div>
-      </section>
     </>
   );
 }
@@ -100,7 +90,7 @@ function MemoryHistory() {
 
   return (
     <section className="section" id="memory-history">
-      <div className="row workings-head">
+      <div className="row">
         <h2 className="grow">Memory history</h2>
         {entries.length > 0 && (
           <button className="btn small quiet" onClick={() => setErasing("all")}>
@@ -108,54 +98,46 @@ function MemoryHistory() {
           </button>
         )}
       </div>
-      <p className="hint">
-        Wording that was replaced or removed, newest first, beside what it says now. Kept for memories, the
-        profile, topics and journal entries.
-      </p>
       {error && <Notice tone="danger">{error}</Notice>}
-      {entries.length === 0 ? (
-        <Empty icon={<History aria-hidden />} title="Nothing replaced or removed yet">
-          An entry appears here when something remembered or written is corrected, replaced or removed.
-        </Empty>
-      ) : (
-        <div className="records">
-          {entries.map((e) => (
-            <div className="record" key={e.id}>
-              <div className="grow workings-body">
-                <div className="record-meta workings-meta">
-                  <span className="chip">{KIND_LABEL[e.kind]}</span>
-                  <span className={`chip ${e.change === "removed" ? "danger" : "info"}`}>
-                    {e.change === "removed" ? "Removed" : "Replaced"}
-                  </span>
-                  {e.label && <span className="truncate">{e.label}</span>}
-                  <span>{formatTime(e.at)}</span>
-                </div>
-                <div className="history-pair">
-                  <div className="hint">Before</div>
-                  <div className="selectable history-text">{e.text || "(empty)"}</div>
-                  <div className="hint">Now</div>
-                  <div className={`selectable history-text ${e.now === null ? "muted" : ""}`}>
-                    {e.now ?? "Removed"}
-                  </div>
-                </div>
+      {entries.length === 0 && (
+        <p className="hint">Earlier wording appears here when something remembered is replaced or removed.</p>
+      )}
+      <div className="records">
+        {entries.map((e) => (
+          <div className="record" key={e.id}>
+            <div className="grow workings-body">
+              <div className="record-meta workings-meta">
+                <span className="chip">{KIND[e.kind].label}</span>
+                <span>{e.change === "removed" ? "Removed" : "Replaced"}</span>
+                <span>{formatTime(e.at)}</span>
+                {e.label && <span className="truncate">{e.label}</span>}
               </div>
-              <div className="record-actions">
-                <button
-                  className="btn small icon"
-                  aria-label={`Erase the earlier wording of this ${KIND_LABEL[e.kind].toLowerCase()} from ${formatTime(e.at)}`}
-                  title="Erase from history"
-                  onClick={() => setErasing(e)}
-                >
-                  <Trash2 aria-hidden />
-                </button>
+              <div className="selectable workings-text">
+                <div className={e.now === null ? undefined : "workings-old"}>{e.text || "(empty)"}</div>
+                {e.now !== null && <div>{e.now}</div>}
               </div>
             </div>
-          ))}
-        </div>
-      )}
+            <div className="record-actions">
+              {e.now !== null && (
+                <button className="btn small quiet" onClick={() => nav.openMain(KIND[e.kind].page)}>
+                  Open
+                </button>
+              )}
+              <button
+                className="btn small icon"
+                aria-label={`Erase the entry of ${formatTime(e.at)} from the history`}
+                title="Erase from history"
+                onClick={() => setErasing(e)}
+              >
+                <Trash2 aria-hidden />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
       {erasing && (
         <Confirm
-          title={erasing === "all" ? "Erase the whole history?" : "Erase this from the history?"}
+          title={erasing === "all" ? "Erase the whole history?" : "Erase this entry?"}
           confirmLabel="Erase"
           danger
           onClose={() => setErasing(null)}
@@ -166,9 +148,7 @@ function MemoryHistory() {
             setErasing(null);
           }}
         >
-          {erasing === "all" ? "Every earlier wording kept here is" : "The earlier wording is"} erased for
-          good. What is remembered now does not change, and a removed memory stays removed: Personal Memory
-          keeps it in its removed list so that it is not learned again.
+          Only the earlier wording is erased. What is remembered now, and what was removed, stays as it is.
         </Confirm>
       )}
     </section>
@@ -183,44 +163,35 @@ function Replies() {
   return (
     <section className="section" id="replies">
       <h2>Recent replies</h2>
-      <p className="hint">
-        What the character was given for each of its last 20 replies and the operations it ran. Kept in memory
-        only: nothing is saved, and the list is empty after a restart.
-      </p>
-      {list.length === 0 ? (
-        <Empty icon={<Eye aria-hidden />} title="No replies since the application started">
-          Talk to the character and its reply can be looked into here.
-        </Empty>
-      ) : (
-        <div className="records">
-          {list.map((r) => {
-            const expanded = open === r.message_id;
-            const status = STATUS[r.status] ?? STATUS.complete;
-            return (
-              <div className="record workings-reply" key={r.message_id}>
-                <button
-                  className="workings-toggle"
-                  aria-expanded={expanded}
-                  onClick={() => setOpen(expanded ? null : r.message_id)}
-                >
-                  {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
-                  <span className="record-title truncate">{r.thread_title || "Conversation"}</span>
-                  <span className="record-meta workings-meta">
-                    <span className={`chip ${status.tone}`}>{status.label}</span>
+      <p className="hint">The last 20, kept until the application closes and never saved.</p>
+      <div className="records">
+        {list.map((r) => {
+          const expanded = open === r.message_id;
+          const status = STATUS[r.status];
+          return (
+            <div className="record workings-reply" key={r.message_id}>
+              <button
+                className="workings-toggle"
+                aria-expanded={expanded}
+                onClick={() => setOpen(expanded ? null : r.message_id)}
+              >
+                {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+                <span className="record-title truncate">{r.thread_title || "Conversation"}</span>
+                <span className="record-meta workings-meta">
+                  {status && <span className={`chip ${status.tone}`}>{status.label}</span>}
+                  {r.operations > 0 && (
                     <span>
-                      {r.operations === 0
-                        ? "No operations"
-                        : `${r.operations} operation${r.operations === 1 ? "" : "s"}`}
+                      {r.operations} operation{r.operations === 1 ? "" : "s"}
                     </span>
-                    <span>{formatTime(r.at)}</span>
-                  </span>
-                </button>
-                {expanded && <ReplyDetail summary={r} />}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  )}
+                  <span>{formatTime(r.at)}</span>
+                </span>
+              </button>
+              {expanded && <ReplyDetail summary={r} />}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -239,64 +210,59 @@ function ReplyDetail({ summary }: { summary: ReplySummary }) {
     };
   }, [summary.message_id, summary.status, summary.operations]);
 
-  if (error) return <Notice tone="warning">This reply is no longer kept. {error}</Notice>;
+  if (error) return <p className="hint workings-detail">{error}</p>;
   if (!trace) return null;
   return (
     <div className="workings-detail">
-      <h3>Operations it ran</h3>
-      {trace.operations.length === 0 && <p className="hint">None.</p>}
-      {trace.operations.map((o, i) => (
-        <div className="workings-block" key={i}>
-          <div className="record-meta workings-meta">
-            <span className="mono">{o.tool}</span>
-            <span className={`chip ${o.result.ok === false ? "danger" : "ok"}`}>
-              {o.result.ok === false ? "Failed" : "Done"}
-            </span>
-          </div>
-          <div className="history-pair">
-            <div className="hint">Input</div>
-            <pre className="selectable workings-pre">{pretty(o.input)}</pre>
-            <div className="hint">Result</div>
-            <pre className="selectable workings-pre">{pretty(o.result)}</pre>
-          </div>
-        </div>
-      ))}
-
-      <h3>What it was given</h3>
-      <p className="hint">
-        {trace.messages.length} parts, in the order they were sent.
-        {trace.tools.length > 0 ? ` Offered ${trace.tools.length} tools.` : " No tools were offered."}
-      </p>
+      {trace.operations.map((o, i) => {
+        const managed = MANAGED_IN[o.tool.split("_")[0]];
+        return (
+          <Part
+            key={`o${i}`}
+            name={o.result.ok === false ? "Failed" : "Ran"}
+            alert={o.result.ok === false}
+            preview={<span className="mono">{o.tool}</span>}
+            action={
+              managed && (
+                <button className="linkbtn" onClick={() => nav.openMain(managed.page)}>
+                  {managed.label}
+                </button>
+              )
+            }
+            body={`input\n${pretty(o.input)}\n\nresult\n${pretty(o.result)}`}
+          />
+        );
+      })}
       {trace.messages.map((m, i) => (
-        <details className="workings-block" key={i} open={i === 0 && trace.messages.length === 1}>
-          <summary>
-            <span>{ROLE_LABEL[m.role] ?? m.role}</span>
-            <span className="hint truncate">{preview(m)}</span>
-          </summary>
-          <pre className="selectable workings-pre">{text(m)}</pre>
-        </details>
+        <Part key={`m${i}`} name={`Given: ${m.role}`} preview={preview(text(m))} body={text(m)} />
       ))}
       {trace.tools.length > 0 && (
-        <details className="workings-block">
-          <summary>
-            <span>Tools offered</span>
-            <span className="hint">{trace.tools.length}</span>
-          </summary>
-          <div className="chip-row workings-tools">
-            {trace.tools.map((t) => (
-              <span className="chip mono" key={t}>
-                {t}
-              </span>
-            ))}
-          </div>
-        </details>
+        <Part name="Tools offered" preview={String(trace.tools.length)} body={trace.tools.join("\n")} />
       )}
-      <div className="row">
-        <button className="btn small" onClick={() => nav.openMain("P03", summary.thread_id)}>
-          Open the conversation
-        </button>
-      </div>
+      <button className="linkbtn" onClick={() => nav.openMain("P03", summary.thread_id)}>
+        Open the conversation
+      </button>
     </div>
+  );
+}
+
+/** One line that opens to its full text. */
+function Part(props: {
+  name: string;
+  preview: ReactNode;
+  body: string;
+  alert?: boolean;
+  action?: ReactNode;
+}) {
+  return (
+    <details>
+      <summary>
+        <span className={props.alert ? "workings-alert" : undefined}>{props.name}</span>
+        <span className="truncate grow">{props.preview}</span>
+        {props.action}
+      </summary>
+      <pre className="selectable">{props.body}</pre>
+    </details>
   );
 }
 
@@ -310,6 +276,6 @@ function text(m: { content: unknown; tool_calls?: unknown }): string {
   return m.content == null ? "(nothing)" : pretty(m.content);
 }
 
-function preview(m: { content: unknown; tool_calls?: unknown }): string {
-  return text(m).replace(/\s+/g, " ").slice(0, 120);
+function preview(value: string): string {
+  return value.replace(/\s+/g, " ").slice(0, 160);
 }
