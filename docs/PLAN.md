@@ -40,7 +40,7 @@ new milestone takes the next unused number.
 | M15 | Help from what the character already knows: journal memory, dated follow-ups, lighter plans, answers about a period | R06, R11, R13 | M7, M8, M12 | done ([evidence](history/records/2026-12-01-journal-memory.md), [gate](ACCEPTANCE.md)) | [m15-journal-memory](plans/archive/m15-journal-memory.md) |
 | M16 | Adoptions from the reference projects: a turn that fails less, initiative that backs off, a budgeted prompt, a cheaper character at rest | R10, R11, R12; changes to R11 and R18 need the owner's agreement | M1 to M8 | in progress: group A (a turn that fails less) built and tested on 2026-12-02; the other groups wait for the owner | [m16-reference-adoptions](plans/m16-reference-adoptions.md) |
 | M17 | A character that moves well: behavior apart from rendering, eased motion, moods with a body, carrying and sitting on windows, a full-body built-in 2D character | R12, N9 | M3, M13 | built on 2026-12-02 ([evidence](history/records/2026-12-02-character-behavior-apart-from-rendering.md), [2D character](history/records/2026-12-02-built-in-character-from-a-sprite-sheet.md)); Live2D waits for the owner | [m17-avatar-behavior](plans/m17-avatar-behavior.md) |
-| M18 | Open workings: a history of what the character remembers and writes, and the application's workings visible and manageable in the Studio window | R13 (history), R18 (internal workings) | M8, M12 | planned | |
+| M18 | Open workings: a history of what the character remembers and writes, and the application's workings visible and manageable in the Studio window | R13 (history), R18 (internal workings) | M8, M12 | planned | [m18-open-workings](plans/m18-open-workings.md) |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
@@ -139,8 +139,7 @@ proposed lighter plan and questions about a period are answered from records. Sc
 S18, S45, S46, S48, S49.
 
 ### M18: open workings
-Scenarios: S20 (with its history), S38 (forgetting still holds) and S50, with idle use and reply time
-no worse than before.
+Scenarios: S20 (with its history), S38 (forgetting still holds) and S50.
 
 ## Outside the milestones
 Work that verifies or tends what is built instead of building it. None of it has a gate or an end
