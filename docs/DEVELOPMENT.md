@@ -520,6 +520,21 @@ procedures are always sufficient; tools only automate them and are not stored in
   is in `%APPDATA%\studio.franziska.desktop`, with `.dev` or `.test` appended. Never point a check
   at the personal profile; destructive checks use the test profile or the in-memory core of the
   Rust tests.
+- **The two windows.** The host executable is `franziska.exe` (Franziska); `franziska-studio.exe`
+  is a launcher that starts the host beside it with `--studio` (Franziska Studio). `tauri dev`
+  builds and runs only the host. With a dev or test build running, open Studio in it as a second
+  launch would:
+
+  ```powershell
+  src-tauri\target\debug\franziska.exe --studio
+  ```
+
+  To start a dev build in Studio alone, pass the flag through: `pnpm app:dev -- -- --studio`. The
+  launcher itself is built by `cargo build --manifest-path src-tauri/Cargo.toml --bin
+  franziska-studio` (this rebuilds the library with the personal configuration, so the next
+  `tauri dev` compiles once more; it never relinks or starts the host). `pnpm app:build` builds
+  both; afterwards refresh the two shortcuts in the project root, `Franziska.lnk` and `Franziska
+  Studio.lnk`, to `src-tauri\target\release\franziska.exe` and `franziska-studio.exe`.
 - **Driving the running app.** Start it with WebView debugging and use `scripts/devtools.mjs` to
   list windows, take a screenshot of one, evaluate JavaScript in it or run an operation:
 

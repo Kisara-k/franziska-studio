@@ -3,7 +3,7 @@
 # fractions of its width and height) and reports whether Windows treats the window as
 # click-through there. The pointer is put back afterwards.
 #   powershell -File scripts/check-clickthrough.ps1 -Width 330 -Height 770
-param([int]$Width, [int]$Height, [string]$ProcessName = "franziska-studio")
+param([int]$Width, [int]$Height, [string]$ProcessName = "franziska")
 
 Add-Type -AssemblyName System.Windows.Forms
 $rows = & powershell -NoProfile -File (Join-Path $PSScriptRoot "visible-windows.ps1") -ProcessName $ProcessName

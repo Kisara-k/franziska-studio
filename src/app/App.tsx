@@ -1,5 +1,6 @@
-// The two application windows. The primary window holds the main workspace, the configuration
-// window the configuration workspace; each has its own title bar in the application theme.
+// The two application windows. Franziska (label `main`) holds the main workspace, Franziska
+// Studio (label `config`) the configuration workspace; each has its own title bar in the
+// application theme and each can be started and closed without the other.
 // A link to the other workspace goes through the core, which brings that window forward.
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Activity, ArchiveRestore, MessageCircle, Mic, Volume2 } from "lucide-react";
@@ -39,13 +40,13 @@ function useWindowRole(role: WindowRole) {
   }, [role]);
 }
 
-/** The primary window: the main workspace. */
+/** Franziska, the agent window: the main workspace. */
 export function App() {
   useWindowRole("main");
   const state = useNav();
   return (
     <div className="window">
-      <TitleBar name="Franziska Studio" place={destinationLabel(state.destination)}>
+      <TitleBar name="Franziska" place={destinationLabel(state.destination)}>
         <WindowActivity />
       </TitleBar>
       <MainWorkspace hidden={false} destination={state.destination} />
@@ -55,7 +56,7 @@ export function App() {
 
 const initialRequest = window.__FRANZISKA_OPEN__;
 
-/** The configuration window: the configuration workspace, beside the primary window. */
+/** Franziska Studio: the configuration workspace, in a window of its own. */
 export function ConfigApp() {
   useWindowRole("config");
   useEffect(() => {
@@ -64,7 +65,7 @@ export function ConfigApp() {
   const state = useNav();
   return (
     <div className="window">
-      <TitleBar name="Configuration" place={sectionLabel(state.section)} accent>
+      <TitleBar name="Franziska Studio" place={sectionLabel(state.section)} accent>
         <WindowActivity />
       </TitleBar>
       <ConfigWorkspace

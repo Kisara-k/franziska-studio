@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-10
-branch: main
-history: [2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+branch: feat/separate-agent-and-studio
+history: [2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -16,7 +16,8 @@ Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 projects) has its first group built; the others wait for the owner. M17 (a character that moves
 well) is built; Live2D waits for the owner. M18 (a history of memory, and the application's workings
 visible in the Studio window) is planned: the owner's direction of 2026-12-10, so far only in the
-documents.
+documents. M19 (Franziska and Franziska Studio start separately) is built on the branch
+`feat/separate-agent-and-studio`, not merged into `main`.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -57,7 +58,25 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
-- Nothing. The issues found by the M15 run and the older open ones were fixed in groups on
+- [verified by test and in the test build, 2026-12-10] **M19 is built**
+  ([record](history/records/2026-12-10-franziska-and-studio-start-separately.md)): the primary
+  window is Franziska, the configuration window is Franziska Studio, and each starts on its own.
+  `franziska.exe` is the one host process; `franziska-studio.exe` is a launcher (334 KB in a debug
+  build) that starts the host with `--studio`. Observed in the test build through
+  `scripts/devtools.mjs`: a cold start with `--studio` shows Studio and leaves Franziska hidden; a
+  plain second launch then shows Franziska; `franziska.exe --studio` and the launcher each bring
+  Studio forward in the running process, with one process left; closing either leaves the other;
+  with "keep running" off the process ends when the second window closes. `pnpm verify` passed
+  (57 Vitest, 173 Rust tests and 3 in the launcher, 2 ignored).
+- [not verified] M19 on the taskbar: the Studio window's own application id and relaunch command
+  are set without error (`taskbar.rs`), but the taskbar entry and pinning it were not looked at.
+  Whether Studio takes the focus when the launcher is started by hand (started from a script it
+  came forward without focus). The launcher's message box when the host is missing. The installer.
+- [open, the owner's] M18's placement: R18 now puts the internal workings in Franziska Studio,
+  while DESIGN.md had them beside what they explain in the primary window (P03, P11, P12). Whether
+  memory and automations move to Studio is for the owner, in M18's plan. Both windows share one
+  icon; a Studio icon needs a drawn asset.
+- Otherwise nothing. The issues found by the M15 run and the older open ones were fixed in groups on
   2026-12-01 and are under Closed in [ISSUES.md](ISSUES.md) with their commits: I1, I3, I8, I17 to
   I25, I27. `pnpm verify` passed afterwards (20 Vitest, 151 Rust tests, 2 ignored), and the
   interface changes were looked at in the dev build. On 2026-12-02 the last three were settled
@@ -117,6 +136,13 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   `journal.write` live (the model did not try it again; a test covers it).
 
 ## Working tree
+- M19 is on `feat/separate-agent-and-studio`, in the worktree
+  `.claude/worktrees/separate-agent-and-studio` (cut from `main` at `80a22eb`). Merge it into
+  `main` when the owner has tried it; then remove the worktree and the branch. After merging, the
+  release must be rebuilt: the host is now `franziska.exe`, the old `franziska-studio.exe` in
+  `target/release` is the whole application from before M15, and the project root needs two
+  shortcuts, `Franziska.lnk` and `Franziska Studio.lnk` (the old `Franziska Studio.lnk` points at
+  the old executable).
 - Branch `main`, with `feat/m15-journal-memory`, `fix/issues-from-m15-run` and `fix/open-issues`
   merged into it and deleted. Activity is now recorded only while there is input
   ([record](history/records/2026-12-01-activity-needs-input.md)). The
@@ -175,7 +201,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-02 (after M17), `pnpm verify`, passed.
+Last verification run: 2026-12-10 (M19, in its worktree), `pnpm verify`, passed.
 
 ## Gotchas
 - The core's database is one connection behind a mutex that is not re-entrant: read settings
@@ -208,6 +234,8 @@ Last verification run: 2026-12-02 (after M17), `pnpm verify`, passed.
 - Vite's watcher sometimes misses a file rewritten by a script followed by Prettier; touch the file
   if a change does not appear in the running dev app. The character window keeps its orb across a
   hot update: reload that window to see a change to `orb.ts`.
+- Never create a window from the single-instance callback: it runs on the main thread. A later
+  launch asks for Studio through the `shell.open` operation (`shell::open`).
 - A new window label needs a capability file in `src-tauri/capabilities/`, or it cannot receive
   events or call `op`. `main` and `config` share `default.json`.
 - A dialog's main button must carry the classes `btn primary` inside its `actions`: Enter in a

@@ -65,7 +65,7 @@ R09 and R14 to R16 are extensions.
 | R15 | **Reminders and notifications.** The system must let the user create, edit and cancel reminders and snooze, dismiss and review due and completion notifications, respecting notification preferences and interruption policies. Durable scheduling must survive restarts as appropriate. | S29, S31, S32, S36, S40, S42, S43 |
 | R16 | **Automation and proactive behavior.** The system must support user-configured triggers, conditions, actions and enable/disable controls, and event-, time-, activity- and context-based assistance and follow-ups. Rules distinguish trigger, conditions, authorized action and delivery preferences; unattended actions stay within explicitly authorized scope and materially expanded scope needs fresh authorization; disabling or revoking a rule prevents new dispatches, including pending uncommitted actions; failure or suppression is recorded without inventing a result. Relevance, permissions and interruption policy are evaluated separately from composing a message, and a trigger does not imply a visible interruption. | S31 to S42 |
 | R17 | **Modules and tools.** The system must let the user enable and configure supported capability modules and provider or tool integrations, expose available capabilities to the agent and handle unavailable tools clearly. New modules must not require redesigning unrelated functionality; a universal plugin platform is not required for the initial release. Optional capabilities that nothing else depends on (personal records, with wellbeing tracking as a separately switchable part, and activity observation) are modules; the rest is always on. A disabled module is removed from the interface, the character's tools and scheduled delivery while its data is kept and stays changeable by the user, and the application stays useful with any combination of modules. | S26 to S28, S41, S44 |
-| R18 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The application must present a main workspace (agent interaction, personal records and functional capabilities) in the primary window and a configuration workspace (application, agent, character, voice and system configuration) in its own non-modal window, each with its own navigation, with direct navigation to a relevant configuration section; opening or using configuration leaves the main workspace's destination and interaction state as they are, and interrupts no timer, conversation or background operation. The internal workings (such as what the character was given for a reply and the operations it ran, memory and learning, rules, schedule and jobs) can be inspected and, where they can be changed, managed in the Studio window (the primary window, with the configuration window), without cluttering the desktop character or interfering with everyday interaction. | S04 to S06, S20, S26 to S30, S40 to S43, S50 |
+| R18 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The application must present two windows with different purposes: **Franziska**, the agent window (the primary window), with the main workspace (agent interaction, personal records and functional capabilities), and **Franziska Studio**, the Studio window (the configuration window), with the configuration workspace (application, agent, character, voice and system configuration), each with its own navigation, with direct navigation to a relevant configuration section. Each can be started on its own, from its own executable and from the tray, and used and closed without the other; both belong to one running application and share its data, services and agent. Opening or using Studio leaves the main workspace's destination and interaction state as they are, and interrupts no timer, conversation or background operation. The internal workings (such as what the character was given for a reply and the operations it ran, memory and learning, rules, schedule and jobs) can be inspected and, where they can be changed, managed in Franziska Studio, without cluttering Franziska, the desktop character or everyday interaction. | S04 to S06, S20, S26 to S30, S40 to S43, S50 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -81,10 +81,12 @@ R09 and R14 to R16 are extensions.
 | N10 | **One state, many surfaces.** Manual controls, agent requests, shortcuts, widgets and automations use the same validated operations and authoritative state; surfaces update from actual state changes and no surface holds a duplicate copy. | S25 and S30 pass. |
 
 ## Constraints
-- Windows-first, local-first, single-user desktop application; one Tauri application contains the
-  primary window, the configuration window and all lightweight surfaces (R18).
-- The main and configuration workspaces are two interfaces of one application in two windows, built
-  from one frontend and sharing the same state, services and agent; neither is a separate application.
+- Windows-first, local-first, single-user desktop application; one Tauri application, running as
+  one process per data profile, contains Franziska (the primary window), Franziska Studio (the
+  configuration window) and all lightweight surfaces (R18).
+- Franziska and Franziska Studio are two windows of that one application, built from one frontend
+  and sharing the same state, services and agent. Each has its own executable to start it, but
+  neither is a separate application: the second one started joins the process already running.
 - Speech starts as STT to text agent to TTS; audio-native models are a later extension.
 - Use relevant personal context selectively; activity observation is opt-in.
 - Credentials are kept in the operating system's credential store and never enter prompts, logs or
@@ -141,6 +143,11 @@ A criterion holds only when its check has been run and observed. Scenario checks
   the same destination and item are restored and the timer, response and job were not interrupted.
   Check: manual steps in the M1 gate with an agent response, repeated with a running timer in the
   M5 gate.
+- AC14 (R18): Given the application is not running, when Franziska Studio is started, then Studio
+  opens and Franziska stays closed until asked for; when Franziska is started, then it opens
+  without Studio. Given the application is running, when either is started again, then that window
+  comes forward in the same process and no second process stays. Closing one leaves the other
+  open and usable. Check: manual steps in the M19 gate.
 
 ## Open questions
 - Model, STT and TTS providers, character asset and renderer, memory algorithms and whether Python is

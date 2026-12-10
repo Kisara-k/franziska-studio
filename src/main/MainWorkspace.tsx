@@ -127,11 +127,11 @@ export function MainWorkspace(props: { hidden: boolean; destination: string }) {
         <button
           className="navitem switch"
           onClick={() => nav.openConfig()}
-          aria-label="Configuration"
-          title="Configuration (Ctrl+,)"
+          aria-label="Franziska Studio"
+          title="Franziska Studio (Ctrl+,)"
         >
           <Settings aria-hidden />
-          <span className="navlabel">Configuration</span>
+          <span className="navlabel">Studio</span>
         </button>
       </nav>
       <div className="pane">

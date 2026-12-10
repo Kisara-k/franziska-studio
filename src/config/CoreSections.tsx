@@ -24,18 +24,21 @@ export function General() {
       <section className="section">
         <h2>Window and background</h2>
         <Setting
-          title="Keep running when the window is closed"
-          hint="The character, timers and reminders continue; the tray icon brings the window back. When off, closing the window quits."
+          title="Keep running when the windows are closed"
+          hint="The character, timers and reminders continue; the tray icon brings Franziska or Franziska Studio back. When off, closing the last of the two quits."
         >
           <Toggle
-            label="Keep running when the window is closed"
+            label="Keep running when the windows are closed"
             checked={general.close_to_tray}
             onChange={(v) => setGeneral({ close_to_tray: v })}
           />
         </Setting>
-        <Setting title="Show the window at start" hint="When off, the application starts in the tray.">
+        <Setting
+          title="Show Franziska at start"
+          hint="When off, Franziska starts in the tray. Starting Franziska Studio always opens Studio."
+        >
           <Toggle
-            label="Show the window at start"
+            label="Show Franziska at start"
             checked={general.show_window_on_start}
             onChange={(v) => setGeneral({ show_window_on_start: v })}
           />
@@ -44,8 +47,8 @@ export function General() {
       <section className="section">
         <h2>Quit</h2>
         <Setting
-          title="Quit Franziska Studio"
-          hint="Stops everything. Nothing fires while the application is not running."
+          title="Quit Franziska"
+          hint="Stops everything and closes both windows. Nothing fires while the application is not running."
         >
           <button className="btn" onClick={() => setQuitting(true)}>
             Quit
@@ -54,7 +57,7 @@ export function General() {
       </section>
       {quitting && (
         <Confirm
-          title="Quit Franziska Studio?"
+          title="Quit Franziska?"
           confirmLabel="Quit"
           onClose={() => setQuitting(false)}
           onConfirm={() => op("shell.quit")}

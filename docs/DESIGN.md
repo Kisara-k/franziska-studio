@@ -11,31 +11,33 @@ later, and are bound only by the consistency and usability requirements below. N
 grouping may be refined as long as every responsibility listed here stays represented and reachable.
 
 ## Surfaces
-All surfaces belong to one application and share its state, services and agent (R18, N10). There is
-one primary window and one configuration window; the other surfaces are lightweight and independent
-of them. There is no widget-hosting dashboard and no further full window per logical function.
+All surfaces belong to one application and share its state, services and agent (R18, N10). There
+are two full windows, each started, used and closed without the other: **Franziska**, the agent
+window (below: the primary window), and **Franziska Studio**, the Studio window (below: the
+configuration window). The other surfaces are lightweight and independent of them. There is no widget-hosting dashboard and no further full window per logical function.
 Dialogs and contextual panels are used only where a task benefits (editing an item, confirming an
 action). Both full windows draw their own title bar in the application theme (move, double-click to
 maximize, minimize, maximize or restore, close) instead of the system one.
 
 | Id | Surface | Form | Purpose and interaction | Requirements |
 |---|---|---|---|---|
-| U1 | Primary window | One normal window | Hosts the main workspace (below) and the shared panels U6 and U7. All persistent management and agent interaction happen here. | R18 |
-| U1a | Configuration window | One normal, non-modal window beside the primary window | Hosts the configuration workspace. Opened from links, the tray, Ctrl+, or a shortcut, at the requested section; closing it hides it with unapplied changes kept. Both windows stay usable while it is open. | R18 |
+| U1 | Primary window (Franziska) | One normal window | Hosts the main workspace (below) and the shared panels U6 and U7: conversation, everyday interaction and the application's functions. Started by `franziska.exe` or from the tray; usable with Studio closed. | R18 |
+| U1a | Configuration window (Franziska Studio) | One normal, non-modal window of its own | Hosts the configuration workspace: configuring the agent, managing what it can do and looking into how it works. Started by `franziska-studio.exe`, which opens it without the primary window, or opened from links, the tray, Ctrl+, or a shortcut, at the requested section; closing it hides it with unapplied changes kept. On the taskbar it is an entry of its own. | R18 |
 | U2 | Desktop character | Independent, small character surface | Optional visible presence, expression and interaction. Hide and show without affecting the agent or services; opens conversation or quick controls. A 3D character can be shown in full body; its window takes the pointer only where the character, the orb, the controls or the bubble are, and passes clicks elsewhere to what is behind. The orb, when on, sits above the character or stands in its place and shows idle, listening, thinking, speaking, an action starting and an action failing. | R12 |
 | U3 | Quick interaction | Lightweight summonable surface | Short text or voice commands and responses without the primary window; same agent, conversation and services. Dismissing it loses no unrelated work. | R10, R14 |
 | U4 | Shortcut wheel | Transient gesture or shortcut surface | Direct configurable actions or agent entry points; dismisses cleanly. A denied or unavailable action says why and offers a path to its configuration. Not a management surface. | R14 |
 | U5 | Widgets | Small optional persistent or floating surfaces | Timer, next task or plan, habit progress and other glanceable controls, each shown or hidden individually; shared state and links to the owning destination. | R14 |
 | U6 | Notifications and reminders | Shared panel in the primary window, plus OS or lightweight delivery | Create, edit and cancel reminders; attention, pending, due and completion states; snooze and dismiss; history. Never a new full window for ordinary notification management. | R15 |
 | U7 | Background operations | Shared panel in the primary window | Status, actionable errors, cancellation and details of background jobs; linked from the initiating feature. | R18 |
-| U8 | System tray | OS surface | Show or hide the primary window, core quick controls, status and quit; makes the background lifecycle clear. | R18 |
+| U8 | System tray | OS surface | Show or hide the primary window, open Franziska Studio, core quick controls, status and quit; makes the background lifecycle clear. With "keep running" off, the application ends when the last of the two full windows is closed. | R18 |
 
 ## Primary window
 
 ### Two workspaces
 The application presents two workspaces, the main workspace in the primary window and the
 configuration workspace in the configuration window. They are two interfaces of one application,
-not two applications: they share the same state, services, agent and interface vocabulary.
+not two applications: they share the same state, services, agent and interface vocabulary, and
+neither needs the other to be open.
 
 - **Main workspace**: being with and talking to the character, and, through the extensions, managing
   personal activities and records and using the application's functional capabilities (destinations
@@ -150,9 +152,11 @@ can be configured independently of one another: changing one never changes anoth
 - **U2 to U5, U8.** Each acts on the same state as the primary window and links to the owning
   destination or configuration section instead of holding a copy. Showing, hiding or closing any
   of them, or the primary window itself, stops no background work while the application runs.
-- **Internal workings (R18)** are shown in the Studio window (U1 with U1a), opened on demand beside
-  what they explain: a reply's context and operations in P03, memory and its history in P11, rules
-  and their runs in P12, schedule and jobs in U7, system health in C12. U2 to U5 show none of them.
+- **Internal workings (R18)** are shown in Franziska Studio (U1a). U2 to U5 show none of them.
+  [open, for M18's plan] Before the two windows were separated the places named were beside what
+  they explain: a reply's context and operations in P03, memory and its history in P11, rules and
+  their runs in P12, schedule and jobs in U7, system health in C12. P03, P11 and P12 are in the
+  primary window, so M18 settles what moves to Studio and what only links to it.
 
 ## Interaction behavior and states
 - **Authoritative results.** The actual status and result of an operation are shown separately from

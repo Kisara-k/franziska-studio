@@ -14,7 +14,7 @@ The character is not a decorative chatbot attached to a task manager, and its pe
 * Personal: conversation and assistance account for relevant preferences, history, goals, current circumstances and reported wellbeing; casual conversation, quiet company and reflection are legitimate uses in their own right.
 * Natural: describe an intention and have the application's real capabilities available without unnecessary navigation.
 * Useful: as extensions arrive, manage tasks, time, plans, routines, wellbeing and shortcuts directly or through the character, even when no model is available.
-* Convenient: use the primary window for management and configuration, quick interaction surfaces for immediate needs and the desktop presence where appropriate.
+* Convenient: use Franziska for conversation and everyday work, Franziska Studio for configuration and management, quick interaction surfaces for immediate needs and the desktop presence where appropriate.
 
 For example, the user might greet the character in the morning, talk through how they slept, and later, once the planning and timer extensions exist, ask it to adapt the day's plan, start a focus session through a shortcut, receive a completion notification and discuss how the day went. These are connected experiences with one character in one application, not independent assistants or disconnected copies of the same information.
 

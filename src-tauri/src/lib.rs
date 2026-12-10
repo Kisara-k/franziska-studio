@@ -9,6 +9,7 @@ mod embed;
 mod ext;
 mod extensions;
 mod jobs;
+mod launch;
 mod learn;
 mod memory;
 mod ops;
@@ -22,6 +23,7 @@ mod settings;
 mod shell;
 mod store;
 mod system;
+mod taskbar;
 mod voice;
 
 use crate::core::{Core, OpError};
@@ -78,16 +80,17 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(core.clone());
     extensions::start(&core);
     learn::start(&core);
-    shell::setup(app, &core)?;
+    shell::setup(app, &core, launch::requested(std::env::args()))?;
     Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        // Must be the first plugin: a second launch in the same profile focuses this one.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            shell::show_main(app);
+        // Must be the first plugin: a second launch in the same profile ends at once and this
+        // instance shows the window that launch asked for.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            shell::open(app, launch::requested(args));
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
@@ -102,7 +105,7 @@ pub fn run() {
         ])
         .setup(|app| {
             if let Err(e) = start(app) {
-                eprintln!("Franziska Studio could not start: {e}");
+                eprintln!("Franziska could not start: {e}");
                 std::process::exit(1);
             }
             Ok(())

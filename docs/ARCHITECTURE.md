@@ -79,7 +79,8 @@ are fixed at the M1 bootstrap.
 **Frontend and workspaces.** One frontend codebase serves the primary window and every lightweight
 surface, with one shared design system: components, styling, layout primitives and interaction
 patterns are reused across the main workspace, the configuration workspace and the surfaces.
-- The two workspaces ([DESIGN.md](DESIGN.md)) run in two windows (labels `main` and `config`) of
+- The two workspaces ([DESIGN.md](DESIGN.md)) run in two windows (labels `main`, titled
+  Franziska, and `config`, titled Franziska Studio) of
   the same frontend; the window label selects the root. Both read and change state only through
   the same capability operations and event subscriptions, against the same core services,
   persistence and agent runtime; neither keeps its own copy of application state or its own
@@ -89,9 +90,21 @@ patterns are reused across the main workspace, the configuration workspace and t
   configuration window on first use, with the request passed in an initialization script) and the
   target window's store applies the request from the broadcast `shell.open` event. The main
   workspace's navigation state is never touched by configuration.
-- Closing the configuration window hides it; its sections stay mounted with unapplied changes.
-  Timers, schedules, jobs and in-flight agent interactions are owned by the core, so no window
-  change can stop them.
+- **Two ways in, one process.** The primary window is Franziska and the configuration window is
+  Franziska Studio; each is started on its own. The core must stay single (one database
+  connection, one scheduler owner, the profile lock), so there is one host executable,
+  `franziska.exe`, and a second executable, `franziska-studio.exe`, that holds no application
+  code: it starts the host beside it with `--studio` and ends (`studio_launcher.rs`). `launch.rs`
+  reads the request, at startup from the host's own arguments and later from the arguments the
+  single-instance plugin forwards from a second launch. Started for Studio, the host shows only
+  Studio; a later launch brings its window forward (`shell::open`). Both executables come from one
+  crate, so nothing is built or styled twice.
+- On the Windows taskbar the Studio window carries its own application id and relaunch command
+  (`taskbar.rs`), so it is an entry apart from Franziska and pinning it pins the launcher.
+- Closing either full window hides it; Studio's sections stay mounted with unapplied changes.
+  With "keep running" off, the application ends when the second of the two is closed. Timers,
+  schedules, jobs and in-flight agent interactions are owned by the core, so no window change can
+  stop them.
 - The configuration workspace is self-contained: its only inputs are the section to open and
   callbacks, and it depends on the shared design system and the capability interface, not on
   main-workspace modules.
@@ -165,7 +178,8 @@ optional time window.
 
 **Profiles.** `pnpm app:dev` and the test overlay change the application identifier, which selects
 the data directory (`%APPDATA%\studio.franziska.desktop[.dev|.test]`), the credential-store service
-name and the single-instance scope. Notifications from a dev or test profile are marked.
+name, the single-instance scope and the Studio window's taskbar id. Notifications from a dev or
+test profile are marked.
 
 **Memory.** Written by two paths that share `memory::add` and its exclusion, removal and
 duplicate checks: the character saving during a chat, and background learning afterwards. A

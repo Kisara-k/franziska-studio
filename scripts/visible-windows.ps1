@@ -1,8 +1,8 @@
 # Lists the top-level windows of the running development build with their size and whether
 # Windows reports them visible. A check for surfaces whose page cannot tell (a hidden WebView
 # still reports itself visible).
-#   powershell -File scripts/visible-windows.ps1 [-ProcessName franziska-studio]
-param([string]$ProcessName = "franziska-studio")
+#   powershell -File scripts/visible-windows.ps1 [-ProcessName franziska]
+param([string]$ProcessName = "franziska")
 
 Add-Type @"
 using System;

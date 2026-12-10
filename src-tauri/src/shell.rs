@@ -2,6 +2,7 @@
 //! operations; it holds no application state of its own.
 
 use crate::core::Core;
+use crate::launch::Launch;
 use crate::{character, ops, settings};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -25,10 +26,34 @@ fn bring_forward(window: &tauri::WebviewWindow) {
     let _ = window.set_focus();
 }
 
-pub fn show_main(app: &AppHandle) {
+fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN) {
         bring_forward(&window);
     }
+}
+
+/// Shows the window a later launch asked for, while the application is already running. That
+/// request arrives on the main thread, where a window must not be created, so Studio is asked
+/// for through the same operation as a link to it.
+pub fn open(app: &AppHandle, launch: Launch) {
+    match launch {
+        Launch::Agent => show_main(app),
+        Launch::Studio => run_op(app, "shell.open", studio_request()),
+    }
+}
+
+/// A request for Studio at the place it was last left.
+fn studio_request() -> Value {
+    json!({ "workspace": "config" })
+}
+
+/// Whether one of the two full windows other than `except` is on screen.
+fn other_window_shown(app: &AppHandle, except: &str) -> bool {
+    [MAIN, CONFIG]
+        .into_iter()
+        .filter(|label| *label != except)
+        .filter_map(|label| app.get_webview_window(label))
+        .any(|window| window.is_visible().unwrap_or(false))
 }
 
 /// Whether a `shell.open` request is for the configuration workspace: named so, or its target
@@ -40,8 +65,9 @@ fn is_config_request(payload: &Value) -> bool {
             .is_some_and(|t| t.starts_with('C'))
 }
 
-/// Brings the configuration window forward, creating it at the requested place the first time.
-/// An existing window moves there itself, from the `shell.open` event it also receives.
+/// Brings the Studio window (label `config`) forward, creating it at the requested place the
+/// first time. An existing window moves there itself, from the `shell.open` event it also
+/// receives.
 fn show_config(app: &AppHandle, request: &Value) {
     if let Some(window) = app.get_webview_window(CONFIG) {
         bring_forward(&window);
@@ -53,7 +79,7 @@ fn show_config(app: &AppHandle, request: &Value) {
         .unwrap_or_default();
     let created =
         tauri::WebviewWindowBuilder::new(app, CONFIG, tauri::WebviewUrl::App("index.html".into()))
-            .title(format!("Configuration - Franziska Studio{suffix}"))
+            .title(format!("Franziska Studio{suffix}"))
             .inner_size(1000.0, 720.0)
             .min_inner_size(640.0, 480.0)
             .decorations(false)
@@ -62,8 +88,11 @@ fn show_config(app: &AppHandle, request: &Value) {
             .visible(false)
             .build();
     match created {
-        Ok(window) => bring_forward(&window),
-        Err(e) => eprintln!("could not create the configuration window: {e}"),
+        Ok(window) => {
+            crate::taskbar::mark_studio(&window, &app.config().identifier);
+            bring_forward(&window);
+        }
+        Err(e) => eprintln!("could not create the Studio window: {e}"),
     }
 }
 
@@ -92,7 +121,7 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
             let _ = app
                 .notification()
                 .builder()
-                .title(payload["title"].as_str().unwrap_or("Franziska Studio"))
+                .title(payload["title"].as_str().unwrap_or("Franziska"))
                 .body(payload["body"].as_str().unwrap_or(""))
                 .show();
         }
@@ -304,24 +333,21 @@ fn remember_position(app: &AppHandle, position: PhysicalPosition<i32>) {
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
     let app = window.app_handle();
     match (window.label(), event) {
-        (MAIN, WindowEvent::CloseRequested { api, .. }) => {
+        // Closing either full window hides it and leaves the other alone: Franziska does not
+        // need Studio open, and a change not yet applied in Studio is still there next time.
+        (MAIN | CONFIG, WindowEvent::CloseRequested { api, .. }) => {
+            api.prevent_close();
+            let _ = window.hide();
             let to_tray = app
                 .try_state::<Arc<Core>>()
                 .and_then(|core| settings::get(&core, "general").ok())
                 .and_then(|g| g["close_to_tray"].as_bool())
                 .unwrap_or(true);
-            if to_tray {
-                // The application and the character keep running; the tray brings it back.
-                api.prevent_close();
-                let _ = window.hide();
-            } else {
+            // Kept in the tray, the application and the character go on running. Otherwise
+            // it ends with the last of the two windows, not with whichever closes first.
+            if !to_tray && !other_window_shown(app, window.label()) {
                 app.exit(0);
             }
-        }
-        // Closing configuration hides it, so a change not yet applied is still there next time.
-        (CONFIG, WindowEvent::CloseRequested { api, .. }) => {
-            api.prevent_close();
-            let _ = window.hide();
         }
         // A place on another window is that window's, not one to come back to.
         (CHARACTER, WindowEvent::Moved(position)) if !crate::perch::active() => {
@@ -367,21 +393,24 @@ fn run_op(app: &AppHandle, name: &'static str, input: Value) {
     }
 }
 
-pub fn setup(app: &mut tauri::App, core: &Arc<Core>) -> tauri::Result<()> {
+pub fn setup(app: &mut tauri::App, core: &Arc<Core>, launch: Launch) -> tauri::Result<()> {
     let handle = app.handle().clone();
     let suffix = profile_suffix(&core.profile.name);
     if let Some(window) = app.get_webview_window(MAIN) {
-        let _ = window.set_title(&format!("Franziska Studio{suffix}"));
+        let _ = window.set_title(&format!("Franziska{suffix}"));
     }
     let show_at_start = settings::get(core, "general")
         .ok()
         .and_then(|g| g["show_window_on_start"].as_bool())
         .unwrap_or(true);
-    if show_at_start {
-        show_main(&handle);
+    match launch {
+        // Started for Studio: the agent window stays away until it is asked for.
+        Launch::Studio => show_config(&handle, &studio_request()),
+        Launch::Agent if show_at_start => show_main(&handle),
+        Launch::Agent => {}
     }
 
-    let open = MenuItem::with_id(app, "open", "Open Franziska Studio", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Franziska", true, None::<&str>)?;
     let talk = MenuItem::with_id(app, "talk", "Talk", true, None::<&str>)?;
     let toggle = MenuItem::with_id(
         app,
@@ -390,13 +419,13 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
-    let config = MenuItem::with_id(app, "config", "Configuration", true, None::<&str>)?;
+    let config = MenuItem::with_id(app, "config", "Open Franziska Studio", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&open, &talk, &toggle, &config, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &config, &talk, &toggle, &separator, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("tray")
-        .tooltip(format!("Franziska Studio{suffix}"))
+        .tooltip(format!("Franziska{suffix}"))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -407,7 +436,7 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>) -> tauri::Result<()> {
                 json!({ "workspace": "main", "target": "P03" }),
             ),
             "character" => run_op(app, "character.toggle", Value::Null),
-            "config" => run_op(app, "shell.open", json!({ "workspace": "config" })),
+            "config" => run_op(app, "shell.open", studio_request()),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -462,7 +491,7 @@ fn surface_window(app: &AppHandle, label: &str) -> Option<tauri::WebviewWindow> 
     }
     let (width, height) = surface_size(label);
     tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("index.html".into()))
-        .title("Franziska Studio")
+        .title("Franziska")
         .inner_size(width, height)
         .transparent(true)
         .decorations(false)

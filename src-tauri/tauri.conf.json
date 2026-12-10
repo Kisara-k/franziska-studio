@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Franziska Studio",
+  "productName": "Franziska",
   "version": "0.1.0",
   "identifier": "studio.franziska.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Franziska Studio",
+        "title": "Franziska",
         "width": 1180,
         "height": 780,
         "minWidth": 720,
