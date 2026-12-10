@@ -111,3 +111,97 @@ input[type="range"] {
 .notes li {
   margin: 2px 0;
 }
+
+/* C15 Workings: earlier wording beside the current, and a look into recent replies. */
+.workings-head {
+  align-items: center;
+}
+.workings-body {
+  min-width: 0;
+}
+.workings-meta {
+  margin-top: 0;
+}
+.history-pair {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--s3);
+  margin-top: var(--s2);
+  align-items: baseline;
+}
+.history-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.record.workings-reply {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+.workings-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 34px;
+  padding: var(--s1) var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.workings-toggle:hover {
+  background: var(--fill-hover);
+}
+.workings-toggle svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
+}
+.workings-toggle .record-title {
+  flex: 1;
+  min-width: 0;
+}
+.workings-toggle .record-meta {
+  flex: none;
+}
+.workings-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s3);
+}
+.workings-detail h3 {
+  margin-top: var(--s2);
+}
+.workings-block {
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-control);
+  background: var(--surface-raised);
+}
+.workings-block summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  cursor: default;
+}
+.workings-block summary > :first-child {
+  flex: none;
+  font-weight: 500;
+}
+.workings-pre {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  font: var(--text-sm) / 1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workings-block details > .workings-pre,
+details.workings-block > .workings-pre,
+.workings-tools {
+  margin-top: var(--s2);
+}

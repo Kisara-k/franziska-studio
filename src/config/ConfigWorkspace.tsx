@@ -6,6 +6,7 @@ import {
   Bot,
   Brain,
   Database,
+  Eye,
   Keyboard,
   LayoutGrid,
   Mic,
@@ -23,6 +24,7 @@ import { MemorySettings } from "./MemorySettings";
 import { Modules, Notifications, Permissions } from "./PolicySections";
 import { Shortcuts, Widgets } from "./UtilitySections";
 import { Voice } from "./VoiceSection";
+import { Workings } from "./Workings";
 import { Empty } from "../design/ui";
 
 interface Section {
@@ -50,6 +52,7 @@ export const sections: Section[] = [
   { id: "C10", label: "Permissions", icon: ShieldCheck, group: "System", component: Permissions },
   { id: "C11", label: "Data", icon: Database, group: "System", component: DataBackups },
   { id: "C12", label: "Diagnostics", icon: Stethoscope, group: "System", component: Diagnostics },
+  { id: "C15", label: "Workings", icon: Eye, group: "System", component: Workings },
 ];
 
 export function sectionLabel(id: string): string {
