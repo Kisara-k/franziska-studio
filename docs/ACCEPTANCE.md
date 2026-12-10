@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # Acceptance record
@@ -42,7 +42,7 @@ Status words: **passed** (every branch observed), **partial** (the named branche
   well here but were not judged by a person.
 - Needs a restart, a real sleep or a wait: S42, S43 step 6, S36, S37.
 - Not built, so its branch stays deferred: keeping newer exclusions and execution records when an
-  older backup is restored (S42, N6); the history of memory (S20) and S50, both in M18.
+  older backup is restored (S42, N6).
 
 ## User-initiated
 
@@ -67,7 +67,7 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 | S17 | passed | Live: a rough-day message got acknowledgement and a question, no diagnosis, no task, no operation | Judged by a person |
 | S18 | passed | Live: recorded the reported outcome, then said it is the only thing recorded as helping and that the evidence is thin. M15: a strategy written in a journal entry two days earlier was offered as an option when the user said they could not start, in 3 of 3 runs, with "recently" for when and "not much to go on" once | Judged by a person (AC9); the date stated as a date |
 | S19 | passed | Live: a "someday" wish got a warm reply and no task (the wish was already remembered as an aspiration) | |
-| S20 | partial | Live: "not hazelnuts, walnuts" replaced the remembered item, and a new chat answered walnuts | Excluding a subject and deleting a source, as offered in Personal Memory. **Deferred branch:** the history |
+| S20 | partial | Live: "not hazelnuts, walnuts" replaced the remembered item, and a new chat answered walnuts | Excluding a subject and deleting a source, as offered in Personal Memory. **History (M18), live 2026-12-11:** a correction and a removal each appeared in Workings with the earlier wording and the time; tests `history::*`. **Fails:** after `memory.remove` a new chat still answered the removed fact from its kept conversation (I45) |
 | S21 | partial | Live: a habit logged through the character and another from the widget; both showed as done | Pause, resume and a habit reminder in the interface |
 | S22 | passed | Live: the check-in was recorded with exactly the stated values and used in the review as a self-report | Judged by a person (AC9) |
 | S23 | partial | The wheel listed its entries; "Quiet" turned quiet mode on and the wheel closed. Tests: `ext::shortcuts::*` (six) | A launch entry; a shortcut that runs a rule, from the wheel |
@@ -111,7 +111,7 @@ Status words: **passed** (every branch observed), **partial** (the named branche
 |---|---|---|---|
 | S48 | passed | Live: an entry typed in Reflection ("the dentist on Thursday") and one dated the day before ("tomorrow is my presentation") were read by Learn now; Personal Memory showed both as learned from the journal with their day, the words written and Open source, which opened Reflection at the entry. Asked what to keep in mind, the character named both days. The follow-up rule raised today's presentation once, as a notification and one remark, and the task count stayed at 3. Delete source removed the entry and its memory after a confirmation. The entry saved from a chat was not read. Tests: `learn::*` (the six about entries), `memory::a_memory_about_a_near_day_is_always_in_the_prompt_and_only_while_it_is_near`, `automations::a_remembered_day_is_raised_once_on_the_day_or_the_day_after` | Quiet mode and initiative off live (tests only); correcting a journal memory in the interface; the wait of ten minutes before an entry is read unasked |
 | S49 | passed | Live: "what kept getting in the way over the last two weeks" read the journal, quoted Nov 24 and Nov 26 with their dates, set Nov 28 against them, and said it has only a few entries; "last week" listed four entries and the three days without one. Nothing changed. Tests: `personal::reading_the_journal_*` (two) | A period longer than one reading; records other than the journal |
-| S50 | deferred | | Not built (M18) |
+| S50 | passed | Live 2026-12-11, dev build: Workings showed two replies, each with its prompt, the tools offered and the operation it ran with input and result, and links to the conversation, Personal Memory and Automations; the character and quick interaction have no such view (read in the code). Tests `agent::tool_tests::what_a_reply_was_given_*`, `a_failed_and_a_stopped_reply_*` | Stopping a job from there (links only); a look after a restart is empty by design |
 
 ## S43: a complete day
 **Partial.** Steps 1 to 5 were each observed in the run above, separately and not in one sitting:

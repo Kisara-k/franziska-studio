@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-10
+updated: 2026-12-11
 branch: main
-history: [2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -15,8 +15,7 @@ Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 [PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 and M15 done; M16 (adoptions from the reference
 projects) has its first group built; the others wait for the owner. M17 (a character that moves
 well) is built; Live2D waits for the owner. M18 (a history of memory, and the application's workings
-visible in the Studio window) is planned: the owner's direction of 2026-12-10, so far only in the
-documents. M19 (Franziska and Franziska Studio start separately) is built and merged
+visible in the Studio window) is built, at the owner's word of 2026-12-11. M19 (Franziska and Franziska Studio start separately) is built and merged
 into `main` at the owner's word on 2026-12-10.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
@@ -58,6 +57,21 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
+- [verified by test and in the dev build, 2026-12-11] **M18 is built**
+  ([plan](plans/m18-open-workings.md),
+  [record](history/records/2026-12-11-memory-history-by-triggers.md)): table `history` (migration
+  008) is filled by triggers with wording that was replaced or removed, for memories, the profile,
+  topics and journal entries (`history.list`, `history.erase`); the core keeps what the last 20
+  replies were given and ran, in memory only (`trace.list`, `trace.get`); Studio has the section
+  C15 Workings (`src/config/Workings.tsx`). Observed live: three history entries after a correction
+  and a removal, two replies with prompt and operation, erasing one entry through its dialog.
+- [open, important] **I45**, found by that check: a memory removed with its source kept is still
+  answered in a new chat, from recall of past chats. S20 stays partial for it, so M18 is `built`,
+  not `done`. Whether "Remove" should also keep the source's messages out of recall is a change of
+  behavior for the owner to decide.
+- [not verified] Workings at a narrow window size and by keyboard alone; a topic's and a journal
+  entry's history live (tests only); the history after background learning replaced a memory
+  (test only); S38 over a real maintenance run with the history in place.
 - [verified by test and in the test build, 2026-12-10] **M19 is built**
   ([record](history/records/2026-12-10-franziska-and-studio-start-separately.md)): the primary
   window is Franziska, the configuration window is Franziska Studio, and each starts on its own.
@@ -77,10 +91,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   installer packs only the host, so an installed copy has no Studio launcher and no shortcut for
   it. Left so while nothing is built for distribution; the release folder and the two shortcuts in
   the project root are how the application is started.
-- [open, the owner's] M18's placement: R18 now puts the internal workings in Franziska Studio,
-  while DESIGN.md had them beside what they explain in the primary window (P03, P11, P12). Whether
-  memory and automations move to Studio is for the owner, in M18's plan. Both windows share one
-  icon; a Studio icon needs a drawn asset.
+- [open, the owner's] Both windows share one icon; a Studio icon needs a drawn asset.
 - Otherwise nothing. The issues found by the M15 run and the older open ones were fixed in groups on
   2026-12-01 and are under Closed in [ISSUES.md](ISSUES.md) with their commits: I1, I3, I8, I17 to
   I25, I27. `pnpm verify` passed afterwards (20 Vitest, 151 Rust tests, 2 ignored), and the
@@ -166,7 +177,11 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   `franziska.db.before-m15` (and `.before-modules`), which can be deleted. A database or backup
   from before M15 needs the same four `ALTER TABLE ... ADD COLUMN` statements, or learning stops
   silently (it swallows SQL errors). The profiles branch would need them too.
-- The dev data is as before the run: 29 chats, 8 remembered items, one journal entry (saved from a
+- [2026-12-11] The M18 check left two removed items about a favourite tea in the dev profile (they
+  block a similar memory) and dropped its app-written profile, which learning writes again. Its
+  two chats and the history entries were deleted; the dev database is now at schema 8, the test
+  database migrates on its next start.
+- The dev data is otherwise as before the M15 run: 29 chats, 8 remembered items, one journal entry (saved from a
   chat), three open tasks with none planned, no automation rule. The run's records were removed;
   the follow-up rule's run and its notification remain in the history lists.
 - No dev build and no proxy is running: both were started for the run and stopped. The test
@@ -188,7 +203,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
    whether group A's note about a repeated call is heeded.
    For M17: drag the character by hand onto a window and off again, watch the motion, and say
    whether Live2D is wanted under its license. Then measure idle use (step 3).
-   M18 starts with a plan in `plans/`, which settles how the history is stored.
+   For M18: decide I45 (should a removed memory also stay out of recall of past chats?).
 1. Start Franziska and Franziska Studio from their shortcuts and check by hand what a script
    cannot: the two taskbar entries, pinning, and Studio taking focus.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
@@ -212,8 +227,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-10 (small windows out of Alt+Tab), `pnpm verify`: one agent
-test failed on the first run (see Working tree), the second run passed.
+Last verification run: 2026-12-11 (M18), `pnpm verify` passed (57 Vitest, 185 Rust tests and 3 in
+the launcher, 2 ignored). The agent test noted under Working tree did not fail in these runs.
 
 ## Gotchas
 - The core's database is one connection behind a mutex that is not re-entrant: read settings
@@ -248,10 +263,13 @@ test failed on the first run (see Working tree), the second run passed.
   hot update: reload that window to see a change to `orb.ts`.
 - Never create a window from the single-instance callback: it runs on the main thread. A later
   launch asks for Studio through the `shell.open` operation (`shell::open`).
+- A new operation prefix must be listed in `capability.rs` (the `ALWAYS` list of its test, or
+  `module_of`), or `pnpm verify` fails. A test that removes a memory and then remembers a similar
+  one is refused by design (0.75 word overlap).
 - A new window label needs a capability file in `src-tauri/capabilities/`, or it cannot receive
   events or call `op`. `main` and `config` share `default.json`.
 - A dialog's main button must carry the classes `btn primary` inside its `actions`: Enter in a
   one-line field presses it (`src/design/ui.tsx`, `Dialog`). Do not add a separate Enter handler
   to a field in a dialog, or the action runs twice.
 - Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired, and M14,
-  R19 and C13 are reserved for profiles.
+  R19 and C13 are reserved for profiles. C15 is Workings.

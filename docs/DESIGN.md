@@ -139,6 +139,7 @@ can be configured independently of one another: changing one never changes anoth
 | C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
 | C14 | Memory | How the character comes to remember: whether new chats update memory, whether conversations and the journal are learned from in the background and between which times, and the download of the model for search by meaning. Listed with the character's other settings, after Personality. | Settings only; the remembered items are inspected and corrected in P11, which links here and is linked from here. C13 is reserved. | R13 |
 | C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. | R18, N9 |
+| C15 | Workings | Memory history: wording that was replaced or removed, newest first, beside what it says now, with Erase for one entry or all. Recent replies: the last 20 since the application started, each opening to the operations it ran with input and result, the parts of its prompt and the tools offered. Links to P11, P12, C14 and C12. | Inspection only; nothing here changes what is remembered. | R13, R18 |
 
 ## Shared panels and desktop surfaces
 - **U6 Notifications and reminders.** Distinguishes items needing attention now, scheduled
@@ -153,10 +154,9 @@ can be configured independently of one another: changing one never changes anoth
   destination or configuration section instead of holding a copy. Showing, hiding or closing any
   of them, or the primary window itself, stops no background work while the application runs.
 - **Internal workings (R18)** are shown in Franziska Studio (U1a). U2 to U5 show none of them.
-  [open, for M18's plan] Before the two windows were separated the places named were beside what
-  they explain: a reply's context and operations in P03, memory and its history in P11, rules and
-  their runs in P12, schedule and jobs in U7, system health in C12. P03, P11 and P12 are in the
-  primary window, so M18 settles what moves to Studio and what only links to it.
+  Section C15 holds what has no other home: the history of memory and the look into recent replies.
+  Memory stays in P11, rules and their runs in P12, jobs in U7 and system health in C12; C15 links
+  to them.
 
 ## Interaction behavior and states
 - **Authoritative results.** The actual status and result of an operation are shown separately from

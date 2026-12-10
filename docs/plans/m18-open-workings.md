@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: built
 milestone: M18
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # M18: open workings
@@ -9,8 +9,8 @@ updated: 2026-12-10
 A light history of what the character remembers and writes (R13), and a look into how it replied, in
 Franziska Studio (R18). Gate: S20, S38, S50.
 
-The split into Franziska (agent window) and Franziska Studio (settings, management and inspection) is
-separate work in progress. M18 takes it as given; T3 waits until it is merged.
+Built on 2026-12-11; what differs from this plan is in the
+[record](../history/records/2026-12-11-memory-history-by-triggers.md).
 
 ## Choice: how the history is kept
 

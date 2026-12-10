@@ -429,7 +429,8 @@ making anything easier to change on its own.
   and schemas (F8).
 - External workflow engine: not used; revisit only if the internal scheduler and rules prove
   insufficient.
-- History of memory and documents (R13): proposed in the plan of
-  [M18](plans/m18-open-workings.md), a small SQLite table of replaced text rather than Git.
+- History of memory and documents (R13): built as table `history`, filled by triggers (migration
+  008) and read only by `history.rs`; what recent replies were given is kept in memory by
+  `trace.rs`. See the [record](history/records/2026-12-11-memory-history-by-triggers.md).
 - At each milestone, update the actual stack, commands, key service boundaries and data and recovery
   decisions here if they changed, with measured evidence where claimed.
