@@ -396,6 +396,13 @@ fn run_op(app: &AppHandle, name: &'static str, input: Value) {
 pub fn setup(app: &mut tauri::App, core: &Arc<Core>, launch: Launch) -> tauri::Result<()> {
     let handle = app.handle().clone();
     let suffix = profile_suffix(&core.profile.name);
+    // The character is made here and not in the configuration file, because only a window
+    // made with an owner stays out of Alt+Tab.
+    crate::taskbar::prepare_small_windows();
+    small_window(&handle, CHARACTER, CHARACTER_SIZE)
+        .maximizable(false)
+        .minimizable(false)
+        .build()?;
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.set_title(&format!("Franziska{suffix}"));
     }
@@ -489,20 +496,30 @@ fn surface_window(app: &AppHandle, label: &str) -> Option<tauri::WebviewWindow> 
     if let Some(window) = app.get_webview_window(label) {
         return Some(window);
     }
-    let (width, height) = surface_size(label);
-    tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("index.html".into()))
-        .title("Franziska")
-        .inner_size(width, height)
-        .transparent(true)
-        .decorations(false)
-        .shadow(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .resizable(false)
-        .visible(false)
+    small_window(app, label, surface_size(label))
         .build()
         .map_err(|e| eprintln!("could not create the {label} surface: {e}"))
         .ok()
+}
+
+/// What the character and the lightweight surfaces share: a frameless, transparent window
+/// above the others, on neither the taskbar nor Alt+Tab, hidden until it is asked for.
+fn small_window<'a>(
+    app: &'a AppHandle,
+    label: &str,
+    (width, height): (f64, f64),
+) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    crate::taskbar::small_window(
+        tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("index.html".into()))
+            .title("Franziska")
+            .inner_size(width, height)
+            .transparent(true)
+            .decorations(false)
+            .shadow(false)
+            .always_on_top(true)
+            .resizable(false)
+            .visible(false),
+    )
 }
 
 /// The module a lightweight surface belongs to; most belong to none and are always allowed.

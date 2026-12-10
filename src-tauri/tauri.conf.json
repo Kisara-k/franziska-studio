@@ -23,21 +23,6 @@
         "visible": false,
         "resizable": true,
         "fullscreen": false
-      },
-      {
-        "label": "character",
-        "title": "Franziska",
-        "width": 260,
-        "height": 380,
-        "visible": false,
-        "transparent": true,
-        "decorations": false,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "maximizable": false,
-        "minimizable": false
       }
     ],
     "security": {

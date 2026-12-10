@@ -600,8 +600,8 @@ procedures are always sufficient; tools only automate them and are not stored in
   load and embedding times. Other tests use `embed::testing::FakeEmbedder`.
 - **Talking to the running app** from a script: `node scripts/say.mjs "<text>" [--mode private]
   [--memory off] [--thread <id>]` sends a message and prints the reply with the operations it ran.
-  `scripts/visible-windows.ps1` lists the app's windows with size, visibility and whether clicks
-  pass through, for surfaces whose page cannot tell. `scripts/check-clickthrough.ps1 -Width <w>
+  `scripts/visible-windows.ps1` lists the app's windows with size, visibility, whether clicks
+  pass through and whether Alt+Tab lists them, for surfaces whose page cannot tell. `scripts/check-clickthrough.ps1 -Width <w>
   -Height <h>` moves the pointer over the character window of that size and reports where it
   takes the pointer and where clicks pass through.
 - **A new operation** is added to its module's `ops()` list; give it `.tool(schema)` only if the

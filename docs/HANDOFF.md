@@ -141,9 +141,15 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   `journal.write` live (the model did not try it again; a test covers it).
 
 ## Working tree
-- M19 was built on `feat/separate-agent-and-studio` in the worktree
-  `.claude/worktrees/separate-agent-and-studio` and is merged into `main`. The worktree and the
-  branch are still there and can be removed (`git worktree remove`, `git branch -d`).
+- M19 is merged into `main`; its worktree and branch are removed.
+- [verified, 2026-12-10] The small windows no longer show in Alt+Tab (`taskbar.rs`, an owner
+  window). Checked in the test-profile build with `scripts/visible-windows.ps1`: the character,
+  quick interaction and the three widgets, shown, all report `alttab=False`, also after the
+  character switched click-through; Franziska reports `True`. That is the rule Alt+Tab follows,
+  read from each window; Alt+Tab itself was not pressed. The release was not rebuilt after this.
+- [open] `agent::tests::a_reply_nobody_typed_for_goes_to_the_latest_normal_chat_without_hanging`
+  failed once in `pnpm verify` and passed on the next run: it asserts the turn is still listed
+  after it was started, which a fast finish can beat. Not fixed.
 - [verified, 2026-12-10] The release in the main checkout was rebuilt (`pnpm app:build`):
   `target/release` holds `franziska.exe` (the host) and `franziska-studio.exe` (the launcher), and
   the project root has `Franziska.lnk` and `Franziska Studio.lnk` pointing at them. Neither was
@@ -205,7 +211,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-10 (M19, in its worktree), `pnpm verify`, passed.
+Last verification run: 2026-12-10 (small windows out of Alt+Tab), `pnpm verify`: one agent
+test failed on the first run (see Working tree), the second run passed.
 
 ## Gotchas
 - The core's database is one connection behind a mutex that is not re-entrant: read settings

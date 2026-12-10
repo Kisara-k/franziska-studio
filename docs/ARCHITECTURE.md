@@ -101,6 +101,9 @@ patterns are reused across the main workspace, the configuration workspace and t
   crate, so nothing is built or styled twice.
 - On the Windows taskbar the Studio window carries its own application id and relaunch command
   (`taskbar.rs`), so it is an entry apart from Franziska and pinning it pins the launcher.
+- The small windows (character, quick interaction, wheel, widgets) are on neither the taskbar nor
+  Alt+Tab: each is made in code with one never-shown window as its owner (`taskbar.rs`), which is
+  why the character is not in `tauri.conf.json`. Skipping the taskbar alone leaves them in Alt+Tab.
 - Closing either full window hides it; Studio's sections stay mounted with unapplied changes.
   With "keep running" off, the application ends when the second of the two is closed. Timers,
   schedules, jobs and in-flight agent interactions are owned by the core, so no window change can
