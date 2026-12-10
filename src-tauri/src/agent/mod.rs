@@ -321,6 +321,7 @@ pub async fn run_turn(core: &Arc<Core>, thread_id: &str, turn: ActiveTurn) {
         eprintln!("could not store the reply: {}", e.message);
     }
     core.turns.lock().unwrap().remove(thread_id);
+    crate::trace::finish(core, &turn.message_id, status);
     // A reply that is spoken keeps the speaking state until the speech worker ends it.
     if !crate::voice::on_reply_end(core) {
         presentation::set(core, Some("idle"), None);
@@ -348,6 +349,7 @@ async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(
     if let Some(note) = core.turn_notes.lock().unwrap().remove(thread_id) {
         wire.push(json!({ "role": "system", "content": note }));
     }
+    crate::trace::begin(core, thread_id, &turn.message_id, &wire, &tools);
 
     // Failed calls of this reply by fingerprint; any success clears them.
     let mut failed_calls: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
@@ -435,6 +437,7 @@ async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(
                 return Err(ProviderError::Cancelled);
             }
             let mut result = run_tool_call(core, thread_id, call, &turn.cancel).await;
+            crate::trace::operation(core, &turn.message_id, &call.name, &call.arguments, &result);
             if result["ok"] == false {
                 let times = failed_calls.entry(fingerprint(call)).or_insert(0);
                 *times += 1;

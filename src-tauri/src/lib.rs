@@ -8,6 +8,7 @@ mod core;
 mod embed;
 mod ext;
 mod extensions;
+mod history;
 mod jobs;
 mod launch;
 mod learn;
@@ -24,6 +25,7 @@ mod shell;
 mod store;
 mod system;
 mod taskbar;
+mod trace;
 mod voice;
 
 use crate::core::{Core, OpError};

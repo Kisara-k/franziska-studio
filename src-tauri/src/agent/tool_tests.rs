@@ -471,3 +471,75 @@ fn speech_and_unprompted_remarks_never_go_to_a_private_chat() {
     core.turns.lock().unwrap().clear();
     assert_eq!(crate::voice::latest_thread(&core), Some(normal));
 }
+
+fn trace_of(core: &Arc<Core>, turn: &ActiveTurn) -> Value {
+    execute(core, "trace.get", json!({ "message_id": turn.message_id })).unwrap()
+}
+
+#[test]
+fn what_a_reply_was_given_and_ran_can_be_looked_into_afterwards() {
+    let (core, _, _dir) = core();
+    let stub = script(
+        &core,
+        vec![
+            StubProvider::call("task_create", json!({ "title": "Book dentist" })),
+            StubProvider::text("Done."),
+        ],
+    );
+    let (thread, turn) = turn_for(&core, "add a task to book the dentist");
+    tauri::async_runtime::block_on(run_turn(&core, &thread, turn.clone()));
+
+    let trace = trace_of(&core, &turn);
+    assert_eq!(trace["status"], "complete");
+    // Exactly the first request, not what tool use added to it later.
+    assert_eq!(trace["messages"], json!(stub.requests.lock().unwrap()[0]));
+    assert!(
+        trace["tools"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("task_create"))
+    );
+    assert_eq!(trace["operations"][0]["tool"], "task_create");
+    assert_eq!(trace["operations"][0]["input"]["title"], "Book dentist");
+    assert_eq!(trace["operations"][0]["result"]["ok"], true);
+
+    let list = execute(&core, "trace.list", Value::Null).unwrap();
+    assert_eq!(list[0]["thread_title"], "t");
+    assert_eq!(list[0]["operations"], 1);
+}
+
+#[test]
+fn a_failed_and_a_stopped_reply_are_kept_too_and_go_with_their_chat() {
+    let (core, _, _dir) = core();
+    script(&core, vec![Err(ProviderError::Rejected("no".into()))]);
+    let (failed_thread, failed) = turn_for(&core, "hello");
+    tauri::async_runtime::block_on(run_turn(&core, &failed_thread, failed.clone()));
+    assert_eq!(trace_of(&core, &failed)["status"], "failed");
+
+    *core.provider_override.lock().unwrap() = Some(Arc::new(StubProvider {
+        hang: true,
+        ..Default::default()
+    }));
+    let (stopped_thread, stopped) = turn_for(&core, "tell me a long story");
+    let cancel = stopped.cancel.clone();
+    tauri::async_runtime::block_on(async {
+        let run = run_turn(&core, &stopped_thread, stopped.clone());
+        let stop = async {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            cancel.cancel();
+        };
+        tokio::join!(run, stop);
+    });
+    assert_eq!(trace_of(&core, &stopped)["status"], "cancelled");
+
+    execute(&core, "thread.delete", json!({ "id": stopped_thread })).unwrap();
+    let left = execute(&core, "trace.list", Value::Null).unwrap();
+    assert_eq!(left.as_array().unwrap().len(), 1);
+    assert_eq!(left[0]["message_id"], failed.message_id);
+    let gone = execute(
+        &core,
+        "trace.get",
+        json!({ "message_id": stopped.message_id }),
+    );
+    assert_eq!(gone.unwrap_err().code, "not_found");
+}

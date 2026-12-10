@@ -407,6 +407,7 @@ fn op_thread_delete(core: &Arc<Core>, input: Value) -> OpResult {
     if changed == 0 {
         return Err(OpError::not_found("The conversation"));
     }
+    crate::trace::forget_thread(core, &input.id);
     core.emit(
         "conversation.changed",
         json!({ "thread_id": input.id, "deleted": true }),

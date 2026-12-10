@@ -468,6 +468,9 @@ fn op_delete_source(core: &Arc<Core>, input: Value) -> OpResult {
             [&id],
         )?;
     }
+    if !journal {
+        crate::trace::forget_thread(core, &id);
+    }
     forget_from_profile(core);
     core.emit("memory.changed", json!({}));
     if journal {

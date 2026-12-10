@@ -283,6 +283,8 @@ mod tests {
             "plan",
             "shortcut",
             "automation",
+            "history",
+            "trace",
         ];
         for op in crate::ops::registry() {
             let prefix = op.name.split('.').next().unwrap();

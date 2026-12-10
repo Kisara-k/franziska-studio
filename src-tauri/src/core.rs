@@ -84,6 +84,8 @@ pub struct Core {
     /// Whether an enabled automation rule waits for something the user does. When set, a
     /// successful change wakes the scheduler so the rule runs at once.
     pub event_rules: std::sync::atomic::AtomicBool,
+    /// What the last few replies were given, in memory only. See `trace`.
+    pub traces: Mutex<std::collections::VecDeque<crate::trace::Trace>>,
 }
 
 impl Core {
@@ -111,6 +113,7 @@ impl Core {
             embed_installing: Default::default(),
             learning: Default::default(),
             event_rules: Default::default(),
+            traces: Default::default(),
         })
     }
 

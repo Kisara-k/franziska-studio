@@ -74,6 +74,8 @@ pub fn registry() -> &'static [OpDef] {
         all.extend(crate::voice::ops());
         all.extend(crate::memory::ops());
         all.extend(crate::learn::ops());
+        all.extend(crate::history::ops());
+        all.extend(crate::trace::ops());
         all.extend(crate::extensions::ops());
         all
     })
