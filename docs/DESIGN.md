@@ -139,7 +139,7 @@ can be configured independently of one another: changing one never changes anoth
 | C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
 | C14 | Memory | How the character comes to remember: whether new chats update memory, whether conversations and the journal are learned from in the background and between which times, and the download of the model for search by meaning. Listed with the character's other settings, after Personality. | Settings only; the remembered items are inspected and corrected in P11, which links here and is linked from here. C13 is reserved. | R13 |
 | C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. | R18, N9 |
-| C15 | Workings | Memory history: wording that was replaced or removed, newest first, beside what it says now, with Erase for one entry or all. Recent replies: the last 20 since the application started, each opening to the operations it ran with input and result, the parts of its prompt and the tools offered. Links to P11, P12, C14 and C12. | Inspection only; nothing here changes what is remembered. | R13, R18 |
+| C15 | Workings | Memory history: earlier wording that was replaced or removed, newest first, struck through above what it says now; Open leads to where the item is changed, and an entry or the whole history can be erased. Recent replies: the last 20 since the application started; a reply opens to the operations it ran (each with input and result, and a link to where what it touched is managed), the parts of its prompt and the tools offered. | For looking into what the character did, by someone who knows the application: built from the shared record list, no explanations beyond one line, nothing shown that neither informs nor leads to a control. Nothing here changes what is remembered. | R13, R18 |
 
 ## Shared panels and desktop surfaces
 - **U6 Notifications and reminders.** Distinguishes items needing attention now, scheduled
@@ -155,8 +155,8 @@ can be configured independently of one another: changing one never changes anoth
   of them, or the primary window itself, stops no background work while the application runs.
 - **Internal workings (R18)** are shown in Franziska Studio (U1a). U2 to U5 show none of them.
   Section C15 holds what has no other home: the history of memory and the look into recent replies.
-  Memory stays in P11, rules and their runs in P12, jobs in U7 and system health in C12; C15 links
-  to them.
+  Memory stays in P11, rules and their runs in P12, jobs in U7 and system health in C12; an entry
+  in C15 links to the one that manages it.
 
 ## Interaction behavior and states
 - **Authoritative results.** The actual status and result of an operation are shown separately from

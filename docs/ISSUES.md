@@ -33,7 +33,6 @@ history record.
 | I42 | refinement | The shortcut wheel is empty until shortcuts are made, so its key combination shows "No shortcuts in the wheel yet" on first use, and it cannot be operated from the keyboard it was opened with (no arrow or number keys; read in `Surfaces.tsx`). | Shortcut wheel | `7e77593` |
 | I43 | refinement | Personal Memory and the journal can be filtered by kind or not at all, not by text; a long list has to be read through. | Personal Memory, Reflection | `7e77593` |
 | I44 | refinement | Switching Memory in a new conversation before the first message creates an empty conversation in the list (read in `Conversations.tsx`, `setMemory`). "Preview a state" in Character Setup lists raw lowercase state names. | Conversations, Character Setup | `7e77593` |
-| I45 | important | A fact removed in Personal Memory ("Remove", source kept) was still answered in a new chat: recall of past chats put the two messages of its source conversation into the prompt. Removing promises only that the item is not learned again, but S20 asks that later recall honors the choice. Seen in Workings, dev build. | Conversations, Personal Memory | `f2513ab` |
 
 Not looked at in the run of 2026-12-02: a conversation with a live model, voice, dragging and
 resizing the character, narrow window sizes, the whole interface by keyboard alone, and the pages
@@ -52,6 +51,7 @@ instruction to apply the sensible practice.
 ## Closed
 | Id | Class | Observed | Fixed in |
 |---|---|---|---|
+| I45 | accepted | A fact removed in Personal Memory ("Remove", source kept) was still answered in a new chat, from its kept conversation (seen in Workings, 2026-12-11). Not a fault: "Remove" takes the derived item and says the conversation is unchanged; "Exclude" and "Delete source" are the choices that keep the subject out. M18 adds visibility and changes no behavior, so nothing was changed. | none (owner, 2026-12-11) |
 | I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `8174187`, `8cea275` |
 | I29 | important | Tab left an open dialog for the page behind it, and from there Escape no longer closed the dialog (seen in "New task": 22 presses of Tab reached the navigation). Focus now cycles inside the dialog. | the commit that adds this line |
 | I30 | important | A reminder that was refused ("That time has already passed") lost the text that had been typed. The text is kept now. | the commit that adds this line |

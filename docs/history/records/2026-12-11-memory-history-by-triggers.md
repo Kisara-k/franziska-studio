@@ -6,7 +6,7 @@ kind: decision
 summary: M18 as built; SQL triggers keep replaced and removed wording, the last 20 replies keep their prompt in memory, and a removed memory was found to be answered from its kept conversation.
 tags: [memory, history, sqlite, workings, ui]
 related: [2026-12-10-history-of-memory, 2026-12-10-personal-use-open-workings]
-commits: [f2513ab]
+commits: [f2513ab, 728663f]
 ---
 
 # The history of memory is a table filled by triggers, and recent replies are kept in memory only
@@ -38,8 +38,8 @@ proceed on 2026-12-11.
 ## Consequences
 - Erasing a history entry does not erase a removed memory's own row: that row is what stops it from
   being learned again (`memory::blocked`). The erase dialog says so.
-- "Delete source" on a journal entry puts its text into the history, as every deletion does. It
-  stays there until erased in Workings.
+- "Delete source" leaves no copy: `op_delete_source` clears the history of the entry and of what
+  was learned from it (changed the same day; first it kept the text like any deletion).
 - The app-written profile is dropped after every removal or correction (`forget_from_profile`), so
   each of those also records the profile as removed.
 - A reply that fails before a prompt exists (no provider configured) has nothing to look into.
@@ -57,3 +57,17 @@ by the history; it is I45 in [ISSUES.md](../../ISSUES.md), and S20 stays partial
 through `scripts/devtools.mjs` and `scripts/say.mjs`: remembering through the character, correcting
 and removing through operations, the three history entries, the two replies with prompt and
 operation, erasing one entry through the dialog, Escape on "Erase all".
+
+## Owner's direction, same day
+After seeing the first version the owner said: M18 is for visibility, not for changing behavior;
+visibility matters most where it gives control; the Studio section is for somewhat expert use and
+must not be cluttered or showy, nor cut down arbitrarily. What followed:
+- **I45 is accepted, nothing changed.** "Remove" takes the derived item and keeps its source, as its
+  own result text says; "Exclude" and "Delete source" keep a subject out. Recall of past chats is
+  unchanged.
+- **Workings was reduced** to the shared record list. Gone: the explanatory paragraphs, the empty
+  states with icons, the "Before / Now" grid with a filler for removed items, the status mark on
+  a finished reply, the card of general links. Added, because they lead to a control: Open on a
+  history entry, and on each operation a link to where what it touched is managed.
+- **Rejected by the assistant, not the owner:** a bare table without the application's record
+  style (the first reaction to "no clutter"); the owner asked for proportion instead.

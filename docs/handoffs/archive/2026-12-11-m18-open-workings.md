@@ -64,11 +64,13 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   topics and journal entries (`history.list`, `history.erase`); the core keeps what the last 20
   replies were given and ran, in memory only (`trace.list`, `trace.get`); Studio has the section
   C15 Workings (`src/config/Workings.tsx`). Observed live: three history entries after a correction
-  and a removal, two replies with prompt and operation, erasing one entry through its dialog.
-- [open, important] **I45**, found by that check: a memory removed with its source kept is still
-  answered in a new chat, from recall of past chats. S20 stays partial for it, so M18 is `built`,
-  not `done`. Whether "Remove" should also keep the source's messages out of recall is a change of
-  behavior for the owner to decide.
+  and a removal, two replies with prompt and operation, erasing one entry through its dialog; after the section was
+  reduced, a replaced topic, a reply with its operation and its link, and the erase dialog again.
+- [decided by the owner, 2026-12-11] M18 gives visibility and changes no behavior: **I45** (a
+  removed memory still answered from its kept conversation) is accepted, since "Remove" keeps the
+  source by design. Workings is for somewhat expert use: no clutter, nothing showy, weight on what
+  leads to a control (DESIGN.md, C15). The one behavior M18 itself would have changed was put
+  back: "Delete source" leaves no copy in the history.
 - [not verified] Workings at a narrow window size and by keyboard alone; a topic's and a journal
   entry's history live (tests only); the history after background learning replaced a memory
   (test only); S38 over a real maintenance run with the history in place.
@@ -203,7 +205,6 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
    whether group A's note about a repeated call is heeded.
    For M17: drag the character by hand onto a window and off again, watch the motion, and say
    whether Live2D is wanted under its license. Then measure idle use (step 3).
-   For M18: decide I45 (should a removed memory also stay out of recall of past chats?).
 1. Start Franziska and Franziska Studio from their shortcuts and check by hand what a script
    cannot: the two taskbar entries, pinning, and Studio taking focus.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
