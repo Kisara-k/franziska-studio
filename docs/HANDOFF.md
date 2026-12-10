@@ -146,7 +146,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   window). Checked in the test-profile build with `scripts/visible-windows.ps1`: the character,
   quick interaction and the three widgets, shown, all report `alttab=False`, also after the
   character switched click-through; Franziska reports `True`. That is the rule Alt+Tab follows,
-  read from each window; Alt+Tab itself was not pressed. The release was not rebuilt after this.
+  read from each window; Alt+Tab itself was not pressed. The release was rebuilt afterwards
+  (`pnpm app:build`, passed) and not started.
 - [open] `agent::tests::a_reply_nobody_typed_for_goes_to_the_latest_normal_chat_without_hanging`
   failed once in `pnpm verify` and passed on the next run: it asserts the turn is still listed
   after it was started, which a fast finish can beat. Not fixed.
