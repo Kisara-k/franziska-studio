@@ -71,7 +71,12 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - [not verified] M19 on the taskbar: the Studio window's own application id and relaunch command
   are set without error (`taskbar.rs`), but the taskbar entry and pinning it were not looked at.
   Whether Studio takes the focus when the launcher is started by hand (started from a script it
-  came forward without focus). The launcher's message box when the host is missing. The installer.
+  came forward without focus). The launcher's message box when the host is missing.
+- [verified, 2026-12-10] `pnpm app:build` in the worktree produced `franziska.exe` (44.7 MB) and
+  `franziska-studio.exe` (0.3 MB) in `target/release`; neither was started. [open] The NSIS
+  installer packs only the host, so an installed copy has no Studio launcher and no shortcut for
+  it. Left so while nothing is built for distribution; the release folder and the two shortcuts in
+  the project root are how the application is started.
 - [open, the owner's] M18's placement: R18 now puts the internal workings in Franziska Studio,
   while DESIGN.md had them beside what they explain in the primary window (P03, P11, P12). Whether
   memory and automations move to Studio is for the owner, in M18's plan. Both windows share one

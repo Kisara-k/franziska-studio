@@ -64,6 +64,8 @@ By the assistant, from that:
   Tauri documents a deadlock on Windows), so a later launch asks for Studio through `shell.open`.
 - M18 (open workings) was designed with workings shown beside what they explain in the primary
   window. R18 now places them in Franziska Studio; DESIGN.md marks the placement open for M18's plan.
+- The NSIS installer packs only the main binary, so it does not carry the launcher. Not addressed
+  while the application is built for the owner's use from the release folder.
 - Both windows still use the same icon. A separate Studio icon needs a drawn asset.
 
 ## Sources

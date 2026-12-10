@@ -147,7 +147,7 @@ no worse than before.
 AC14 by manual steps in a dev or test build: start Studio with nothing running (Studio alone
 opens), start Franziska (it joins the same process), start each again (its window comes forward, no
 second process stays), close each with the other open, and with "keep running" off close both (the
-application ends with the second). AC13 still holds. The packaged build has both executables.
+application ends with the second). AC13 still holds. The release build has both executables.
 
 ## Outside the milestones
 Work that verifies or tends what is built instead of building it. None of it has a gate or an end
