@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-07
+updated: 2026-12-10
 branch: main
-history: [2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -14,7 +14,9 @@ at each handoff (git keeps earlier versions). Durable decisions go to `docs/hist
 Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 [PLAN.md](PLAN.md): M1 to M8 built, M11 to M13 and M15 done; M16 (adoptions from the reference
 projects) has its first group built; the others wait for the owner. M17 (a character that moves
-well) is built; Live2D waits for the owner.
+well) is built; Live2D waits for the owner. M18 (a history of memory, and the application's workings
+visible in the Studio window) is planned: the owner's direction of 2026-12-10, so far only in the
+documents.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -150,6 +152,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
    whether group A's note about a repeated call is heeded.
    For M17: drag the character by hand onto a window and off again, watch the motion, and say
    whether Live2D is wanted under its license. Then measure idle use (step 3).
+   M18 starts with a plan in `plans/`, which settles how the history is stored.
 1. Rebuild the release (`pnpm app:build`): the installed executable is from before M15.
 2. Use the packaged build and note what breaks or annoys, especially whether what the journal
    taught the character helps over weeks; watch the character's motion and drag and resize it by hand.
@@ -161,8 +164,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 
 ## Blockers and open questions
 - None blocking. Open by choice: whether a better model with authored animations should become
-  the suggested character; whether to take up the researched direction of a Claude engine for
-  demanding actions ([directions/claude-engine.md](directions/claude-engine.md)).
+  the suggested character; whether to take up a [possible direction](directions/README.md) (a Claude
+  engine for demanding actions, an agent that extends the application).
 
 ## Relevant files and records
 - Plan: [PLAN.md](PLAN.md); finished plans in [plans/archive/](plans/archive/README.md).

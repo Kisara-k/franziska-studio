@@ -24,3 +24,4 @@ For example, the user might greet the character in the morning, talk through how
 2. Personality, character appearance, voice, character initiative and operational policy have distinct responsibilities. A personality may be tied to a character or independent of it; changing presentation must not change the correctness or authority of actions. The user can independently configure or disable the relevant experiences.
 3. Personal understanding should improve assistance across the application, not be confined to one page. Use relevant context selectively, distinguish observations from interpretations and support correction and deletion.
 4. Proactive assistance should respond to meaningful events and circumstances.
+5. The application is made for its owner's own use, so its workings are open to them: they can see and control what happens inside it and how the character's understanding has changed over time, in the Studio window and out of the character's way.

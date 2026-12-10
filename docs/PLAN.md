@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Plan
@@ -40,12 +40,13 @@ new milestone takes the next unused number.
 | M15 | Help from what the character already knows: journal memory, dated follow-ups, lighter plans, answers about a period | R06, R11, R13 | M7, M8, M12 | done ([evidence](history/records/2026-12-01-journal-memory.md), [gate](ACCEPTANCE.md)) | [m15-journal-memory](plans/archive/m15-journal-memory.md) |
 | M16 | Adoptions from the reference projects: a turn that fails less, initiative that backs off, a budgeted prompt, a cheaper character at rest | R10, R11, R12; changes to R11 and R18 need the owner's agreement | M1 to M8 | in progress: group A (a turn that fails less) built and tested on 2026-12-02; the other groups wait for the owner | [m16-reference-adoptions](plans/m16-reference-adoptions.md) |
 | M17 | A character that moves well: behavior apart from rendering, eased motion, moods with a body, carrying and sitting on windows, a full-body built-in 2D character | R12, N9 | M3, M13 | built on 2026-12-02 ([evidence](history/records/2026-12-02-character-behavior-apart-from-rendering.md), [2D character](history/records/2026-12-02-built-in-character-from-a-sprite-sheet.md)); Live2D waits for the owner | [m17-avatar-behavior](plans/m17-avatar-behavior.md) |
+| M18 | Open workings: a history of what the character remembers and writes, and the application's workings visible and manageable in the Studio window | R13 (history), R18 (internal workings) | M8, M12 | planned | |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
 [SCENARIOS.md](SCENARIOS.md) requires; the [acceptance record](ACCEPTANCE.md) holds them); `done`
 (gate run and its results recorded where the link points); `set aside`; `moved out` (no longer a
-milestone; the row says where it went). No milestone is waiting to start. Each milestone leaves the repository working and demonstrable.
+milestone; the row says where it went). Each milestone leaves the repository working and demonstrable.
 
 ## Sequencing rules
 - M1 to M4 together are the character; no extension is a prerequisite for any of them. M2, M3 and
@@ -137,6 +138,10 @@ Journal entries become a memory source, topics can be followed up on their day, 
 proposed lighter plan and questions about a period are answered from records. Scenarios: S06, S09,
 S18, S45, S46, S48, S49.
 
+### M18: open workings
+Scenarios: S20 (with its history), S38 (forgetting still holds) and S50, with idle use and reply time
+no worse than before.
+
 ## Outside the milestones
 Work that verifies or tends what is built instead of building it. None of it has a gate or an end
 state, and none of it blocks a milestone from starting.
@@ -155,6 +160,6 @@ the design where use contradicts it.
 ### Personal-use readiness
 Before relying on a build with real personal data (normally right after M1): a
 launchable build that needs no development server, isolated personal, dev and test data, backup and
-restore verified in isolation, correct tray, quit and restart behavior, and a tested update and
-recovery procedure. Keep a known working release and a compatible backup. Repeat the affected
-checks whenever persistent data, migrations, packaging or background behavior change.
+restore verified in isolation, and correct tray, quit and restart behavior. Keep a known working
+release and a backup it can read. Repeat the affected checks whenever persistent data, packaging or
+background behavior change.

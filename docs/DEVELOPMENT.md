@@ -40,7 +40,7 @@ run only the focused check for what changed. Report which checks ran and which d
 | Behavior or feature | One check per acceptance criterion it serves (each AC in [SPEC.md](SPEC.md) names its own); run the application when the behavior is only visible at runtime or in the UI |
 | Refactor | Existing tests unchanged and passing; build and type-check |
 | Dependency, build or configuration change | Clean build, full test run, lint |
-| Shared code, public interface, data format or migration (high regression risk) | Tests of every caller or consumer, a compatibility or migration check, and the full test run |
+| Shared code, public interface, data format or migration (high regression risk) | Tests of every caller or consumer, a check of any converted data, and the full test run |
 | Performance-sensitive change | A benchmark only when SPEC states a performance requirement or the change touches a path that has a recorded baseline; compare against the baseline with a stated tolerance |
 
 Do not invent benchmark or load-test requirements the specification does not have.
@@ -592,7 +592,6 @@ procedures are always sufficient; tools only automate them and are not stored in
 - **A new operation** is added to its module's `ops()` list; give it `.tool(schema)` only if the
   character should be able to use it, and `Risk::Confirm` plus `.target(...)` if it is consequential.
   A new table is a new file in `src-tauri/migrations/`, appended to `MIGRATIONS` in `store.rs`.
-  Until the application is distributed, build no backward compatibility or data ingestion into it:
-  a schema may be changed in its existing file, and existing local and test data is converted in
-  place, by a one-off script or otherwise. From distribution on, shipped migrations are never
-  edited.
+  While the application is for personal use ([SPEC.md](SPEC.md), "Out of scope"), build no backward
+  compatibility or data migration into it: a schema may be changed in its existing file, and
+  existing local and test data is converted in place, by a one-off script or otherwise.

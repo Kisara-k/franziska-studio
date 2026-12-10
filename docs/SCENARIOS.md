@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Observable acceptance scenarios S01 to S49. Each states a situation and the result a person or a test
+Observable acceptance scenarios S01 to S50. Each states a situation and the result a person or a test
 must be able to observe. They are expected behavior, not test results. Which scenarios a milestone
 must pass is set by the gates in [PLAN.md](PLAN.md); which requirement each one represents is in the
 Scenario column of [SPEC.md](SPEC.md). How the application produces these results is in
@@ -46,7 +46,7 @@ character fails.
 | S17 | Seek emotional support | Listening or advice according to the support preference. No productivity goal imposed, no diagnosis, no unrequested action. |
 | S18 | Ask what helped before | Previously reported strategies and their outcomes, with uncertainty stated when evidence is thin. Choices are offered, not a clinical conclusion. |
 | S19 | Mention a personal aspiration | It is clarified or saved as an aspiration or a memory, as appropriate. It does not become a task, and follow-up stays within preferences. |
-| S20 | Correct or remove something remembered | Removing a derived memory, excluding information from personalization and deleting its source are distinct, clearly scoped choices. Later recall and reprocessing honor the choice even when the source is kept. |
+| S20 | Correct or remove something remembered | Removing a derived memory, excluding information from personalization and deleting its source are distinct, clearly scoped choices. Later recall and reprocessing honor the choice even when the source is kept. The history shows the user what was remembered before and what changed, and when; the character does not use it. |
 | S21 | Create and adjust a habit | Recurrence, pause, resume and completion are stored. A paused habit is not a failure. Reminders follow the rules. |
 | S22 | Record a wellbeing or activity outcome | Saved with its date and source and usable in later reviews. No medical inference. |
 | S23 | Run a deterministic action from the shortcut wheel | The action runs without a model, including opening a configured application or location, and the wheel dismisses. Configuration, assignment, disabling and a denied action all behave as configured. Agent and automation shortcuts take their own authorized paths. |
@@ -84,12 +84,13 @@ character fails.
 | S46 | Use a private chat | Nothing from it reaches long-term memory and no other chat can find or reference it. It stays listed after a restart like any chat. With its memory use on it recalls remembered facts and other normal chats; with it off it recalls neither. |
 | S47 | Show the character in full body with the orb | The full-body character and the orb follow idle, listening, thinking and speaking; the orb alone works without a 3D model; replacing the model changes nothing else; the orb follows the system's reduced-motion setting unless the owner chooses its motion (lively, gentle, still); a wave shows the open palm to the viewer and a hop leaves the feet planted except in the air. |
 
-## Using what is already recorded (S48, S49)
+## Using and inspecting what is recorded (S48 to S50)
 
 | Id | Situation | Expected result |
 |---|---|---|
 | S48 | Write in the journal about something coming on a particular day | It is remembered with the entry as its source, can be corrected or removed, and the character raises it around that day within initiative and quiet settings. No task is created. An entry written from a chat is not learned from its text. |
 | S49 | Ask what kept getting in the way over a period | An answer from the journal entries and records of that period that quotes what it relies on and says what is missing or was not read. Nothing changes. |
+| S50 | Look into why the character replied or acted as it did | The Studio window shows what the character was given and the operations it ran, with their inputs and results, and leads to the memory, rule or job involved, where it can be changed or stopped. The desktop character and quick interaction show none of it. |
 
 ## S43: a complete day
 

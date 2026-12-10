@@ -17,9 +17,9 @@ Windows-first, local-first desktop character: a context-aware agent with persona
 
 ## Rules
 - Requirements and acceptance criteria only in `docs/SPEC.md`, design in `docs/ARCHITECTURE.md` and `docs/DESIGN.md` (UI); link, don't restate. Never commit design files (`.fig`, mockups, `design/`); commit app screenshots to `docs/screenshots/`.
-- Meaningful change: follow `docs/DEVELOPMENT.md` (instruction edits: merge, don't append; check budget). Over 3 substantive files: plan first. Over 3 relevant files: delegate read-only exploration.
+- Meaningful change: follow `docs/DEVELOPMENT.md` (instruction edits: merge, don't append; check budget). Over 3 substantive files: plan first. Over 3 relevant files: delegate exploration.
 - Done means the check ran; report command and result. Label claims verified, reported, proposed or unknown.
-- Until distribution: no upgrade or import code in the app; convert local and test data in place.
+- Personal use until told otherwise: no code for distribution, compatibility or migration; convert data in place.
 - Commit, branch and merge locally without asking; never push unasked; leave pushed commits intact.
 - Record decisions and failed approaches in `docs/history/`. Update `docs/HANDOFF.md` before stopping; on resuming, read it and check `git status`.
 

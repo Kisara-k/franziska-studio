@@ -354,9 +354,8 @@ and released safely on shutdown or crash.
 ## Runtime and deployment
 - A normal launchable packaged build, independent of a development server, is required before
   personal use (personal-use readiness gate in [PLAN.md](PLAN.md)).
-- Before updating a personal build: create a consistent backup, test migrations against representative
-  existing schema and data in isolation, and document the recovery path. An older binary is not assumed
-  to read a newer schema; fall back only with a compatible data copy or verified recovery procedure.
+- Before updating a personal build whose schema changed: create a backup, then convert the data in
+  place. An older binary is not assumed to read a newer schema; to go back, restore the backup.
 - Keep a known working release and use Git tags or worktrees for experiments.
 
 ## Significant design decisions
@@ -413,5 +412,10 @@ making anything easier to change on its own.
   and schemas (F8).
 - External workflow engine: not used; revisit only if the internal scheduler and rules prove
   insufficient.
+- History of memory and documents (R13), to settle in the plan of M18. Proposed: SQLite stays the
+  authority, and a Git repository in the profile's data folder keeps a text copy, committed in the
+  background after a change; a worktree only if a change is to be reviewed before it takes effect.
+  Open: which documents it covers, whether backups include it, and whether deleting a source also
+  erases it from the history.
 - At each milestone, update the actual stack, commands, key service boundaries and data and recovery
   decisions here if they changed, with measured evidence where claimed.

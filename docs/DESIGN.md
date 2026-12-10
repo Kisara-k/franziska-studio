@@ -113,7 +113,7 @@ destinations, not management interfaces of their own.
 | P08 | Goals | Goals and aspirations, milestones, progress, links to plans, tasks and reflections. | Long-horizon intent, not just projects. | R07 |
 | P09 | Reviews | Periodic reviews, trends, evidence and cross-domain observations; drill into records. | Derived interpretation, not raw activity logging. | R08 |
 | P10 | Activity History | Chronological activity and work sessions, filters, resumption links; capture status with pause and resume; deletion of records. | Factual history separate from derived reviews; no full screen archive. The opt-in for observing activity is in C10. | R09 |
-| P11 | Personal Memory | Inspect facts, preferences, temporary context and interpretations with sources and freshness; correct or remove derived memories, exclude from personalization or delete sources where supported; explain the scope of each choice. | Personal understanding is not raw conversation history or task state. Each item says how it came to be remembered (entered by you, saved during the chat, learned from a conversation, learned from your journal), shows the day it is about when it has one, and opens or deletes its source, a conversation or a journal entry (Reflection opens at that entry). The profile can be read and written here, and background learning shows its state, its last result and a way to run or retry it. | R13 |
+| P11 | Personal Memory | Inspect facts, preferences, temporary context and interpretations with sources and freshness; correct or remove derived memories, exclude from personalization or delete sources where supported; explain the scope of each choice. | Personal understanding is not raw conversation history or task state. Each item says how it came to be remembered (entered by you, saved during the chat, learned from a conversation, learned from your journal), shows the day it is about when it has one, and opens or deletes its source, a conversation or a journal entry (Reflection opens at that entry). The profile can be read and written here, and background learning shows its state, its last result and a way to run or retry it. A history shows what was added, changed or removed in memory and in the documents the character wrote, when, and the earlier wording. | R13 |
 | P12 | Automations | Trigger, condition and action editing, enable and pause, authorized scope, recent results and links to their jobs in U7. | Durable rules, not character initiative. Shortcut assignment is in C07 and links here; rule editing is not repeated there. | R16 |
 
 ## Configuration workspace
@@ -136,7 +136,7 @@ can be configured independently of one another: changing one never changes anoth
 | C10 | Permissions | Global permission and confirmation policy for agent and unattended actions. | Records themselves are inspected and corrected in P10 and P11. Privacy and disclosure controls are not part of this section; they are set aside in [DEFERRED.md](DEFERRED.md). | R09, R18, N2 |
 | C11 | Data | Data profile and location, creating and verifying backups, restore, the review required after a restore before background execution resumes, data controls. | States plainly what a backup covers and what deletion can and cannot reach. | R18, N6 |
 | C14 | Memory | How the character comes to remember: whether new chats update memory, whether conversations and the journal are learned from in the background and between which times, and the download of the model for search by meaning. Listed with the character's other settings, after Personality. | Settings only; the remembered items are inspected and corrected in P11, which links here and is linked from here. C13 is reserved. | R13 |
-| C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. Shows no more private content than the logs hold. | R18, N9 |
+| C12 | Diagnostics | Application version, active data profile, health of the model connection, speech engines, character renderer, scheduler and modules, access to logs, measured resource use where available. | Inspection and troubleshooting; job status and cancellation stay in U7. | R18, N9 |
 
 ## Shared panels and desktop surfaces
 - **U6 Notifications and reminders.** Distinguishes items needing attention now, scheduled
@@ -150,6 +150,9 @@ can be configured independently of one another: changing one never changes anoth
 - **U2 to U5, U8.** Each acts on the same state as the primary window and links to the owning
   destination or configuration section instead of holding a copy. Showing, hiding or closing any
   of them, or the primary window itself, stops no background work while the application runs.
+- **Internal workings (R18)** are shown in the Studio window (U1 with U1a), opened on demand beside
+  what they explain: a reply's context and operations in P03, memory and its history in P11, rules
+  and their runs in P12, schedule and jobs in U7, system health in C12. U2 to U5 show none of them.
 
 ## Interaction behavior and states
 - **Authoritative results.** The actual status and result of an operation are shown separately from
