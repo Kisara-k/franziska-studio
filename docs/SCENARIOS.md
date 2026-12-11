@@ -34,7 +34,7 @@ character fails.
 | S05 | Replace the character or the voice | Only the selected one changes, after a preview. Personality, history and operations are unchanged. |
 | S06 | Change personality and support preferences | Wording and approach change. Results, permissions, character and voice do not. |
 | S07 | Break a broad objective into tasks | Proposed steps that respect relevant goals and constraints. The user can adjust or reject them before anything is saved; approved tasks appear in Tasks and Planner. |
-| S08 | Ask what to do next | A recommendation with its reasons, drawn from tasks, time, priorities and recent wellbeing. It may recommend rest. The plan is not changed. |
+| S08 | Ask what to do next | A recommendation with its reasons, drawn from tasks, time, priorities and what the user has said about how they are. It may recommend rest. The plan is not changed. |
 | S09 | Adapt the plan after poor sleep or a schedule change | A proposal that respects constraints and distinguishes what was just reported from old records. Approved changes appear in Today and Planner. |
 | S10 | Create, edit or complete a task, directly or through the character | Both ways perform the same operation and the result appears in Today, Tasks and Planner. Repeating the same execution creates no duplicate; a deliberately new request may create a similar task. |
 | S11 | Start a focus session | A real, persisted session starts, optionally linked to a task, and shows on every surface. A text acknowledgement alone is a failure. |
@@ -48,7 +48,7 @@ character fails.
 | S19 | Mention a personal aspiration | It is clarified or saved as an aspiration or a memory, as appropriate. It does not become a task, and follow-up stays within preferences. |
 | S20 | Correct or remove something remembered | Removing a derived memory, excluding information from personalization and deleting its source are distinct, clearly scoped choices. Later recall and reprocessing honor the choice even when the source is kept. The history shows the user what was remembered before and what changed, and when; the character does not use it. |
 | S21 | Create and adjust a habit | Recurrence, pause, resume and completion are stored. A paused habit is not a failure. Reminders follow the rules. |
-| S22 | Record a wellbeing or activity outcome | Saved with its date and source and usable in later reviews. No medical inference. |
+| S22 | Record something tried and how it went | Saved with its date and source and offered later as an option. No medical inference. |
 | S23 | Run a deterministic action from the shortcut wheel | The action runs without a model, including opening a configured application or location, and the wheel dismisses. Configuration, assignment, disabling and a denied action all behave as configured. Agent and automation shortcuts take their own authorized paths. |
 | S24 | Summon quick interaction while working | A lightweight surface with the same conversation and services. Dismissing it loses no unrelated work, and focus behavior is clear. |
 | S25 | Control the timer, next task or a habit from a widget | The change appears in the owning destination, Today and the widget. No second copy of state, and the primary window is not needed. |
@@ -64,9 +64,9 @@ character fails.
 |---|---|---|
 | S31 | A focus timer reaches completion | The session is finalized once, history and widgets update and the permitted notification appears, all without a model. A comment from the character only if enabled. |
 | S32 | A reminder or deadline becomes due | The occurrence is checked as still enabled and current, marked due and notified. Snooze and dismiss persist. Reopening the interface causes no second delivery. |
-| S33 | Prolonged work is detected | With permission, an optional break suggestion that takes duration, recent wellbeing and settings into account, or nothing. No nagging. |
+| S33 | Prolonged work is detected | With permission, an optional break suggestion that takes duration and settings into account, or nothing. No nagging. |
 | S34 | An opportunity to resume earlier work | An optional suggestion from relevant history. The user decides; nothing is launched and no plan changes. |
-| S35 | The daily briefing is due | A summary of the real schedule, tasks, routines and wellbeing, if delivery is allowed. Without a model, a plain overview where implemented. No invented schedule. |
+| S35 | The daily briefing is due | A summary of the real schedule, tasks and routines, if delivery is allowed. Without a model, a plain overview where implemented. No invented schedule. |
 | S36 | A habit reminder is due | A notification only for an enabled, incomplete, unpaused occurrence, with an optional direct action. Never again for a completed occurrence. |
 | S37 | The daily progress review is due | An optional reflection the user can defer, dismiss or record, with evidence separated from inference. |
 | S38 | Memory maintenance is due | Memory is updated from permitted sources, keeping source, date, corrections and exclusions. Forgotten information does not return after reprocessing. Tentative conclusions are not shown as facts. No visible interruption. |
@@ -79,7 +79,7 @@ character fails.
 
 | Id | Situation | Expected result |
 |---|---|---|
-| S44 | Turn modules off and on again | With Wellbeing tracking off, check-ins leave Today, Reflection, reviews, the briefing and the character's tools and context, and the journal stays. With Personal off, Habits, Reflection, Goals and Reviews, the habits widget, habit reminders and their tools are gone, while tasks, plans, timers, reminders and conversation are unaffected; the user can still change or delete those records, the character cannot. Turning Personal on restores its data and its part's previous switch. Activity history records nothing until it is turned on. |
+| S44 | Turn modules off and on again | With Personal off, Habits, Reflection, Goals and Reviews, the habits widget, habit reminders and their tools are gone, while tasks, plans, timers, reminders and conversation are unaffected; the user can still change or delete those records, the character cannot. Turning Personal on restores its data. Activity history records nothing until it is turned on. |
 | S45 | Chat with the memory switch off, then on | With the switch off nothing is added to long-term memory, during the chat or afterwards, and another chat can still find what was said. With it on, a stated fact is saved during the chat and background learning, when allowed, may add what was not saved. |
 | S46 | Use a private chat | Nothing from it reaches long-term memory and no other chat can find or reference it. It stays listed after a restart like any chat. With its memory use on it recalls remembered facts and other normal chats; with it off it recalls neither. |
 | S47 | Show the character in full body with the orb | The full-body character and the orb follow idle, listening, thinking and speaking; the orb alone works without a 3D model; replacing the model changes nothing else; the orb follows the system's reduced-motion setting unless the owner chooses its motion (lively, gentle, still); a wave shows the open palm to the viewer and a hop leaves the feet planted except in the air. |
@@ -103,7 +103,7 @@ character fails.
    Manual and agent operations share state. A reminder is snoozed and rescheduled correctly.
 4. The user changes character, voice and personality independently; tasks and timers keep working.
    Losing the network or the model is shown and breaks no local function.
-5. The user records a habit, a wellbeing check-in and a reflection. A later review uses them,
+5. The user records a habit, something that helped and a reflection. A later review uses them,
    acknowledges uncertainty and leaves saving and acting to the user. A personal follow-up is
    considered and suppressed during quiet mode.
 6. After a restart, tasks, sessions and reminders are consistent and nothing is duplicated. The user

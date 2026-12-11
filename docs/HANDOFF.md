@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-11
 branch: main
-history: [2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -57,6 +57,11 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
+- [verified by test and in the dev build, 2026-12-11] **Mood tracking is removed** at the owner's word
+  ([record](history/records/2026-12-11-mood-tracking-removed.md)): no check-ins and no Wellbeing
+  switch; the journal, habits and what helped stay. Dev and test databases converted, with
+  `franziska.db.before-mood-removal` beside each. [not verified] with a live model; the release
+  build is from before this change.
 - [verified by test and in the dev build, 2026-12-11] **M18 is built**
   ([plan](plans/m18-open-workings.md),
   [record](history/records/2026-12-11-memory-history-by-triggers.md)): table `history` (migration
@@ -228,7 +233,7 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-11 (M18), `pnpm verify` passed (57 Vitest, 185 Rust tests and 3 in
+Last verification run: 2026-12-11 (mood tracking removed), `pnpm verify` passed (57 Vitest, 182 Rust tests and 3 in
 the launcher, 2 ignored). The agent test noted under Working tree did not fail in these runs.
 
 ## Gotchas
