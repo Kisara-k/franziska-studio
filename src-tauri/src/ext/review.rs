@@ -1,8 +1,7 @@
 //! Reviews: what the records of a period show. Measured data (tasks, sessions, habit
-//! records) and self-reports (check-ins, outcomes) are kept apart, each with its count, and
+//! records) and self-reports (what was tried and how it went) are kept apart, and
 //! the caveats say what the numbers cannot support. No interpretation is computed here;
 //! interpreting is left to the user, or to the character with this evidence in front of it.
-//! A module that is off contributes nothing: its section is absent, not empty.
 
 use super::personal;
 use crate::core::{Core, OpError, OpResult, parse};
@@ -17,11 +16,6 @@ struct Input {
     days: Option<i64>,
 }
 
-fn average(values: &[f64]) -> Option<f64> {
-    (!values.is_empty())
-        .then(|| (values.iter().sum::<f64>() / values.len() as f64 * 10.0).round() / 10.0)
-}
-
 pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
     let days = days.clamp(1, 365);
     let since_instant = (Utc::now() - Duration::days(days)).to_rfc3339();
@@ -29,9 +23,6 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
     let since_date = (today - Duration::days(days - 1))
         .format("%Y-%m-%d")
         .to_string();
-    // With wellbeing tracking off, a review leaves its self-reports out, for the user's
-    // view and the character's. Read before taking the database.
-    let wellbeing_on = crate::capability::module_enabled(core, "wellbeing");
     let conn = core.db();
     let mut measured = serde_json::Map::new();
 
@@ -103,51 +94,19 @@ pub fn summary(core: &Core, days: i64) -> Result<Value, OpError> {
         measured.insert("journal_entries".into(), json!(journal_entries));
     }
 
-    let mut caveats = vec![
-        "Completed tasks and focus time count only what was recorded in this application."
-            .to_string(),
-    ];
-    let mut out = json!({
+    let outcomes: Vec<Value> = personal::outcomes(&conn)?
+        .into_iter()
+        .filter(|o| o["date"].as_str().is_some_and(|d| d >= since_date.as_str()))
+        .collect();
+    Ok(json!({
         "period": { "days": days, "from": since_date, "to": today.format("%Y-%m-%d").to_string() },
         "measured": measured,
-    });
-    if wellbeing_on {
-        let checkins = personal::checkins(&conn, days)?;
-        let numbers =
-            |key: &str| -> Vec<f64> { checkins.iter().filter_map(|c| c[key].as_f64()).collect() };
-        let (mood, energy, stress, sleep) = (
-            numbers("mood"),
-            numbers("energy"),
-            numbers("stress"),
-            numbers("sleep_hours"),
-        );
-        let outcomes: Vec<Value> = personal::outcomes(&conn)?
-            .into_iter()
-            .filter(|o| o["date"].as_str().is_some_and(|d| d >= since_date.as_str()))
-            .collect();
-        if checkins.len() < 5 {
-            caveats.push(format!(
-                "Wellbeing check-ins in this period: {}. Averages from so few are not a trend.",
-                checkins.len()
-            ));
-        }
-        if !checkins.is_empty() {
-            caveats
-                .push("Check-in values are how it felt at the moment of each report.".to_string());
-        }
-        out["self_reported"] = json!({
-            "checkins": checkins.len(),
-            "mood": { "average": average(&mood), "reports": mood.len() },
-            "energy": { "average": average(&energy), "reports": energy.len() },
-            "stress": { "average": average(&stress), "reports": stress.len() },
-            "sleep_hours": { "average": average(&sleep), "reports": sleep.len() },
-            "outcomes": outcomes,
-        });
-    }
-    caveats
-        .push("A relation between two numbers here would be a guess, not a finding.".to_string());
-    out["caveats"] = json!(caveats);
-    Ok(out)
+        "self_reported": { "outcomes": outcomes },
+        "caveats": [
+            "Completed tasks and focus time count only what was recorded in this application.",
+            "A relation between two numbers here would be a guess, not a finding.",
+        ],
+    }))
 }
 
 fn op_summary(core: &Arc<Core>, input: Value) -> OpResult {
@@ -163,7 +122,7 @@ pub fn ops() -> Vec<OpDef> {
     vec![
         OpDef::new(
             "review.summary",
-            "What the records of the last days show: measured data and the user's self-reports, kept apart, with caveats. Self-reports are included only while wellbeing tracking is on. Use it for feedback on productivity, routines or wellbeing; say what is recorded and what is your interpretation, and do not judge the person by output.",
+            "What the records of the last days show: measured data and the user's self-reports, kept apart, with caveats. Use it for feedback on productivity or routines; say what is recorded and what is your interpretation, and do not judge the person by output.",
             Risk::Read,
             op_summary,
         )
@@ -182,48 +141,15 @@ mod tests {
         let (core, _, _dir) = core();
         let task = execute(&core, "task.create", json!({ "title": "Ship it" })).unwrap();
         execute(&core, "task.complete", json!({ "id": task["id"] })).unwrap();
-        execute(&core, "checkin.add", json!({ "mood": 4, "energy": 2 })).unwrap();
-        execute(&core, "checkin.add", json!({ "mood": 2 })).unwrap();
+        let tried = json!({ "activity": "A walk", "helped": true });
+        execute(&core, "outcome.add", tried).unwrap();
         let habit = execute(&core, "habit.save", json!({ "name": "Walk" })).unwrap();
         execute(&core, "habit.log", json!({ "id": habit["id"] })).unwrap();
         let review = execute(&core, "review.summary", json!({ "days": 7 })).unwrap();
         assert_eq!(review["measured"]["tasks_completed"], 1);
         assert_eq!(review["measured"]["habits"][0]["days_done"], 1);
-        assert_eq!(review["self_reported"]["mood"]["average"], 3.0);
-        assert_eq!(review["self_reported"]["mood"]["reports"], 2);
-        assert_eq!(review["self_reported"]["energy"]["reports"], 1);
-        assert!(review["self_reported"]["sleep_hours"]["average"].is_null());
+        assert_eq!(review["self_reported"]["outcomes"][0]["activity"], "A walk");
         let caveats = review["caveats"].to_string();
-        assert!(
-            caveats.contains("Wellbeing check-ins in this period: 2")
-                && caveats.contains("a guess, not a finding")
-                && !caveats.contains("medical")
-        );
-    }
-
-    #[test]
-    fn a_module_that_is_off_is_absent_from_the_review_and_the_prompt() {
-        let (core, _, _dir) = core();
-        execute(&core, "checkin.add", json!({ "mood": 1, "stress": 5 })).unwrap();
-        let habit = execute(&core, "habit.save", json!({ "name": "Walk" })).unwrap();
-        assert!(crate::context::for_prompt(&core, "none").contains("wellbeing check-in"));
-        execute(
-            &core,
-            "modules.set",
-            json!({ "module": "wellbeing", "enabled": false }),
-        )
-        .unwrap();
-        // Personal stays on: the habits line remains, and no check-in rides along with it.
-        let prompt = crate::context::for_prompt(&core, "none");
-        assert!(prompt.contains("Habits still open today: Walk"), "{prompt}");
-        assert!(
-            !prompt.contains("check-in") && !prompt.contains("stress"),
-            "{prompt}"
-        );
-        let review = execute(&core, "review.summary", json!({ "days": 7 })).unwrap();
-        assert!(review.get("self_reported").is_none(), "{review}");
-        assert!(!review["caveats"].to_string().contains("check-in"));
-        assert_eq!(review["measured"]["habits"][0]["name"], "Walk");
-        let _ = habit;
+        assert!(caveats.contains("a guess, not a finding"));
     }
 }

@@ -86,7 +86,7 @@ pub enum Action {
         #[serde(default)]
         input: Value,
     },
-    /// The day as the records have it: tasks, plan, reminders, habits, last check-in.
+    /// The day as the records have it: tasks, plan, reminders, habits.
     Overview,
     /// An invitation to look at the day's review.
     Review,
@@ -505,10 +505,7 @@ fn clock_text(text: &str) -> String {
 /// The day as the records have it, in plain sentences. Personal records take part only
 /// while their module is on, and nothing is stated that is not a record.
 pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
-    let (personal_on, wellbeing_on) = (
-        module_enabled(core, "personal"),
-        module_enabled(core, "wellbeing"),
-    );
+    let personal_on = module_enabled(core, "personal");
     let plan = super::planner::summary_for_prompt(core);
     let local = at.with_timezone(&Local);
     let today = local.format("%Y-%m-%d").to_string();
@@ -573,19 +570,6 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
             .collect();
         if !open.is_empty() {
             lines.push(format!("Habits open today: {}.", open.join(", ")));
-        }
-    }
-    if wellbeing_on && let Some(latest) = personal::checkins(&conn, 1).unwrap_or_default().first() {
-        let values: Vec<String> = ["mood", "energy", "stress"]
-            .iter()
-            .filter_map(|k| latest[*k].as_i64().map(|v| format!("{k} {v}/5")))
-            .collect();
-        if !values.is_empty() {
-            lines.push(format!(
-                "Your last check-in, at {}: {}.",
-                clock_text(latest["at"].as_str().unwrap_or("")),
-                values.join(", ")
-            ));
         }
     }
     if lines.is_empty() {
@@ -714,24 +698,7 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
         }
         Action::BreakSuggestion => {
             let minutes = due.extra.parse::<i64>().unwrap_or(0);
-            let strained = module_enabled(core, "wellbeing") && {
-                let conn = core.db();
-                personal::checkins(&conn, 1)
-                    .unwrap_or_default()
-                    .first()
-                    .is_some_and(|c| {
-                        c["energy"].as_i64().is_some_and(|v| v <= 2)
-                            || c["stress"].as_i64().is_some_and(|v| v >= 4)
-                    })
-            };
-            let text = format!(
-                "You have been at it for about {minutes} minutes.{}",
-                if strained {
-                    " Your last check-in reported low energy or high stress."
-                } else {
-                    ""
-                }
-            );
+            let text = format!("You have been at it for about {minutes} minutes.");
             done(
                 "Time for a break?",
                 text.clone(),

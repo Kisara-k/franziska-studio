@@ -488,10 +488,8 @@ function ToolRow({ message: m }: { message: Message }) {
 /** What each operation the character can run is called in a conversation. */
 const OP_LABELS: Record<string, string> = {
   "activity.recent": "Look at recent activity",
-  "checkin.list": "Look at check-ins",
-  "checkin.outcome": "Record what was tried",
-  "checkin.record": "Record a check-in",
-  "checkin.what_helped": "Look at what helped before",
+  "outcome.record": "Record what was tried",
+  "outcome.list": "Look at what helped before",
   "focus.current": "Check the focus session",
   "focus.pause": "Pause the focus session",
   "focus.resume": "Resume the focus session",

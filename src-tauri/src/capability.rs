@@ -14,8 +14,6 @@ pub struct Module {
     pub key: &'static str,
     pub name: &'static str,
     pub summary: &'static str,
-    /// A part of another module: on only while that module is on as well.
-    pub parent: Option<&'static str>,
 }
 
 /// Every module the user can switch. The interface maps these keys to what it shows.
@@ -23,47 +21,33 @@ pub const MODULES: &[Module] = &[
     Module {
         key: "personal",
         name: "Personal",
-        summary: "Habits, the journal, goals and reviews.",
-        parent: None,
-    },
-    Module {
-        key: "wellbeing",
-        name: "Wellbeing tracking",
-        summary: "Check-ins on sleep, mood, energy and stress, and what helped.",
-        parent: Some("personal"),
+        summary: "Habits, the journal, what helped, goals and reviews.",
     },
     Module {
         key: "activity",
         name: "Activity history",
         summary: "Records which application and window are in front, so the character can tell what you were doing and suggest breaks. Never screen content.",
-        parent: None,
     },
 ];
 
 /// The module an operation belongs to, by the prefix of its name. `None`: always on.
 pub fn module_of(op_name: &str) -> Option<&'static str> {
     Some(match op_name.split('.').next().unwrap_or("") {
-        "habit" | "journal" | "goal" | "review" => "personal",
-        "checkin" | "outcome" => "wellbeing",
+        "habit" | "journal" | "outcome" | "goal" | "review" => "personal",
         "activity" => "activity",
         _ => return None,
     })
 }
 
-fn own_switch(core: &Core, module: &str) -> bool {
+/// Whether a module is on. A key that names no module is always on.
+pub fn module_enabled(core: &Core, module: &str) -> bool {
+    if !MODULES.iter().any(|m| m.key == module) {
+        return true;
+    }
     settings::get(core, "modules")
         .ok()
         .and_then(|s| s[module].as_bool())
         .unwrap_or(true)
-}
-
-/// Whether a module is on: its own switch, and the switch of the module it belongs to.
-/// A key that names no module is always on.
-pub fn module_enabled(core: &Core, module: &str) -> bool {
-    let Some(m) = MODULES.iter().find(|m| m.key == module) else {
-        return true;
-    };
-    own_switch(core, module) && m.parent.is_none_or(|parent| module_enabled(core, parent))
 }
 
 /// Whether the agent is offered this operation at all.
@@ -102,8 +86,8 @@ fn op_list(core: &Arc<Core>, _input: Value) -> OpResult {
             .iter()
             .map(|m| {
                 json!({
-                    "key": m.key, "name": m.name, "summary": m.summary, "parent": m.parent,
-                    "enabled": module_enabled(core, m.key), "own": own_switch(core, m.key),
+                    "key": m.key, "name": m.name, "summary": m.summary,
+                    "enabled": module_enabled(core, m.key),
                 })
             })
             .collect(),
@@ -116,35 +100,19 @@ struct SetInput {
     enabled: bool,
 }
 
-/// Switches one module. Turning on a part also turns on the module it belongs to; turning
-/// a module off leaves its parts' own switches as they are, for when it comes back.
-/// Returns every module whose state changed.
+/// Switches one module. Returns the module when its state changed.
 fn op_set(core: &Arc<Core>, input: Value) -> OpResult {
     let input: SetInput = parse(input)?;
     let Some(module) = MODULES.iter().find(|m| m.key == input.module) else {
         return Err(OpError::invalid(format!("unknown module {}", input.module)));
     };
-    let mut targets = vec![module.key];
-    if input.enabled
-        && let Some(parent) = module.parent
-    {
-        targets.push(parent);
-    }
-    let before: Vec<bool> = MODULES
-        .iter()
-        .map(|m| module_enabled(core, m.key))
-        .collect();
-    let patch: serde_json::Map<String, Value> = targets
-        .iter()
-        .map(|key| (key.to_string(), Value::Bool(input.enabled)))
-        .collect();
-    settings::patch(core, "modules", &Value::Object(patch))?;
-    let changed: Vec<&str> = MODULES
-        .iter()
-        .zip(before)
-        .filter(|(m, was)| module_enabled(core, m.key) != *was)
-        .map(|(m, _)| m.key)
-        .collect();
+    let was = module_enabled(core, module.key);
+    settings::patch(core, "modules", &json!({ module.key: input.enabled }))?;
+    let changed: &[&str] = if was == input.enabled {
+        &[]
+    } else {
+        &[module.key]
+    };
     core.wake_scheduler();
     Ok(json!({ "changed": changed }))
 }
@@ -205,36 +173,12 @@ mod tests {
     fn a_disabled_module_is_not_offered_to_the_agent() {
         let (core, _, _dir) = core();
         assert!(
-            has(&core, "habit_log") && has(&core, "checkin_record") && has(&core, "task_create")
+            has(&core, "habit_log") && has(&core, "outcome_record") && has(&core, "task_create")
         );
-        settings::patch(&core, "modules", &json!({ "wellbeing": false })).unwrap();
-        assert!(has(&core, "habit_log") && !has(&core, "checkin_record"));
         settings::patch(&core, "modules", &json!({ "personal": false })).unwrap();
-        assert!(!has(&core, "habit_log") && !has(&core, "journal_write"));
+        assert!(!has(&core, "habit_log") && !has(&core, "outcome_record"));
+        assert!(!has(&core, "journal_write"));
         assert!(has(&core, "task_create") && has(&core, "memory_search"));
-    }
-
-    #[test]
-    fn a_part_is_off_with_its_module_and_comes_back_with_it() {
-        let (core, _, _dir) = core();
-        let set = |module: &str, enabled: bool| {
-            crate::ops::execute(
-                &core,
-                "modules.set",
-                json!({ "module": module, "enabled": enabled }),
-            )
-            .unwrap()
-        };
-        let out = set("personal", false);
-        assert_eq!(out["changed"], json!(["personal", "wellbeing"]));
-        assert!(!module_enabled(&core, "wellbeing"));
-        set("personal", true);
-        assert!(module_enabled(&core, "wellbeing"));
-        // Turning the part on brings back the module it belongs to.
-        set("wellbeing", false);
-        set("personal", false);
-        let out = set("wellbeing", true);
-        assert_eq!(out["changed"], json!(["personal", "wellbeing"]));
     }
 
     #[test]

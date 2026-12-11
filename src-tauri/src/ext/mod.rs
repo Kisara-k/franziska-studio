@@ -43,9 +43,6 @@ pub fn context(core: &Core) -> Vec<String> {
     if crate::capability::module_enabled(core, "personal") {
         parts.push(personal::habits_for_prompt(core));
     }
-    if crate::capability::module_enabled(core, "wellbeing") {
-        parts.push(personal::wellbeing_for_prompt(core));
-    }
     parts.push(reminders::summary_for_prompt(core));
     parts.retain(|p| !p.trim().is_empty());
     vec![format!(

@@ -341,27 +341,17 @@ fn the_overview_states_only_records_of_modules_that_are_on() {
     let (core, _, _dir) = core();
     execute(&core, "task.create", json!({ "title": "Write report" })).unwrap();
     execute(&core, "habit.save", json!({ "name": "Walk" })).unwrap();
-    execute(&core, "checkin.add", json!({ "mood": 2, "stress": 5 })).unwrap();
     let text = overview(&core, Utc::now());
     assert!(
-        text.contains("1 open task") && text.contains("Walk") && text.contains("stress 5/5"),
+        text.contains("1 open task") && text.contains("Walk"),
         "{text}"
     );
-    let off = |module: &str| {
-        execute(
-            &core,
-            "modules.set",
-            json!({ "module": module, "enabled": false }),
-        )
-        .unwrap();
-    };
-    off("wellbeing");
-    let text = overview(&core, Utc::now());
-    assert!(
-        !text.contains("check-in") && text.contains("1 open task") && text.contains("Walk"),
-        "{text}"
-    );
-    off("personal");
+    execute(
+        &core,
+        "modules.set",
+        json!({ "module": "personal", "enabled": false }),
+    )
+    .unwrap();
     let text = overview(&core, Utc::now());
     assert!(
         !text.contains("Walk") && text.contains("1 open task"),

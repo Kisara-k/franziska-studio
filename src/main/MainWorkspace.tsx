@@ -25,7 +25,7 @@ import { AutomationsPage } from "./Automations";
 import { CharacterHome } from "./CharacterHome";
 import { Conversations } from "./Conversations";
 import { MemoryPage } from "./Memory";
-import { ActivityPage, GoalsPage, HabitsPage, JournalWellbeingPage, ReviewsPage } from "./Personal";
+import { ActivityPage, GoalsPage, HabitsPage, ReflectionPage, ReviewsPage } from "./Personal";
 import { PlannerPage, TodayPage } from "./Planner";
 import { TasksPage } from "./Tasks";
 
@@ -45,7 +45,7 @@ export const destinations: Destination[] = [
   { id: "P04", label: "Planner", icon: CalendarDays, group: "Day", component: PlannerPage },
   { id: "P05", label: "Tasks", icon: ListTodo, group: "Day", component: TasksPage },
   { id: "P06", label: "Habits", icon: Repeat, group: "Personal", component: HabitsPage },
-  { id: "P07", label: "Reflection", icon: BookHeart, group: "Personal", component: JournalWellbeingPage },
+  { id: "P07", label: "Reflection", icon: BookHeart, group: "Personal", component: ReflectionPage },
   { id: "P08", label: "Goals", icon: Target, group: "Personal", component: GoalsPage },
   { id: "P09", label: "Reviews", icon: BarChart3, group: "Personal", component: ReviewsPage },
   { id: "P10", label: "Activity History", icon: Activity, group: "Personal", component: ActivityPage },

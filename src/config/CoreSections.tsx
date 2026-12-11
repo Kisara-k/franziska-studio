@@ -322,10 +322,10 @@ const NOTES: [string, string[]][] = [
     ],
   ],
   [
-    "Wellbeing and reviews",
+    "Reviews",
     [
-      "Check-ins are your own reports of a moment. Nothing here is a medical assessment.",
-      "Reviews count what was recorded in this application, not everything you did. Averages from a few reports are not a trend.",
+      "Reviews count what was recorded in this application, not everything you did.",
+      "Nothing here is a medical assessment.",
     ],
   ],
   [

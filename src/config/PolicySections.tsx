@@ -155,7 +155,6 @@ export function Modules() {
     setError(null);
     setModule(key, enabled).catch((e) => setError(errorText(e)));
   };
-  const parts = (key: string) => list.filter((m) => m.parent === key);
 
   return (
     <>
@@ -171,33 +170,12 @@ export function Modules() {
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       <section className="section">
-        {list
-          .filter((m) => !m.parent)
-          .map((m) => (
-            <div key={m.key}>
-              <Setting title={m.name} hint={`${m.summary} Shows: ${MODULE_SHOWS[m.key] ?? m.name}.`}>
-                <span className={`chip ${m.enabled ? "ok" : ""}`}>{m.enabled ? "On" : "Off"}</span>
-                <Toggle label={m.name} checked={m.enabled} onChange={(v) => toggle(m.key, v)} />
-              </Setting>
-              {parts(m.key).map((part) => (
-                <div key={part.key} style={{ paddingLeft: 24 }}>
-                  <Setting
-                    title={part.name}
-                    hint={`${part.summary} Shows: ${MODULE_SHOWS[part.key] ?? part.name}.${
-                      m.enabled ? "" : ` Off while ${m.name} is off.`
-                    }`}
-                  >
-                    <Toggle
-                      label={part.name}
-                      checked={part.own}
-                      disabled={!m.enabled}
-                      onChange={(v) => toggle(part.key, v)}
-                    />
-                  </Setting>
-                </div>
-              ))}
-            </div>
-          ))}
+        {list.map((m) => (
+          <Setting key={m.key} title={m.name} hint={`${m.summary} Shows: ${MODULE_SHOWS[m.key] ?? m.name}.`}>
+            <span className={`chip ${m.enabled ? "ok" : ""}`}>{m.enabled ? "On" : "Off"}</span>
+            <Toggle label={m.name} checked={m.enabled} onChange={(v) => toggle(m.key, v)} />
+          </Setting>
+        ))}
       </section>
       <Notice
         action={

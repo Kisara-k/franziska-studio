@@ -1,4 +1,4 @@
-//! Personal management: habits, wellbeing check-ins, journal, goals and reported outcomes.
+//! Personal management: habits, journal, goals and reported outcomes.
 //! These are the user's own records. Everything is dated and carries its source; nothing
 //! here infers a condition, and an aspiration never becomes a task on its own.
 
@@ -236,97 +236,6 @@ pub fn fire_habit_reminders(core: &Core, at: DateTime<Utc>) -> Result<Vec<String
         }
     }
     Ok(notices)
-}
-
-// ---- wellbeing check-ins --------------------------------------------------------------
-
-#[derive(Deserialize)]
-struct CheckinInput {
-    mood: Option<i64>,
-    energy: Option<i64>,
-    stress: Option<i64>,
-    sleep_hours: Option<f64>,
-    #[serde(default)]
-    note: String,
-}
-
-fn scale(value: Option<i64>) -> Result<Option<i64>, OpError> {
-    match value {
-        Some(v) if !(1..=5).contains(&v) => Err(OpError::invalid("Ratings go from 1 to 5")),
-        other => Ok(other),
-    }
-}
-
-fn add_checkin(core: &Arc<Core>, input: CheckinInput, source: &str) -> OpResult {
-    let (mood, energy, stress) = (
-        scale(input.mood)?,
-        scale(input.energy)?,
-        scale(input.stress)?,
-    );
-    if let Some(hours) = input.sleep_hours
-        && !(0.0..=24.0).contains(&hours)
-    {
-        return Err(OpError::invalid("Sleep is given in hours, 0 to 24"));
-    }
-    if mood.is_none()
-        && energy.is_none()
-        && stress.is_none()
-        && input.sleep_hours.is_none()
-        && input.note.trim().is_empty()
-    {
-        return Err(OpError::invalid(
-            "A check-in needs at least one value or a note",
-        ));
-    }
-    let id = new_id();
-    core.db().execute(
-        "INSERT INTO checkins(id, at, mood, energy, stress, sleep_hours, note, source, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?2)",
-        (&id, now(), mood, energy, stress, input.sleep_hours, input.note.trim(), source),
-    )?;
-    core.emit("checkin.changed", json!({ "id": id }));
-    Ok(json!({ "id": id, "recorded_at": now() }))
-}
-
-fn op_checkin_add(core: &Arc<Core>, input: Value) -> OpResult {
-    add_checkin(core, parse(input)?, "manual")
-}
-
-fn op_checkin_record(core: &Arc<Core>, input: Value) -> OpResult {
-    add_checkin(core, parse(input)?, "conversation")
-}
-
-pub fn checkins(conn: &Connection, days: i64) -> Result<Vec<Value>, OpError> {
-    let since = (Utc::now() - Duration::days(days)).to_rfc3339();
-    let mut stmt = conn.prepare("SELECT id, at, mood, energy, stress, sleep_hours, note, source FROM checkins WHERE at >= ?1 ORDER BY at DESC")?;
-    let rows = stmt.query_map([since], |r| {
-        Ok(json!({
-            "id": r.get::<_, String>(0)?, "at": r.get::<_, String>(1)?, "mood": r.get::<_, Option<i64>>(2)?,
-            "energy": r.get::<_, Option<i64>>(3)?, "stress": r.get::<_, Option<i64>>(4)?,
-            "sleep_hours": r.get::<_, Option<f64>>(5)?, "note": r.get::<_, String>(6)?, "source": r.get::<_, String>(7)?,
-        }))
-    })?;
-    Ok(rows.collect::<Result<Vec<_>, _>>()?)
-}
-
-#[derive(Deserialize)]
-struct DaysInput {
-    days: Option<i64>,
-}
-
-fn op_checkin_list(core: &Arc<Core>, input: Value) -> OpResult {
-    let input: DaysInput = parse(if input.is_null() { json!({}) } else { input })?;
-    Ok(json!(checkins(
-        &core.db(),
-        input.days.unwrap_or(30).clamp(1, 3650)
-    )?))
-}
-
-fn op_checkin_delete(core: &Arc<Core>, input: Value) -> OpResult {
-    let input: IdInput = parse(input)?;
-    core.db()
-        .execute("DELETE FROM checkins WHERE id = ?1", [&input.id])?;
-    core.emit("checkin.changed", json!({ "id": input.id }));
-    Ok(json!({ "deleted": true }))
 }
 
 // ---- journal --------------------------------------------------------------------------
@@ -653,52 +562,12 @@ pub fn habits_for_prompt(core: &Core) -> String {
     lines.join("\n")
 }
 
-/// The latest check-in for the character's context. Belongs to the Wellbeing module
-/// alone: with Wellbeing off, no check-in reaches a prompt.
-pub fn wellbeing_for_prompt(core: &Core) -> String {
-    let conn = core.db();
-    let mut lines = Vec::new();
-    if let Ok(recent) = checkins(&conn, 2)
-        && let Some(latest) = recent.first()
-    {
-        let at = latest["at"]
-            .as_str()
-            .and_then(|a| DateTime::parse_from_rfc3339(a).ok())
-            .map(|d| d.with_timezone(&Local).format("%a %H:%M").to_string())
-            .unwrap_or_default();
-        let part = |key: &str| latest[key].as_i64().map(|v| format!("{key} {v}/5"));
-        let values: Vec<String> = ["mood", "energy", "stress"]
-            .iter()
-            .filter_map(|k| part(k))
-            .collect();
-        lines.push(format!(
-            "Latest wellbeing check-in (the user's own report from {at}; it describes that moment, not necessarily now): {}{}",
-            values.join(", "),
-            latest["sleep_hours"].as_f64().map(|h| format!(", slept {h} h")).unwrap_or_default()
-        ));
-    }
-    lines.join("\n")
-}
-
 fn empty_schema() -> Value {
     json!({ "type": "object", "properties": {} })
 }
 
 fn habit_log_schema() -> Value {
     json!({ "type": "object", "properties": { "id": { "type": "string", "description": "Habit id from habit_list" }, "date": { "type": "string", "description": "YYYY-MM-DD; today when omitted" } }, "required": ["id"] })
-}
-
-fn checkin_schema() -> Value {
-    json!({
-        "type": "object",
-        "properties": {
-            "mood": { "type": "integer", "description": "1 very low to 5 very good, only if the user said so" },
-            "energy": { "type": "integer", "description": "1 to 5" },
-            "stress": { "type": "integer", "description": "1 calm to 5 very stressed" },
-            "sleep_hours": { "type": "number" },
-            "note": { "type": "string", "description": "In the user's words" }
-        }
-    })
 }
 
 fn journal_schema() -> Value {
@@ -749,16 +618,6 @@ pub fn ops() -> Vec<OpDef> {
         OpDef::new("habit.pause", "Pause a habit on purpose", Risk::Write, op_habit_pause),
         OpDef::new("habit.resume", "Resume a paused habit", Risk::Write, op_habit_resume),
         OpDef::new("habit.delete", "Delete a habit and its history", Risk::Confirm, op_habit_delete),
-        OpDef::new("checkin.add", "Record a wellbeing check-in", Risk::Write, op_checkin_add),
-        OpDef::new(
-            "checkin.record",
-            "Record a wellbeing check-in the user just reported (mood, energy, stress, sleep). Record only what they said; never estimate a value for them.",
-            Risk::Write,
-            op_checkin_record,
-        )
-        .tool(checkin_schema),
-        OpDef::new("checkin.list", "Wellbeing check-ins of the last days, each a dated self-report", Risk::Read, op_checkin_list).tool(empty_schema),
-        OpDef::new("checkin.delete", "Delete a check-in", Risk::Write, op_checkin_delete),
         OpDef::new("journal.save", "Save a journal entry", Risk::Write, op_journal_save),
         OpDef::new(
             "journal.write",
@@ -788,14 +647,14 @@ pub fn ops() -> Vec<OpDef> {
         OpDef::new("goal.delete", "Delete a goal", Risk::Write, op_goal_delete),
         OpDef::new("outcome.add", "Record something tried and how it went", Risk::Write, op_outcome_add),
         OpDef::new(
-            "checkin.outcome",
-            "Record something the user tried for their wellbeing and how it went, as they report it",
+            "outcome.record",
+            "Record something the user tried to feel or do better and how it went, as they report it",
             Risk::Write,
             op_outcome_record,
         )
         .tool(outcome_schema),
         OpDef::new(
-            "checkin.what_helped",
+            "outcome.list",
             "What the user reported trying before and how it went. Use it when they ask what helped; state uncertainty when there are few entries.",
             Risk::Read,
             op_outcome_list,
@@ -893,27 +752,6 @@ mod tests {
                 .is_empty()
         );
         let _ = a;
-    }
-
-    #[test]
-    fn a_checkin_is_a_dated_self_report_and_values_are_validated() {
-        let (core, _, _dir) = core();
-        assert!(execute(&core, "checkin.add", json!({})).is_err());
-        assert!(execute(&core, "checkin.add", json!({ "mood": 9 })).is_err());
-        execute(
-            &core,
-            "checkin.record",
-            json!({ "energy": 2, "sleep_hours": 4.5, "note": "slept badly" }),
-        )
-        .unwrap();
-        let list = execute(&core, "checkin.list", Value::Null).unwrap();
-        assert_eq!(list[0]["source"], "conversation");
-        assert!(list[0]["mood"].is_null());
-        let summary = wellbeing_for_prompt(&core);
-        assert!(
-            summary.contains("the user's own report") && summary.contains("energy 2/5"),
-            "{summary}"
-        );
     }
 
     #[test]
@@ -1165,8 +1003,8 @@ mod tests {
     #[test]
     fn what_helped_returns_reports_with_their_count() {
         let (core, _, _dir) = core();
-        execute(&core, "checkin.outcome", json!({ "activity": "A walk at lunch", "situation": "afternoon slump", "result": "felt clearer", "helped": true })).unwrap();
-        let out = execute(&core, "checkin.what_helped", Value::Null).unwrap();
+        execute(&core, "outcome.record", json!({ "activity": "A walk at lunch", "situation": "afternoon slump", "result": "felt clearer", "helped": true })).unwrap();
+        let out = execute(&core, "outcome.list", Value::Null).unwrap();
         assert_eq!(out["count"], 1);
         assert!(out["note"].as_str().unwrap().contains("thin"));
     }

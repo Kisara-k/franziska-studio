@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { nav, useView } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { addDays, dayLabel, minutesText, todayDate, type FocusSession } from "../core/ext";
-import { useModule } from "../core/modules";
-import { Confirm, Dialog, Empty, Field, Notice, formatTime } from "../design/ui";
+import { Confirm, Dialog, Empty, Field, Notice } from "../design/ui";
 
 export interface Habit {
   id: string;
@@ -220,16 +219,6 @@ export function HabitsPage() {
 
 // ---- P07 Reflection ------------------------------------------------------------------
 
-interface Checkin {
-  id: string;
-  at: string;
-  mood: number | null;
-  energy: number | null;
-  stress: number | null;
-  sleep_hours: number | null;
-  note: string;
-  source: string;
-}
 interface JournalEntry {
   id: string;
   date: string;
@@ -246,121 +235,6 @@ interface Outcome {
   result: string;
   helped: boolean | null;
   source: string;
-}
-
-function Scale(props: {
-  label: string;
-  value: number | null;
-  onChange: (v: number | null) => void;
-  low: string;
-  high: string;
-}) {
-  return (
-    <div className="setting">
-      <div className="label">
-        <div>{props.label}</div>
-        <div className="hint">
-          1 {props.low}, 5 {props.high}
-        </div>
-      </div>
-      <div className="control" role="radiogroup" aria-label={props.label}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            className="btn small"
-            role="radio"
-            aria-checked={props.value === n}
-            aria-pressed={props.value === n}
-            onClick={() => props.onChange(props.value === n ? null : n)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function CheckinForm({ compact, onSaved }: { compact?: boolean; onSaved?: () => void }) {
-  const empty = {
-    mood: null as number | null,
-    energy: null as number | null,
-    stress: null as number | null,
-    sleep: "",
-    note: "",
-  };
-  const [form, setForm] = useState(empty);
-  const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
-  const save = async () => {
-    try {
-      await op("checkin.add", {
-        mood: form.mood,
-        energy: form.energy,
-        stress: form.stress,
-        sleep_hours: form.sleep === "" ? null : Number(form.sleep),
-        note: form.note,
-      });
-      setForm(empty);
-      setMessage({ tone: "ok", text: "Check-in saved." });
-      onSaved?.();
-    } catch (e) {
-      setMessage({ tone: "danger", text: errorText(e) });
-    }
-  };
-  return (
-    <>
-      <Scale
-        label="Mood"
-        low="very low"
-        high="very good"
-        value={form.mood}
-        onChange={(mood) => setForm({ ...form, mood })}
-      />
-      <Scale
-        label="Energy"
-        low="drained"
-        high="full"
-        value={form.energy}
-        onChange={(energy) => setForm({ ...form, energy })}
-      />
-      {!compact && (
-        <Scale
-          label="Stress"
-          low="calm"
-          high="very stressed"
-          value={form.stress}
-          onChange={(stress) => setForm({ ...form, stress })}
-        />
-      )}
-      <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }}>
-        {!compact && (
-          <input
-            className="input"
-            type="number"
-            min={0}
-            max={24}
-            step={0.5}
-            aria-label="Hours slept"
-            placeholder="Hours slept"
-            style={{ width: 120 }}
-            value={form.sleep}
-            onChange={(e) => setForm({ ...form, sleep: e.target.value })}
-          />
-        )}
-        <input
-          className="input grow"
-          aria-label="Note"
-          placeholder="A note, if you like"
-          value={form.note}
-          onChange={(e) => setForm({ ...form, note: e.target.value })}
-        />
-        <button className="btn primary" onClick={save}>
-          Save check-in
-        </button>
-      </div>
-      {message && <Notice tone={message.tone}>{message.text}</Notice>}
-    </>
-  );
 }
 
 function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose: () => void }) {
@@ -425,20 +299,12 @@ function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose
   );
 }
 
-export function JournalWellbeingPage() {
+export function ReflectionPage() {
   // `item` is a journal entry to show, set when Personal Memory opens the source of an item.
   const [stored, setView] = useView("P07", { tab: "journal", item: null as string | null });
-  // The journal is always here; check-ins and what helped only while wellbeing tracking is
-  // on, and then they are not even read.
-  const wellbeingOn = useModule("wellbeing");
   const tabs = [
     ["journal", "Journal"],
-    ...(wellbeingOn
-      ? [
-          ["wellbeing", "Wellbeing"],
-          ["helped", "What helped"],
-        ]
-      : []),
+    ["helped", "What helped"],
   ];
   const view = { tab: tabs.some(([key]) => key === stored.tab) ? stored.tab : (tabs[0]?.[0] ?? "") };
   const journal = useQuery<JournalEntry[]>("journal.list", null, ["journal.changed"]).data ?? [];
@@ -448,19 +314,12 @@ export function JournalWellbeingPage() {
     if (stored.tab !== "journal") nav.patchView("P07", { tab: "journal" });
     else if (loaded) document.getElementById(`journal-${stored.item}`)?.scrollIntoView({ block: "center" });
   }, [stored.item, stored.tab, loaded]);
-  const checkins =
-    useQuery<Checkin[]>(wellbeingOn ? "checkin.list" : null, { days: 60 }, ["checkin.changed"]).data ?? [];
   const outcomes =
-    useQuery<{ outcomes: Outcome[] }>(wellbeingOn ? "checkin.what_helped" : null, null, ["outcome.changed"])
-      .data?.outcomes ?? [];
+    useQuery<{ outcomes: Outcome[] }>("outcome.list", null, ["outcome.changed"]).data?.outcomes ?? [];
   const [editing, setEditing] = useState<JournalEntry | "new" | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<JournalEntry | null>(null);
   const [outcome, setOutcome] = useState({ activity: "", result: "", helped: null as boolean | null });
-  const [removing, setRemoving] = useState<{ op: string; id: string; title: string; text: string } | null>(
-    null,
-  );
-  const value = (label: string, v: number | null, unit = "/5") =>
-    v == null ? null : <span className="chip">{`${label} ${v}${unit}`}</span>;
+  const [removing, setRemoving] = useState<Outcome | null>(null);
   return (
     <div className="page">
       <div className="page-inner">
@@ -540,52 +399,6 @@ export function JournalWellbeingPage() {
             </div>
           ))}
 
-        {view.tab === "wellbeing" && (
-          <>
-            <section className="section">
-              <h2>Check in</h2>
-              <CheckinForm />
-            </section>
-            <section className="section">
-              <h2>History</h2>
-              {checkins.length === 0 && <p className="hint">No check-ins in the last 60 days.</p>}
-              <div className="records">
-                {checkins.map((c) => (
-                  <div className="record" key={c.id}>
-                    <div className="grow">
-                      <div className="record-meta" style={{ marginTop: 0 }}>
-                        <strong style={{ color: "var(--text)" }}>{formatTime(c.at)}</strong>
-                        {value("Mood", c.mood)}
-                        {value("Energy", c.energy)}
-                        {value("Stress", c.stress)}
-                        {value("Slept", c.sleep_hours, " h")}
-                        <span>
-                          {c.source === "conversation" ? "Told to the character" : "Entered by you"}
-                        </span>
-                      </div>
-                      {c.note && <div className="selectable">{c.note}</div>}
-                    </div>
-                    <button
-                      className="btn quiet small icon"
-                      aria-label={`Delete the check-in of ${formatTime(c.at)}`}
-                      onClick={() =>
-                        setRemoving({
-                          op: "checkin.delete",
-                          id: c.id,
-                          title: "Delete this check-in?",
-                          text: `The check-in of ${formatTime(c.at)} is removed from the history and from reviews. This cannot be undone.`,
-                        })
-                      }
-                    >
-                      <Trash2 aria-hidden />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
         {view.tab === "helped" && (
           <>
             <section className="section">
@@ -656,14 +469,7 @@ export function JournalWellbeingPage() {
                     <button
                       className="btn quiet small icon"
                       aria-label={`Delete ${o.activity}`}
-                      onClick={() =>
-                        setRemoving({
-                          op: "outcome.delete",
-                          id: o.id,
-                          title: "Delete this record?",
-                          text: `"${o.activity}" is removed from what you tried, and the character no longer offers it. This cannot be undone.`,
-                        })
-                      }
+                      onClick={() => setRemoving(o)}
                     >
                       <Trash2 aria-hidden />
                     </button>
@@ -695,16 +501,17 @@ export function JournalWellbeingPage() {
       )}
       {removing && (
         <Confirm
-          title={removing.title}
+          title="Delete this record?"
           confirmLabel="Delete"
           danger
           onClose={() => setRemoving(null)}
           onConfirm={() => {
-            void op(removing.op, { id: removing.id });
+            void op("outcome.delete", { id: removing.id });
             setRemoving(null);
           }}
         >
-          {removing.text}
+          "{removing.activity}" is removed from what you tried, and the character no longer offers it. This
+          cannot be undone.
         </Confirm>
       )}
     </div>
@@ -992,13 +799,6 @@ interface Review {
     habits?: { name: string; status: string; days_done: number }[];
     journal_entries?: number;
   };
-  self_reported?: {
-    checkins: number;
-    mood: { average: number | null; reports: number };
-    energy: { average: number | null; reports: number };
-    stress: { average: number | null; reports: number };
-    sleep_hours: { average: number | null; reports: number };
-  };
   caveats: string[];
 }
 
@@ -1008,27 +808,11 @@ export function ReviewsPage() {
     "task.changed",
     "focus.changed",
     "habit.changed",
-    "checkin.changed",
     "journal.changed",
-    // A module switch changes which sections the review holds.
-    "settings.changed",
   ]).data;
   const [error, setError] = useState<string | null>(null);
   if (!review) return null;
   const m = review.measured;
-  const s = review.self_reported;
-  const reported = (label: string, v: { average: number | null; reports: number }, unit = "/5") => (
-    <div className="setting">
-      <div className="label">{label}</div>
-      <div className="control">
-        {v.average == null ? (
-          <span className="muted">No reports</span>
-        ) : (
-          <span>{`${v.average}${unit} on average, from ${v.reports} ${v.reports === 1 ? "report" : "reports"}`}</span>
-        )}
-      </div>
-    </div>
-  );
   const reflect = async () => {
     try {
       const sent = await op<{ thread_id: string }>("conversation.send", {
@@ -1117,16 +901,6 @@ export function ReviewsPage() {
             </section>
           )}
         </div>
-        {s && (
-          <section className="section">
-            <h3>Reported by you</h3>
-            <h2>Wellbeing</h2>
-            {reported("Mood", s.mood)}
-            {reported("Energy", s.energy)}
-            {reported("Stress", s.stress)}
-            {reported("Sleep", s.sleep_hours, " h")}
-          </section>
-        )}
         <section className="section">
           <h3>What these numbers cannot tell</h3>
           {review.caveats.map((c) => (

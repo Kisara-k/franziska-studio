@@ -43,10 +43,7 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
                 "automations": true
             }),
         ),
-        (
-            "modules",
-            json!({ "personal": true, "wellbeing": true, "activity": false }),
-        ),
+        ("modules", json!({ "personal": true, "activity": false })),
         (
             "permissions",
             json!({ "agent_actions": "ask_consequential", "unattended_actions": true }),

@@ -6,12 +6,7 @@ export interface ModuleInfo {
   key: string;
   name: string;
   summary: string;
-  /** The module this one is a part of; it is on only while that one is on too. */
-  parent: string | null;
-  /** On, counting its parent. */
   enabled: boolean;
-  /** Its own switch, whatever its parent says. */
-  own: boolean;
 }
 
 export type Enabled = Record<string, boolean>;
@@ -27,8 +22,8 @@ export const DESTINATION_MODULES: Record<string, string> = {
 
 /** What a module adds to the interface, named for the Modules page. */
 export const MODULE_SHOWS: Record<string, string> = {
-  personal: "Habits, Reflection (the journal), Goals and Reviews, habits on Today, the habits widget",
-  wellbeing: "Check-ins and what helped in Reflection, the check-in on Today, wellbeing in reviews",
+  personal:
+    "Habits, Reflection (the journal and what helped), Goals and Reviews, habits on Today, the habits widget",
   activity: "Activity History, break and resume suggestions from activity",
 };
 

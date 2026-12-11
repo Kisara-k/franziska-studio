@@ -1,4 +1,4 @@
--- M7: habits, wellbeing, journal, goals, outcomes and activity records.
+-- M7: habits, journal, goals, outcomes and activity records.
 
 -- days: JSON array of weekdays the habit is meant for, 0 = Monday ... 6 = Sunday.
 -- status: active | paused. A paused habit is intentionally resting, not failing.
@@ -21,20 +21,7 @@ CREATE TABLE habit_logs (
   UNIQUE (habit_id, date)
 );
 
--- A dated self-report. Every value is optional; nothing is inferred.
 -- source: manual | conversation
-CREATE TABLE checkins (
-  id TEXT PRIMARY KEY,
-  at TEXT NOT NULL,              -- instant it describes
-  mood INTEGER,                  -- 1 to 5
-  energy INTEGER,
-  stress INTEGER,
-  sleep_hours REAL,
-  note TEXT NOT NULL DEFAULT '',
-  source TEXT NOT NULL DEFAULT 'manual',
-  created_at TEXT NOT NULL
-);
-
 CREATE TABLE journal (
   id TEXT PRIMARY KEY,
   date TEXT NOT NULL,
