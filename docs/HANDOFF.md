@@ -201,6 +201,10 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   ([record](history/records/2026-12-07-conventional-commit-history.md)). `origin/main` still has
   the old history: publishing needs a force push, which waits for the owner. The old history is in
   `refs/backup/pre-conventional/*` and a bundle in `Data/Apps/franziska-studio/Outputs/git-backups/`.
+- [verified, 2026-12-14] Two subjects that lacked a scope were reworded on local `main`
+  (`feat(modules)!` 1a3e8b1, `docs(dev)` d83c221), which changed the hashes of the last four commits
+  before this note. The scope rule itself is in the owner's global agent instructions (Claude and
+  Codex), so it applies to every project; scopes are reused from `git log`. The previous `main` is in `refs/backup/pre-scope-reword/main`.
 
 ## Next steps
 0. The owner decides on the rest of M16: which groups to build after A (recommended B, D1, then
