@@ -39,7 +39,8 @@ the hands in particular, and for the orb to be animated if it was static, with a
 - **Orb motion setting** (`character.orb_motion`: system, lively, gentle, still; default system).
   System keeps the accessible default: still when the system reduces motion, lively otherwise.
   Configuration says which applies. Lively and gentle animate regardless of the system setting,
-  because the owner chose it.
+  because picking one in the setting is an explicit choice of motion (the agent's design; the owner
+  asked for "an animation option with dynamic appropriate animations").
 - **Orb motion** (`src/avatar/orb.ts`): it floats (bob, drift, lean) apart from its backing, the
   rings precess, nodes and motes twinkle, a ripple is drawn inward while listening and sent outward
   with the voice and with a burst, and a wave or hop gives it a quick spin. Above a 3D character it
