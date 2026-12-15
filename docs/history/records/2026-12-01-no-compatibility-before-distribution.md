@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Until distribution the app builds no upgrade or ingestion code; local and test data is converted in place when a change needs it.
 tags: [data, migrations, process]
+decided-by: owner
+owner-words: "the intent here is to not build in backwards compatibility or ingestion pipelines into the app" (2026-12-01)
 ---
 
 # No backward compatibility in the app until it is distributed

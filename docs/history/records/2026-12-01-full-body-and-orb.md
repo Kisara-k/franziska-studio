@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: The 3D character is shown in full body with generated leg motion in a window that passes clicks where it is empty; an original orb effect shows the agent's state.
 tags: [character, renderer, vrm, orb, windows, assets, licensing]
+decided-by: agent
 related: [2026-11-30-vrm-character-renderer]
 ---
 

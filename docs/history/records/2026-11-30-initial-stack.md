@@ -5,6 +5,7 @@ date: 2026-11-30
 kind: decision
 summary: Tauri, React, TypeScript, Vite and Rust for the desktop app; SQLite with versioned migrations for local state.
 tags: [stack, tauri, sqlite]
+decided-by: agent
 related: [2026-11-30-modular-monolith]
 ---
 
@@ -15,6 +16,7 @@ A Windows-first, local-first, single-user desktop app with a main window plus se
 surfaces (character, quick interaction, wheel, widgets, tray) that must share one state (SPEC R18, N10).
 The choice was made in the original architecture document (commit `ae3cd4b`) as an initial
 recommendation, not a measured result.
+The owner called those documents a suggestion: "Treat things in the current documentation especially scenarios and vision as a suggestion" (2026-11-30).
 
 ## Decision
 Tauri with React, TypeScript and Vite for the surfaces and Rust for the native shell and core services.

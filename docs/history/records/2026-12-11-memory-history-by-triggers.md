@@ -5,6 +5,7 @@ date: 2026-12-11
 kind: decision
 summary: M18 as built; SQL triggers keep replaced and removed wording, the last 20 replies keep their prompt in memory, and a removed memory was found to be answered from its kept conversation.
 tags: [memory, history, sqlite, workings, ui]
+decided-by: agent
 related: [2026-12-10-history-of-memory, 2026-12-10-personal-use-open-workings]
 commits: [f2513ab, 728663f]
 ---

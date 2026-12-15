@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: Module switches gate the whole application, not only the character's tools; data is kept, reads stay possible, writes are refused in the core.
 tags: [modules, architecture, ui, scheduler]
+decided-by: agent
 related: [2026-11-30-modular-monolith, 2026-11-30-operation-registry-and-provider]
 ---
 

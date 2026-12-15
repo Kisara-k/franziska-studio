@@ -5,6 +5,7 @@ date: 2026-11-30
 kind: decision
 summary: Text agent first with STT and TTS as optional layers; audio-native models deferred; Python only if its libraries justify it.
 tags: [agent, voice, python]
+decided-by: agent
 ---
 
 # Text agent first, voice layered on, Python only if justified
@@ -13,6 +14,7 @@ tags: [agent, voice, python]
 Agentic interaction is a core purpose (SPEC R10), voice and character are optional presentation layers
 (R12), and deterministic functions must work without them (N1). From the original requirements and
 architecture (commit `ae3cd4b`).
+The owner called those documents a suggestion: "Treat things in the current documentation especially scenarios and vision as a suggestion" (2026-11-30).
 
 ## Decision
 Build a text agent first (M2). Voice is STT to text agent to TTS (M4a), each optional with a text

@@ -5,6 +5,8 @@ date: 2026-12-10
 kind: decision
 summary: The owner wants to see how the character's memory and documents changed over time; a Git repository of its own is considered, not chosen.
 tags: [memory, history, git]
+decided-by: owner
+owner-words: "It should be possible to see what the agent previously remembered, what it has added, changed or removed, and how its understanding has evolved over time." (2026-12-10)
 related: [2026-12-01-layered-memory, 2026-12-01-journal-memory]
 ---
 

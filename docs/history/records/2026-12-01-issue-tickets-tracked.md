@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: ISSUES.md stays the list; an issue needing steps or a screenshot gets docs/issues/<id>-<slug>.md, committed, with screenshots in docs/screenshots.
 tags: [process, issues, documentation]
+decided-by: agent
 related: [2026-12-01-milestone-status-in-plan]
 ---
 

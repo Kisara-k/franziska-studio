@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: Memory stays in SQLite: a profile, items with supersession, search over past chats (FTS5 plus local vectors, fused by rank), and a background job with no daily cap.
 tags: [memory, search, embeddings, dependencies, architecture]
+decided-by: agent
 related: [2026-12-01-chat-memory-modes, 2026-11-30-initial-stack, 2026-11-30-local-speech-in-core]
 ---
 

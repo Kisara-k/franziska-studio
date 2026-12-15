@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: The generated wave and hop were rebuilt from measured poses; the orb, still on this machine because Windows animation effects are off, gets its own motion setting and richer motion.
 tags: [character, renderer, vrm, orb, motion, accessibility]
+decided-by: agent
 related: [2026-12-01-full-body-and-orb, 2026-12-01-live-memory-checks-and-orb-backing]
 ---
 

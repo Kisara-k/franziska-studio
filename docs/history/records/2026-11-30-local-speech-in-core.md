@@ -5,6 +5,7 @@ date: 2026-11-30
 kind: decision
 summary: Speech in and out runs locally in the core via sherpa-onnx (Moonshine tiny, Kitten TTS nano) with cpal; models download on request.
 tags: [voice, stt, tts, dependencies]
+decided-by: agent
 ---
 
 # Local speech in the Rust core with sherpa-onnx

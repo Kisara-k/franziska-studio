@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Pages keep hints that say how things work; subtitles, reassurances and legal-style statements are removed, the latter kept once in the Notes block in Diagnostics.
 tags: [ui, copy, design]
+decided-by: owner
+owner-words: "Restore as planned, but with the exception that legal type text should also stay removed / in the obscured location as is now." (2026-11-30)
 ---
 
 # Interface text keeps working hints, legal-style statements go to Diagnostics

@@ -5,6 +5,7 @@ date: 2026-11-30
 kind: decision
 summary: All surfaces and the agent run named operations from one Rust registry via one command; any OpenAI-compatible endpoint is the provider.
 tags: [architecture, agent, provider, operations]
+decided-by: agent
 ---
 
 # One operation registry behind one command, and an OpenAI-compatible provider

@@ -5,6 +5,7 @@ date: 2026-12-10
 kind: decision
 summary: The primary window is named Franziska and the configuration window Franziska Studio; each has its own executable, and the Studio one is a launcher that hands its request to the single host process.
 tags: [ui, windows, tauri, architecture, packaging]
+decided-by: agent
 ---
 
 # Franziska and Franziska Studio start separately, in one process

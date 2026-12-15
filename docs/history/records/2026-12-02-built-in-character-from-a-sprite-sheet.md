@@ -5,6 +5,8 @@ date: 2026-12-02
 kind: decision
 summary: The owner found the built-in vector face off-putting and supplied a full-body character as a sprite sheet. It replaces the placeholder; a director picks the frame for each state, mood, gesture, look direction and carry. No SVG, no GIFs.
 tags: [character, renderer, sprite, assets, licensing, windows]
+decided-by: owner
+owner-words: "Integrate this as the baseline 2D avatar instead of the existing image." (2026-12-01)
 related: [2026-12-02-character-behavior-apart-from-rendering, 2026-11-30-vrm-character-renderer]
 commits: [e03b032]
 ---

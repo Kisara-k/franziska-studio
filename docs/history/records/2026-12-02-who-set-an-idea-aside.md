@@ -5,6 +5,8 @@ date: 2026-12-02
 kind: decision
 summary: Rejections by the owner are final and kept apart from ideas the assistant set aside unreviewed, which may be raised again; corrects the wording of the reference comparison.
 tags: [process, planning, references, documentation]
+decided-by: owner
+owner-words: "make the distinction that it was rejected by you and not by me after review" (2026-12-01)
 related: [2026-12-02-reference-comparison]
 commits: [f3cb748]
 ---
