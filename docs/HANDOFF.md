@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-15
 branch: main
-history: [2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-15-endroll-integration-asked-for, 2026-12-15-endroll-through-its-cli, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -16,7 +16,8 @@ Deliver what [SPEC.md](SPEC.md) specifies. Milestone status is in the table in
 projects) has its first group built; the others wait for the owner. M17 (a character that moves
 well) is built; Live2D waits for the owner. M18 (a history of memory, and the application's workings
 visible in the Studio window) is built, at the owner's word of 2026-12-11. M19 (Franziska and Franziska Studio start separately) is built and merged
-into `main` at the owner's word on 2026-12-10.
+into `main` at the owner's word on 2026-12-10. M20 (the character works with Endroll, the owner's
+time tracker) is built on 2026-12-15 at the owner's request.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -57,6 +58,24 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
+- [verified by test and in the test build, 2026-12-15] **M20 is built** ([plan](plans/m20-endroll.md),
+  records [what the owner asked](history/records/2026-12-15-endroll-integration-asked-for.md) and
+  [how it is built](history/records/2026-12-15-endroll-through-its-cli.md)): the adapter
+  `src-tauri/src/ext/endroll.rs` runs `endroll-cli.exe` once per call; operations `endroll.status`,
+  `endroll.report`, `endroll.timer_start`, `endroll.timer_stop`, `endroll.countdown_start`; module
+  Endroll (on by default); setting `endroll.cli_path`; one line in the character's context. In the
+  test build, started with `ENDROLL_HOME` in a temporary folder: Configuration, Modules shows the
+  switch, the path and Check (answer shown, and the plain error for a wrong path); a timer was
+  started, stopped and reported through the operations; the section goes when the module is off.
+- [not verified] M20 with a live model (whether the character picks these tools at the right
+  moments and keeps Endroll's timer apart from its own focus timer); the line in a real reply's
+  prompt (tests only); a countdown against a running Endroll recorder (the tests use a fake
+  runner; the real program was only seen refusing because no recorder ran in the temporary
+  folder); the release build, which is from before this change.
+- [open, the owner's] M20 choices the agent made
+  ([record](history/records/2026-12-15-endroll-through-its-cli.md)): the module is on by default;
+  the default path is Endroll's build folder; the character cannot create an Endroll project; a
+  dev or test build reaches the real Endroll unless `ENDROLL_HOME` is set.
 - [verified by test and in the dev build, 2026-12-11] **Mood tracking is removed** at the owner's word
   ([record](history/records/2026-12-11-mood-tracking-removed.md)): no check-ins and no Wellbeing
   switch; the journal, habits and what helped stay. Dev and test databases converted, with
@@ -207,6 +226,9 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   Codex), so it applies to every project; scopes are reused from `git log`. The previous `main` is in `refs/backup/pre-scope-reword/main`.
 
 ## Next steps
+- M20: one chat with a live model in a build started with `ENDROLL_HOME` set, asking what is being
+  tracked and to start and stop a timer; then the owner's word on the open M20 choices, and
+  `pnpm app:build` when the release should have it.
 0. The owner decides on the rest of M16: which groups to build after A (recommended B, D1, then
    C), and whether the two that change SPEC (initiative back-off, "allow for this chat") are
    wanted. An idea the owner accepts or rejects goes into "Decided by the owner" in the plan.
@@ -237,8 +259,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-11 (mood tracking removed), `pnpm verify` passed (57 Vitest, 182 Rust tests and 3 in
-the launcher, 2 ignored). The agent test noted under Working tree did not fail in these runs.
+Last verification run: 2026-12-15 (M20, Endroll), `pnpm verify` passed (57 Vitest, 198 Rust tests and 3 in
+the launcher, 2 ignored), with Endroll's program built, so the test against it ran. The agent test noted under Working tree did not fail in these runs.
 
 ## Gotchas
 - The core's database is one connection behind a mutex that is not re-entrant: read settings
