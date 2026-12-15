@@ -20,8 +20,9 @@ Outside, reached only through narrow boundaries:
 - **Windows**: notifications, tray, global hotkeys, window and activity information (opt-in), the
   OS credential store, launching configured applications and locations.
 - **Model providers**: one configurable LLM provider (M1), STT and TTS engines (M2). Cloud or local.
-- **Optional later integrations**: an external activity history source, further tools (R17). Email is
-  out of scope.
+- **Endroll**, the user's separate time tracking application, through its agent command-line
+  program only (R17).
+- **Optional later integrations**: further tools (R17). Email is out of scope.
 
 ## Overview
 A Windows-first Tauri application: React, TypeScript and Vite for the surfaces, Rust for the native
@@ -142,13 +143,13 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | Module (`src-tauri/src/`) | Owns |
 |---|---|
 | `profile`, `store` | Profile identity, directory and exclusive lock; SQLite, ordered migrations (`migrations/`), backup with `VACUUM INTO`, staged restore applied before the database opens |
-| `ops`, `capability`, `approval` | The registry; the module catalogue and switches (Personal and Activity history; everything else is always on. A module that is off is not offered to the character, is skipped by the scheduler and refuses changes from the character; the user may still change its records) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
+| `ops`, `capability`, `approval` | The registry; the module catalogue and switches (Personal, Activity history and Endroll; everything else is always on. A module that is off is not offered to the character, is skipped by the scheduler and refuses changes from the character; the user may still change its records) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
 | `agent`, `persona`, `context` | The bounded loop (six model requests per message), the OpenAI-compatible provider adapter, personality as instructions, selected context; the operation log that makes a repeated execution return the first result. Within one reply: a tool call's arguments are checked against its schema and plain scalars converted before anything runs (`agent/args.rs`); the same call failing twice is marked to the model and a third time ends tool use for the reply; a request that could not be completed before any text was shown is tried once more |
 | `conversation`, `memory` | Threads and items, each chat's memory mode (normal or private, and its memory switch); remembered items with source and certainty, exclusions, ongoing topics, the profile, and the guard that refuses saving from a chat that may not update memory |
 | `recall`, `embed`, `learn` | Reading only: ranking memory and finding earlier normal chats by keyword (FTS5) and meaning (vectors), fused by rank. The one boundary to the local embedding model. Background learning (the second way memory is written): one bounded job per quiet chat, reading eligible user messages after that chat's watermark |
 | `presentation`, `character`, `voice` | The one presentation state; character packs and sample downloads; the speech worker thread (capture, recognition, sentence-by-sentence speech, levels for lip movement) |
 | `jobs` | Background jobs with status, progress and cancellation |
-| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, journal, goals, outcomes), `review`, `activity`, `automations` (rules and their runs), and `scheduler` |
+| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, journal, goals, outcomes), `review`, `activity`, `automations` (rules and their runs), `endroll` (the adapter to Endroll, below), and `scheduler` |
 | `shell` | Windows, tray, lifecycle, key combinations. Holds no application state |
 
 | Folder (`src/`) | Holds |
@@ -203,6 +204,22 @@ the same reading guard as memory search. Decisions:
 [layered memory](history/records/2026-12-01-layered-memory.md),
 [journal memory](history/records/2026-12-01-journal-memory.md).
 
+**Endroll.** `ext/endroll.rs` is the only code that knows Endroll. Each call starts Endroll's agent
+program once (`endroll-cli.exe --agent franziska call <tool> <json>`), directly and without a
+shell or a console window, with a five-second limit, and reads the one JSON result it prints. The
+tool name is a constant, the input is built from validated fields and passed as one argument, and
+the program is the file the `endroll` setting names, accepted only when it is called `endroll-cli`;
+that setting is not among the character's tools. Five operations use it: `endroll.status` and
+`endroll.report` read, `endroll.timer_start`, `endroll.timer_stop` and `endroll.countdown_start`
+change, always the user's timer. Results are trimmed, and text from Endroll is cut, stripped of
+control characters and quoted. A missing program, a timeout, a refusal (Endroll's own sentence) and
+unreadable output are separate errors. While the module is off the program is never run. The
+character's context gets one line about the running timer and countdowns, as its own section
+outside the application's authoritative state, reused for 30 seconds; an older one is read again
+on a worker thread that a reply waits for at most 400 ms, and no database lock is held while the
+program runs. Tests inject the runner, and a test build runs no program unless a test sets one.
+Decision: [Endroll through its command-line program](history/records/2026-12-15-endroll-through-its-cli.md).
+
 **Not built yet.** Reconciliation of newer execution records on restore beyond suspending dispatch
 until review, rules that chain into other rules, a shortcut that invokes a rule, and generated
 bindings.
@@ -243,7 +260,8 @@ flowchart TD
 - Personality may shape conversational reasoning and phrasing, never the authority of a request or the
   correctness of a result. No separate LLM call for personality when one response pass suffices.
 - External systems are touched only through their boundary: model, STT and TTS providers through one
-  provider adapter each; Windows features through the native shell; credentials through the OS store.
+  provider adapter each; Windows features through the native shell; credentials through the OS store;
+  Endroll through `ext/endroll.rs`.
 
 ## Interfaces
 | Interface | Provider | Consumers | Contract (where defined) | Stability |
@@ -252,6 +270,7 @@ flowchart TD
 | Domain events | Owning domain service, after commit | UI subscriptions, rule evaluation, scheduler | Event table below | draft |
 | Presentation state | Interaction controller and presentation | Character renderer, TTS, UI | Small state contract (idle, listening, thinking, speaking, expression), defined at M1, extended for speech at M2 | draft |
 | Provider adapters | Agent orchestration, voice | LLM, STT, TTS services | One adapter per provider maps requests and results to application semantics | draft |
+| Endroll's agent program | Endroll (`endroll-cli.exe`, one process per call) | `ext/endroll.rs` | Endroll's tool names, arguments and JSON results (`endroll-cli tools`); exit code 1 with `{"error": ...}` for a refusal | external, as of Endroll `80e6515` |
 | Sidecar IPC (only if Python is used) | Python component | Rust core | Language-neutral requests and results with streaming and cancellation; data and permissions stay in the core | not yet needed |
 
 **Approval binding.** For actions needing confirmation, approval binds to the proposed operation,
@@ -388,7 +407,7 @@ initial recommendations, not measured results.
 | D5 | One operation registry behind one command; any OpenAI-compatible endpoint as the model provider; agent loop in Rust | accepted | 2026-11-30-operation-registry-and-provider |
 | D6 | Local speech in the core: sherpa-onnx (Moonshine, Kitten TTS) with cpal, models downloaded on request | accepted | 2026-11-30-local-speech-in-core |
 | D7 | Rendered character as a VRM model in three.js with motion generated in code; sample models downloaded, not shipped | accepted | 2026-11-30-vrm-character-renderer |
-| D8 | Two optional modules (Personal and Activity history); off leaves the interface, the tools and the schedule; the user may still change their records | accepted | 2026-12-01-two-modules, 2026-12-11-mood-tracking-removed |
+| D8 | Three optional modules (Personal, Activity history and, since 2026-12-15, Endroll); off leaves the interface, the tools and the schedule; the user may still change their records | accepted | 2026-12-01-two-modules, 2026-12-11-mood-tracking-removed, 2026-12-15-endroll-through-its-cli |
 | D9 | Chat memory modes enforced in the core; memory layered in SQLite with hybrid search, local embeddings and background learning | accepted | 2026-12-01-chat-memory-modes, 2026-12-01-layered-memory |
 | D10 | Full-body character in a click-through window, and the orb as a code-drawn state effect without a bloom pass | accepted | 2026-12-01-full-body-and-orb |
 | D11 | Automation rules as rows evaluated on the scheduler tick, with a closed set of triggers and actions and one run record per occurrence; no event bus or workflow engine | accepted | 2026-12-01-automation-rules |

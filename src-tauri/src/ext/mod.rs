@@ -3,6 +3,7 @@
 
 pub mod activity;
 pub mod automations;
+pub mod endroll;
 pub mod focus;
 pub mod notifications;
 pub mod personal;
@@ -29,6 +30,7 @@ pub fn ops() -> Vec<OpDef> {
     all.extend(review::ops());
     all.extend(activity::ops());
     all.extend(automations::ops());
+    all.extend(endroll::ops());
     all
 }
 
@@ -45,10 +47,14 @@ pub fn context(core: &Core) -> Vec<String> {
     }
     parts.push(reminders::summary_for_prompt(core));
     parts.retain(|p| !p.trim().is_empty());
-    vec![format!(
+    let mut sections = vec![format!(
         "Current state of the application (authoritative; never contradict it):\n{}",
         parts.join("\n")
-    )]
+    )];
+    // What another program reported is kept apart from the application's own state.
+    sections.push(endroll::summary_for_prompt(core));
+    sections.retain(|s| !s.trim().is_empty());
+    sections
 }
 
 /// The character's optional remark when a focus session completes. It is a separate,

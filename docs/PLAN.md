@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-15
 ---
 
 # Plan
@@ -42,6 +42,7 @@ new milestone takes the next unused number.
 | M17 | A character that moves well: behavior apart from rendering, eased motion, moods with a body, carrying and sitting on windows, a full-body built-in 2D character | R12, N9 | M3, M13 | built on 2026-12-02 ([evidence](history/records/2026-12-02-character-behavior-apart-from-rendering.md), [2D character](history/records/2026-12-02-built-in-character-from-a-sprite-sheet.md)); Live2D waits for the owner | [m17-avatar-behavior](plans/m17-avatar-behavior.md) |
 | M18 | Open workings: a history of what the character remembers and writes, and the application's workings visible and manageable in the Studio window | R13 (history), R18 (internal workings) | M8, M12; M19 for what is shown in Studio | built on 2026-12-11 ([evidence](history/records/2026-12-11-memory-history-by-triggers.md)) | [m18-open-workings](plans/m18-open-workings.md) |
 | M19 | Franziska and Franziska Studio as two windows that start separately, in one process | R18 (two windows), AC14 | M1 | built on 2026-12-10 ([evidence](history/records/2026-12-10-franziska-and-studio-start-separately.md)) | |
+| M20 | Endroll: the character reads the owner's time record and timers in Endroll and starts and stops their timer and a countdown | R17 (Endroll), AC15 | M11 | built on 2026-12-15 ([evidence](history/records/2026-12-15-endroll-through-its-cli.md)); not yet tried with a live model | [m20-endroll](plans/m20-endroll.md) |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as

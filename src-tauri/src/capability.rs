@@ -28,6 +28,11 @@ pub const MODULES: &[Module] = &[
         name: "Activity history",
         summary: "Records which application and window are in front, so the character can tell what you were doing and suggest breaks. Never screen content.",
     },
+    Module {
+        key: "endroll",
+        name: "Endroll",
+        summary: "Lets the character read your time record and running timers in Endroll and, when you ask, start or stop your timer and start a countdown.",
+    },
 ];
 
 /// The module an operation belongs to, by the prefix of its name. `None`: always on.
@@ -35,6 +40,7 @@ pub fn module_of(op_name: &str) -> Option<&'static str> {
     Some(match op_name.split('.').next().unwrap_or("") {
         "habit" | "journal" | "outcome" | "goal" | "review" => "personal",
         "activity" => "activity",
+        "endroll" => "endroll",
         _ => return None,
     })
 }

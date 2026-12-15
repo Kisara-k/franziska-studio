@@ -86,6 +86,8 @@ pub struct Core {
     pub event_rules: std::sync::atomic::AtomicBool,
     /// What the last few replies were given, in memory only. See `trace`.
     pub traces: Mutex<std::collections::VecDeque<crate::trace::Trace>>,
+    /// The line about Endroll kept for the prompt, and the program runner a test set.
+    pub endroll: crate::ext::endroll::State,
 }
 
 impl Core {
@@ -114,6 +116,7 @@ impl Core {
             learning: Default::default(),
             event_rules: Default::default(),
             traces: Default::default(),
+            endroll: Default::default(),
         })
     }
 

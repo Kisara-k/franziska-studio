@@ -1,6 +1,6 @@
 ---
 status: draft
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 # Specification: franziska-studio
@@ -64,7 +64,7 @@ R09 and R14 to R16 are extensions.
 | R14 | **Shortcuts and widgets.** The system must provide configurable shortcuts for internal operations, scoped desktop actions (such as opening a configured application or location), agent invocation with permitted context and authorized automation sequences where implemented; create, edit, assign and disable them in the configuration workspace, linking to automation definitions rather than duplicating them; and offer direct quick actions, a gesture or shortcut wheel, a quick interaction surface, tray and compact individual widgets (such as timer, next task or plan, habit progress), not a widget-hosting dashboard. Deterministic actions must not require an LLM; the agent uses the same capabilities and all surfaces share state. | S23 to S25, S28, S30, S43 |
 | R15 | **Reminders and notifications.** The system must let the user create, edit and cancel reminders and snooze, dismiss and review due and completion notifications, respecting notification preferences and interruption policies. Durable scheduling must survive restarts as appropriate. | S29, S31, S32, S36, S40, S42, S43 |
 | R16 | **Automation and proactive behavior.** The system must support user-configured triggers, conditions, actions and enable/disable controls, and event-, time-, activity- and context-based assistance and follow-ups. Rules distinguish trigger, conditions, authorized action and delivery preferences; unattended actions stay within explicitly authorized scope and materially expanded scope needs fresh authorization; disabling or revoking a rule prevents new dispatches, including pending uncommitted actions; failure or suppression is recorded without inventing a result. Relevance, permissions and interruption policy are evaluated separately from composing a message, and a trigger does not imply a visible interruption. | S31 to S42 |
-| R17 | **Modules and tools.** The system must let the user enable and configure supported capability modules and provider or tool integrations, expose available capabilities to the agent and handle unavailable tools clearly. New modules must not require redesigning unrelated functionality; a universal plugin platform is not required for the initial release. Optional capabilities that nothing else depends on (personal records, and activity observation) are modules; the rest is always on. A disabled module is removed from the interface, the character's tools and scheduled delivery while its data is kept and stays changeable by the user, and the application stays useful with any combination of modules. | S26 to S28, S41, S44 |
+| R17 | **Modules and tools.** The system must let the user enable and configure supported capability modules and provider or tool integrations, expose available capabilities to the agent and handle unavailable tools clearly. New modules must not require redesigning unrelated functionality; a universal plugin platform is not required for the initial release. Optional capabilities that nothing else depends on (personal records, activity observation, and the link to Endroll) are modules; the rest is always on. With the Endroll module on, the character can read the user's time record and running timers in Endroll, the user's separate time tracking application, and on request start and stop the user's timer there and start a countdown; it does so only through Endroll's own agent program, whose location the user can set, and it changes nothing else in Endroll. This application's focus timer and activity history stay separate from it. A disabled module is removed from the interface, the character's tools and scheduled delivery while its data is kept and stays changeable by the user, and the application stays useful with any combination of modules. | S26 to S28, S41, S44 |
 | R18 | **Operations and settings.** The system must show meaningful background jobs, status and errors with cancellation where possible, and provide settings for general behavior, permissions, data controls, providers, notifications, shortcuts and widgets and system lifecycle, kept distinct from personality, character and voice settings. The application must present two windows with different purposes: **Franziska**, the agent window (the primary window), with the main workspace (agent interaction, personal records and functional capabilities), and **Franziska Studio**, the Studio window (the configuration window), with the configuration workspace (application, agent, character, voice and system configuration), each with its own navigation, with direct navigation to a relevant configuration section. Each can be started on its own, from its own executable and from the tray, and used and closed without the other; both belong to one running application and share its data, services and agent. Opening or using Studio leaves the main workspace's destination and interaction state as they are, and interrupts no timer, conversation or background operation. The internal workings (such as what the character was given for a reply and the operations it ran, memory and learning, rules, schedule and jobs) can be inspected and, where they can be changed, managed in Franziska Studio, without cluttering Franziska, the desktop character or everyday interaction. | S04 to S06, S20, S26 to S30, S40 to S43, S50 |
 
 ## Non-functional requirements
@@ -105,7 +105,9 @@ R09 and R14 to R16 are extensions.
   continuous screen archive.
 - Audio-native AI in the initial releases.
 - A universal plugin platform and an external workflow engine for the initial release.
-- An integration with an external activity history source (possible later, not required).
+- External integrations other than the one with Endroll in R17. Within it: Endroll's recorded
+  activity history, editing or deleting its time entries, and anything built into Endroll for this
+  application (possible later, not required).
 
 ## Acceptance criteria
 A criterion holds only when its check has been run and observed. Scenario checks follow the rules in
@@ -148,6 +150,13 @@ A criterion holds only when its check has been run and observed. Scenario checks
   without Studio. Given the application is running, when either is started again, then that window
   comes forward in the same process and no second process stays. Closing one leaves the other
   open and usable. Check: manual steps in the M19 gate.
+- AC15 (R17): Given the Endroll module is on and Endroll's agent program is where the setting says,
+  when the character is asked what is being tracked, to start or stop the user's timer, or to start
+  a countdown, then Endroll's record shows exactly that and the character's answer comes from it;
+  given the program is missing, slow or refuses, then the request fails with a plain reason and no
+  false success; given the module is off, then the program is not run at all. Check: the
+  `ext::endroll` tests (`pnpm rust:test`), which include Endroll's real program on a temporary data
+  folder, and the operations run in a test build.
 
 ## Open questions
 - Model, STT and TTS providers, character asset and renderer, memory algorithms and whether Python is

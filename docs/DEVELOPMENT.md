@@ -586,6 +586,13 @@ procedures are always sufficient; tools only automate them and are not stored in
     `pnpm app:build` afterwards.
   - **Never** start the installed application, its shortcut or `src-tauri/target/release` for a
     check, and never point a script at `%APPDATA%\studio.franziska.desktop`.
+- **Endroll.** With the Endroll module on (the default), any build reads the owner's real time
+  record at each reply and can start or stop their real timer. For a check, start the build with
+  `$env:ENDROLL_HOME` set to an empty temporary folder: Endroll's program then uses that folder
+  and its own recorder pipe. The Rust tests run no program unless a test sets a runner; the one
+  that uses the real program (`the_real_program_in_a_temporary_home`) sets `ENDROLL_HOME` itself
+  and is skipped when `endroll-cli.exe` is not built (`cargo build --release -p end-cli` in the
+  Endroll repository; `ENDROLL_CLI` names another path).
 - **Live model checks** need a provider. The owner's local proxy is
   `C:\Tools\CLIProxyAPI\cli-proxy-api.exe` on port 8317; start it only for the check and stop it
   afterwards, because requests use the owner's account.

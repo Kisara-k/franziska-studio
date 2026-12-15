@@ -43,7 +43,14 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
                 "automations": true
             }),
         ),
-        ("modules", json!({ "personal": true, "activity": false })),
+        (
+            "modules",
+            json!({ "personal": true, "activity": false, "endroll": true }),
+        ),
+        (
+            "endroll",
+            json!({ "cli_path": crate::ext::endroll::DEFAULT_CLI }),
+        ),
         (
             "permissions",
             json!({ "agent_actions": "ask_consequential", "unattended_actions": true }),
