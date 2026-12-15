@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Retiring the wellbeing tracker was weighed and rejected; the next help comes from learning the journal and memory, not from mood scores, classifiers or voice tone.
 tags: [wellbeing, journal, memory, scope]
+decided-by: owner
+owner-words: "your build suggestions are great, but the existing mood tracker is also great given that it is not made into like a daily requirement" (2026-12-01)
 related: [2026-12-01-modularity-assessed, 2026-12-01-module-switches]
 ---
 

@@ -5,6 +5,8 @@ date: 2026-12-11
 kind: decision
 summary: The owner removed the mood, energy, stress and sleep check-ins and kept the journal and habits; the Wellbeing module switch goes, and what helped moves under Personal.
 tags: [wellbeing, scope, modules, data]
+decided-by: owner
+owner-words: "For now, simply keep the journal and habit tracker but remove the mood tracker." (2026-12-11)
 supersedes: [2026-12-01-wellbeing-kept-journal-memory-next]
 related: [2026-12-01-two-modules, 2026-12-01-journal-memory]
 commits: [1a3e8b1]

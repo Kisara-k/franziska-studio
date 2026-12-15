@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Profiles separating chats and memory were built and tested on feat/m14-profiles, then left unmerged: little benefit for one user beyond private chats and the memory switch, and a lasting scope question for every later feature.
 tags: [profiles, memory, conversation, architecture, scope]
+decided-by: owner
+owner-words: "Yes, keep it off of main and appropriately document why we did not include profiles" (2026-12-01)
 related: [2026-12-01-chat-memory-modes, 2026-12-01-layered-memory]
 ---
 

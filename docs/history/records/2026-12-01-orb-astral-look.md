@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: The dark disc behind the orb read as a black hole; it is replaced by steel-blue line bodies, ink rings under nodes and a pale haze, with a brighter network, shell nodes, a flare and square motes.
 tags: [orb, character, renderer, design]
+decided-by: agent
 related: [2026-12-01-live-memory-checks-and-orb-backing, 2026-12-01-wave-hop-and-orb-motion]
 ---
 

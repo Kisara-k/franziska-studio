@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Only Personal (with Wellbeing tracking as a part) and Activity history can be switched off; the rest is always on. Off no longer refuses the user's own changes.
 tags: [modules, architecture, ui, activity, wellbeing]
+decided-by: owner
+owner-words: "Modularize personal (together) and activity, 2 modules, like proposed." (2026-12-01)
 supersedes: [2026-12-01-module-switches]
 related: [2026-12-01-modularity-assessed, 2026-12-01-wellbeing-kept-journal-memory-next]
 ---

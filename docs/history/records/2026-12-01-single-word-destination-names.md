@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Paired navigation names such as "Tasks & Projects" and "Permissions & Context" become single names chosen from what each page actually holds; ids stay the same.
 tags: [ui, copy, navigation, design]
+decided-by: owner
+owner-words: "Replace the component titles and sidebar that are like "A & B" with appropriately named single titles" (2026-11-30)
 ---
 
 # Destinations and sections take one name, not "A & B" pairs

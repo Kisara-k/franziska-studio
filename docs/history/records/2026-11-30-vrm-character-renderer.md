@@ -5,6 +5,7 @@ date: 2026-11-30
 kind: decision
 summary: The 3D character is a VRM model in three.js with motion generated in code; sample models are downloaded, not shipped.
 tags: [character, renderer, vrm, assets, licensing]
+decided-by: agent
 ---
 
 # Rendered character as a VRM model in three.js with generated motion

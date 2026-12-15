@@ -5,6 +5,7 @@ date: 2026-12-02
 kind: decision
 summary: Memory settings move from Data to a new section C14 beside Personality; the five operations a rule may run stay a reviewed list (I26, I4).
 tags: [configuration, memory, automations, permissions, ui]
+decided-by: agent
 related: [2026-12-01-automation-rules, 2026-12-01-journal-memory, 2026-12-01-issue-tickets-tracked]
 ---
 

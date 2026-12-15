@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: M15 as built. Typed journal entries are learned like chats, a memory can carry the day it is about, task.update refuses plan dates from the character, and the profile is written from chats only.
 tags: [memory, journal, learning, planner, automations, persona]
+decided-by: agent
 related: [2026-12-01-wellbeing-kept-journal-memory-next, 2026-12-01-layered-memory, 2026-12-01-two-modules, 2026-12-01-no-compatibility-before-distribution]
 commits: [7f34eb1, 1cb4ac7, a0803d9, 06efafd, eb9e4f9]
 ---

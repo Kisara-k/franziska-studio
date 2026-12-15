@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: Rules are database rows evaluated on the existing tick, with a closed set of triggers and actions, one run record per occurrence and the policy precedence as the order of checks; no event bus, workflow engine or rule tool for the character.
 tags: [automations, scheduler, policy, architecture, notifications]
+decided-by: agent
 related: [2026-11-30-modular-monolith, 2026-12-01-module-switches, 2026-11-30-operation-registry-and-provider]
 ---
 

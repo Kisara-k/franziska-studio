@@ -51,7 +51,7 @@ instruction to apply the sensible practice.
 ## Closed
 | Id | Class | Observed | Fixed in |
 |---|---|---|---|
-| I45 | accepted | A fact removed in Personal Memory ("Remove", source kept) was still answered in a new chat, from its kept conversation (seen in Workings, 2026-12-11). Not a fault: "Remove" takes the derived item and says the conversation is unchanged; "Exclude" and "Delete source" are the choices that keep the subject out. M18 adds visibility and changes no behavior, so nothing was changed. | none (owner, 2026-12-11) |
+| I45 | accepted | A fact removed in Personal Memory ("Remove", source kept) was still answered in a new chat, from its kept conversation (seen in Workings, 2026-12-11). Not a fault: "Remove" takes the derived item and says the conversation is unchanged; "Exclude" and "Delete source" are the choices that keep the subject out. M18 adds visibility and changes no behavior, so nothing was changed. | none (the agent's call, 2026-12-11, after the owner said M18 is "to provide more visibility, not change behavior" and to "decide the answer") |
 | I0 | blocking | With Wellbeing off, the latest check-in still reached the character's context and the review. | `8174187`, `8cea275` |
 | I29 | important | Tab left an open dialog for the page behind it, and from there Escape no longer closed the dialog (seen in "New task": 22 presses of Tab reached the navigation). Focus now cycles inside the dialog. | the commit that adds this line |
 | I30 | important | A reminder that was refused ("That time has already passed") lost the text that had been typed. The text is kept now. | the commit that adds this line |

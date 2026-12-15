@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: Normal chats carry a switch for saving to memory; private chats never save and are never referenced, are kept like any chat, and are enforced in the core.
 tags: [memory, conversation, ui, safety]
+decided-by: owner
+owner-words: "Ensure the memory toggle in the normal chat interface controls only long-term memory updates, not conversation retrieval." (2026-11-30)
 related: [2026-12-01-layered-memory]
 ---
 

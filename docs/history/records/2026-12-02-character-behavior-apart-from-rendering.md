@@ -5,6 +5,7 @@ date: 2026-12-02
 kind: decision
 summary: M17 as built. Blink, gaze, expression, mouth, posture and gestures are pure modules shared by the 3D and the vector character; the body no longer snaps; the character sits on a window it is dropped on. Live2D waits for the owner's word on its license.
 tags: [character, renderer, vrm, motion, windows, licensing, references]
+decided-by: agent
 related: [2026-11-30-vrm-character-renderer, 2026-12-01-modularity-assessed, 2026-12-01-wave-hop-and-orb-motion, 2026-12-02-reference-comparison]
 commits: [5151198, fc03ee0]
 ---

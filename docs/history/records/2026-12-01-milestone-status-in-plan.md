@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: PLAN.md again holds a status per milestone with evidence links; M1 to M7 are "built" since their gates were never recorded one by one.
 tags: [docs, plan, process]
+decided-by: agent
 related: [2026-11-30-adopt-extended-template]
 commits: [ca0b242, 152acd8, 080e1c8]
 ---

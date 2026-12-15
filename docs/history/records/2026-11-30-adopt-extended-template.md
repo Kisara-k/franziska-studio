@@ -5,6 +5,8 @@ date: 2026-11-30
 kind: decision
 summary: Restructure the original product documents into the extended-project template; originals only in Git, VISION and SCENARIOS kept as is.
 tags: [docs, template]
+decided-by: owner
+owner-words: "use the extended project template (if existing docs are overwritten, keeping a copy of them) and adapt the architecture, design, plan and spec to the form of the extended project template" (2026-11-30)
 commits: [ae3cd4b]
 ---
 

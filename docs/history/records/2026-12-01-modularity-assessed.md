@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: A switched-off module's records still reached the prompt and the review; both are fixed and tested. Per-extension descriptors, file splits and a renderer-neutral contract were weighed and not built.
 tags: [modules, architecture, wellbeing, renderer, scope]
+decided-by: agent
 related: [2026-12-01-module-switches, 2026-11-30-modular-monolith, 2026-11-30-vrm-character-renderer]
 ---
 
@@ -14,6 +15,7 @@ related: [2026-12-01-module-switches, 2026-11-30-modular-monolith, 2026-11-30-vr
 The owner asked how far parts can change alone: the character's motion and interactions, the orb,
 the model itself (an SVG or Live2D character), and switching off a component such as wellbeing. A
 survey of the code found the boundaries mostly sound and two real faults.
+The owner left the extent open: "Only implement it if it provides a meaningful advantage of isolation and development ease without sacrificing performance." (2026-12-01)
 
 ## Findings
 - Verified: with Wellbeing off and Habits on, the latest check-in (mood, energy, stress, sleep) was

@@ -5,6 +5,8 @@ date: 2026-12-01
 kind: decision
 summary: The configuration workspace moves to its own non-modal window; both full windows drop the system title bar for one drawn in the theme.
 tags: [ui, windows, navigation, tauri]
+decided-by: owner
+owner-words: "allow configuration to open a separate window and not in the same window as normal (don't lock the other window when this is open), and in both windows remove the windows title bar" (2026-11-30)
 ---
 
 # Configuration in its own window, and custom title bars

@@ -5,6 +5,8 @@ date: 2026-12-10
 kind: decision
 summary: Until the owner says otherwise the application is personal, so nothing is built for distribution, and its internal workings are shown in the Studio window.
 tags: [scope, process, data, ui]
+decided-by: owner
+owner-words: "Franziska Studio will be developed primarily for my own use, until specified otherwise, rather than as an application intended for general users." (2026-12-10)
 supersedes: [2026-12-01-no-compatibility-before-distribution]
 ---
 
