@@ -195,7 +195,7 @@ fn a_found_application_is_read_handed_work_followed_changed_and_undone() {
         NINE.len()
     );
     assert!(prompt(core).contains(
-        "Engram (the owner's notes and second brain) is available: you can read it and hand it work."
+        "Engram (the owner's notes and second brain) is available: you can read it and hand it any work on it, which its own AI then does. Never tell the user something cannot be done there because you have no direct tool for it."
     ));
 
     let words = "Put the garden plan into my notes, please.";
