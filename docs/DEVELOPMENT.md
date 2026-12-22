@@ -569,17 +569,21 @@ procedures are always sufficient; tools only automate them and are not stored in
 
   Its identifier ends in `.test`, so everything it keeps is separate from the personal data: the
   data folder (`%APPDATA%\studio.franziska.desktop.test`, with its database, characters, backups and
-  models), the credentials (service `franziska-studio.test` in Windows Credential Manager), the
-  single-instance lock, and its notifications, which are marked. It can run beside the installed
-  application.
+  models), the single-instance lock, and its notifications, which are marked. It can run beside
+  the installed application. Model presets and the list of other applications are in a shared
+  folder, and a dev or test build uses `%APPDATA%\Agentic.dev` for it, never the personal
+  `%APPDATA%\Agentic`. Provider keys are the exception: they are in Windows Credential Manager
+  under one service (`agentic-models`) that every build reads.
   - **A clean start:** close the test build and delete its data folder.
   - **Realistic data:** the owner creates a backup in the installed application with Configuration,
     Data, Folder set to `%APPDATA%\studio.franziska.desktop.test\backups`, then restores it in the
     test build. A backup only reads the personal data. The restored copy waits for its review before
     reminders and other background work run, so nothing fires twice.
-  - **A live model:** backups never hold credentials. The owner enters the provider key once in the
-    test build (Configuration, AI Providers); it is stored for the test build only. An agent never
-    types a key. Without it, use the dev build, whose key the owner has set.
+  - **A live model:** models are set on the Models page in Studio, per shared folder: the dev and
+    test builds share one set of presets (`%APPDATA%\Agentic.dev\models\models.json`), apart from
+    the personal one, and a task runs only after a provider and a model are chosen for its preset
+    there. Claude needs no key (it runs the Claude Code program signed in on this computer);
+    OpenRouter needs a key, which the owner enters on that page. An agent never types a key.
   - **What is still shared:** the screen, the pointer and global key combinations. With both
     running, a combination already taken by the installed application cannot be registered and is
     reported in the test build's Shortcuts section. A packaged test build overwrites the personal
@@ -594,14 +598,36 @@ procedures are always sufficient; tools only automate them and are not stored in
   that uses the real program (`the_real_program_in_a_temporary_home`) sets `ENDROLL_HOME` itself
   and is skipped when `endroll-cli.exe` is not built (`cargo build --release -p end-cli` in the
   Endroll repository; `ENDROLL_CLI` names another path).
-- **Live model checks** need a provider. The owner's local proxy is
-  `C:\Tools\CLIProxyAPI\cli-proxy-api.exe` on port 8317; start it only for the check and stop it
-  afterwards, because requests use the owner's account.
+- **Live model checks** need a model chosen on the Models page of the build under test (above).
+  Use the smallest model that does the job: with Claude the requests use the owner's subscription.
+  OpenRouter and Ollama have not been run live in this application.
+- **Walking with Engram** (the owner's other applications, R19). Run the dev builds of both: here
+  `pnpm app:dev` with WebView debugging as above, and `pnpm app:dev` in Engram's repository. A dev
+  or test build of Franziska looks for the registration `engram.dev` in
+  `%APPDATA%\Agentic.dev\apps`, which Engram's dev build writes while it runs; it never sees the
+  installed Engram. Studio, Applications shows whether it was found and is running, and holds the
+  switch. Talk to her with `scripts/say.mjs` (below), or call one function directly, without a
+  model:
+
+  ```powershell
+  node scripts/devtools.mjs op main engram.describe
+  ```
+
+  The operations are `engram.describe`, `.read`, `.workflow`, `.request`, `.progress`, `.open`,
+  `.settings`, `.history` and `.action`; `apps.status` is what the Applications section reads. A
+  direct call belongs to no chat, so it carries no words of the owner and can never skip a review.
+  What Engram does with a request, its review and its approval question are seen in Engram's own
+  window. With memory on she learns from such chats too: pass `--memory off` to `say.mjs` when that
+  is not wanted.
 
 - **Time-based behavior** is tested with an explicit clock: the functions behind focus sessions,
   reminders, habit reminders and the scheduler tick take the instant as a parameter.
-- **The model in tests** is `StubProvider` (scripted replies and tool calls). It never counts as a
-  check of a live provider; live checks are run against the dev profile and reported separately.
+- **The model in tests** is `ScriptedModel` (`src-tauri/src/agent/scripted.rs`: scripted replies
+  and tool calls, run against the real tool host). Without one, a test gets the models library on a
+  folder inside its own profile with keys held in memory, where nothing is chosen. Neither counts
+  as a check of a live model; live checks are run against the dev profile and reported separately.
+  The stand-in application for `ext::apps` is in `src-tauri/src/ext/apps_tests.rs`; no test reads
+  the real shared folder or Credential Manager.
 - **Speech models** are checked with
   `FRANZISKA_MODELS_DIR=<profile>/models cargo test speech_round_trip -- --ignored` after
   installing them in a profile (Configuration, Voice).
@@ -609,7 +635,10 @@ procedures are always sufficient; tools only automate them and are not stored in
   --ignored --nocapture` after installing it (Configuration, Memory, Search by meaning); it prints
   load and embedding times. Other tests use `embed::testing::FakeEmbedder`.
 - **Talking to the running app** from a script: `node scripts/say.mjs "<text>" [--mode private]
-  [--memory off] [--thread <id>]` sends a message and prints the reply with the operations it ran.
+  [--memory off] [--thread <id>]` sends a message and prints the reply with the operations it ran. It waits at most 120 seconds
+  for the reply and then prints what is there, so a long hand-over to another application may
+  still be running: the chat's id is in the output, the operation `thread.get` reads it again and
+  `--thread <id>` goes on in it.
   `scripts/visible-windows.ps1` lists the app's windows with size, visibility, whether clicks
   pass through and whether Alt+Tab lists them, for surfaces whose page cannot tell. `scripts/check-clickthrough.ps1 -Width <w>
   -Height <h>` moves the pointer over the character window of that size and reports where it

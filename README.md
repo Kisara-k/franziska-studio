@@ -19,9 +19,11 @@ pnpm app:dev
 personal data. `pnpm app:build` produces the packaged application (personal profile) under
 `src-tauri/target/release/`.
 
-In the application, open Configuration and set a model in **AI Providers**: any OpenAI-compatible
-endpoint, local or remote. Voice and a 3D character are optional downloads, in **Voice** and
-**Character Setup**.
+No model is built in. In Franziska Studio, open **Models** and choose a provider and a model for
+the presets her tasks run on: Claude (through the Claude Code program installed and signed in on
+this computer), OpenRouter or Ollama. Voice and a 3D character are optional downloads, in **Voice**
+and **Character Setup**. Your other applications that she may use are listed under
+**Applications**.
 
 ## Documentation
 
