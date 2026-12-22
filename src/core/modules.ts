@@ -25,8 +25,6 @@ export const MODULE_SHOWS: Record<string, string> = {
   personal:
     "Habits, Reflection (the journal and what helped), Goals and Reviews, habits on Today, the habits widget",
   activity: "Activity History, break and resume suggestions from activity",
-  endroll:
-    "the character's Endroll tools and what it knows about your running timer; the program's path below",
 };
 
 /** True for any key the core does not list as a module: those parts are always on. */

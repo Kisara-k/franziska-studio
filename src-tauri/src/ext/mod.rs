@@ -4,7 +4,6 @@
 pub mod activity;
 pub mod apps;
 pub mod automations;
-pub mod endroll;
 pub mod focus;
 pub mod notifications;
 pub mod personal;
@@ -31,7 +30,6 @@ pub fn ops() -> Vec<OpDef> {
     all.extend(review::ops());
     all.extend(activity::ops());
     all.extend(automations::ops());
-    all.extend(endroll::ops());
     all.extend(apps::ops());
     all
 }
@@ -53,8 +51,6 @@ pub fn context(core: &Core) -> Vec<String> {
         "Current state of the application (authoritative; never contradict it):\n{}",
         parts.join("\n")
     )];
-    // What another program reported is kept apart from the application's own state.
-    sections.push(endroll::summary_for_prompt(core));
     sections.push(apps::summary_for_prompt(core));
     sections.retain(|s| !s.trim().is_empty());
     sections

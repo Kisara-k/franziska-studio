@@ -122,6 +122,8 @@ macro_rules! applications {
 
 applications! {
     "engram" => "Engram", "the owner's notes and second brain";
+    "endroll" => "Endroll", "the owner's time tracker: tracked time, projects and timers";
+    "envoy" => "Envoy", "the owner's news, mail and daily brief";
 }
 
 fn app(name: &str) -> Option<&'static App> {

@@ -1,7 +1,7 @@
 // C06 Notifications, C09 Modules, C10 Permissions.
 import { useState } from "react";
 import { nav } from "../app/nav";
-import { errorText, op } from "../core/api";
+import { errorText } from "../core/api";
 import { MODULE_SHOWS, setModule, useModules } from "../core/modules";
 import { useSetting } from "../core/state";
 import { Notice, Segmented, Setting, Toggle } from "../design/ui";
@@ -177,7 +177,6 @@ export function Modules() {
           </Setting>
         ))}
       </section>
-      {list.some((m) => m.key === "endroll" && m.enabled) && <EndrollProgram />}
       <Notice
         action={
           <button className="btn small" onClick={() => nav.openConfig("C10")}>
@@ -188,68 +187,6 @@ export function Modules() {
         How far the character may act is set in Permissions.
       </Notice>
     </>
-  );
-}
-
-interface EndrollStatus {
-  timers: { owner: string; project: string | null; description: string | null; duration: string | null }[];
-  recorder_running: boolean | null;
-}
-
-/** Where Endroll's agent program is, and whether it answers. Shown while the module is on. */
-function EndrollProgram() {
-  const [s, set] = useSetting<{ cli_path: string }>("endroll");
-  const [draft, setDraft] = useState<string | null>(null);
-  const [check, setCheck] = useState<{ ok: boolean; text: string } | "running" | null>(null);
-  if (!s) return null;
-
-  const save = () => {
-    if (draft === null) return;
-    const next = draft.trim();
-    setDraft(null);
-    setCheck(null);
-    if (next !== s.cli_path)
-      set({ cli_path: next }).catch((e) => setCheck({ ok: false, text: errorText(e) }));
-  };
-  const run = () => {
-    setCheck("running");
-    op<EndrollStatus>("endroll.status")
-      .then((status) => {
-        const mine = status.timers.find((t) => t.owner === "user");
-        const timer = mine
-          ? `Your timer has been running for ${mine.duration ?? "an unknown time"}${mine.project ? ` on ${mine.project}` : ""}.`
-          : "No timer of yours is running.";
-        const recorder = status.recorder_running
-          ? ""
-          : " Endroll itself is not running, so countdowns are unavailable.";
-        setCheck({ ok: true, text: `Endroll answered. ${timer}${recorder}` });
-      })
-      .catch((e) => setCheck({ ok: false, text: errorText(e) }));
-  };
-
-  return (
-    <section className="section" id="endroll">
-      <h2>Endroll</h2>
-      <Setting
-        title="Agent program"
-        hint="The full path of endroll-cli.exe. The character reads and changes your time record only by running this program."
-      >
-        <input
-          className="input"
-          aria-label="Path of Endroll's agent program"
-          spellCheck={false}
-          style={{ width: 280 }}
-          value={draft ?? s.cli_path}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === "Enter" && save()}
-        />
-        <button className="btn small" disabled={check === "running"} onClick={run}>
-          Check
-        </button>
-      </Setting>
-      {check && check !== "running" && <Notice tone={check.ok ? "ok" : "danger"}>{check.text}</Notice>}
-    </section>
   );
 }
 

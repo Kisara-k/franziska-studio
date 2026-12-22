@@ -42,14 +42,7 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
                 "automations": true
             }),
         ),
-        (
-            "modules",
-            json!({ "personal": true, "activity": false, "endroll": true }),
-        ),
-        (
-            "endroll",
-            json!({ "cli_path": crate::ext::endroll::DEFAULT_CLI }),
-        ),
+        ("modules", json!({ "personal": true, "activity": false })),
         (
             crate::ext::apps::SETTING,
             crate::ext::apps::default_settings(),

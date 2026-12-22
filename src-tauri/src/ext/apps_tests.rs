@@ -92,7 +92,12 @@ struct World {
 }
 
 fn serve(folder: &Path, host: Arc<StandIn>) -> ServerHandle {
-    block_on(Apps::at(folder.into()).serve("engram.dev", "Engram", "1.0.0", host)).unwrap()
+    serve_as(folder, "engram", host)
+}
+
+fn serve_as(folder: &Path, name: &str, host: Arc<StandIn>) -> ServerHandle {
+    let (name, title) = (format!("{name}.dev"), app(name).unwrap().title);
+    block_on(Apps::at(folder.into()).serve(&name, title, "1.0.0", host)).unwrap()
 }
 
 /// A core that looks for applications in an empty temporary folder.
@@ -624,4 +629,120 @@ fn the_settings_page_is_told_where_it_is_and_whether_it_runs() {
     let none = ops::execute(&empty_world().core, "apps.status", Value::Null).unwrap();
     assert_eq!(none[0]["path"], Value::Null);
     assert_eq!(none[0]["running"], false);
+}
+
+#[test]
+fn every_application_has_the_same_tools_and_its_own_switch() {
+    let world = empty_world();
+    let core = &world.core;
+    let _servers: Vec<_> = APPS
+        .iter()
+        .map(|a| serve_as(world.folder.path(), a.name, world.host.clone()))
+        .collect();
+    let names: Vec<_> = APPS.iter().map(|a| a.name).collect();
+    assert_eq!(names, ["engram", "endroll", "envoy"]);
+    let defaults = default_settings();
+
+    for off in APPS {
+        assert_eq!(defaults[off.name]["enabled"], Value::Null);
+        settings::patch(
+            core,
+            SETTING,
+            &json!({ off.name: { "location": null, "enabled": false } }),
+        )
+        .unwrap();
+        let (tools, said) = (offered(core), prompt(core));
+        let thread = conversation_saying(core, "read it");
+        for a in APPS {
+            let on = a.name != off.name;
+            let prefix = format!("{}_", a.name);
+            let count = tools.iter().filter(|t| t.starts_with(&prefix)).count();
+            assert_eq!(count, if on { NINE.len() } else { 0 }, "{}", a.name);
+            assert_eq!(said.contains(a.title), on, "{}: {said}", a.name);
+            let read = run(
+                core,
+                &thread,
+                &format!("{}.read", a.name),
+                json!({ "what": "x" }),
+            );
+            assert_eq!(read.is_ok(), on, "{}", a.name);
+        }
+        settings::patch(
+            core,
+            SETTING,
+            &json!({ off.name: { "location": null, "enabled": null } }),
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        ops::execute(core, "apps.status", Value::Null)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+}
+
+/// Starting the application is when the user presses stop.
+struct Stopping {
+    cancel: CancellationToken,
+    inner: Arc<Serving>,
+}
+
+impl Starter for Stopping {
+    fn ensure_running(
+        &self,
+        apps: &Apps,
+        name: &str,
+        exe: Option<&Path>,
+    ) -> connect::Result<Registration> {
+        self.cancel.cancel();
+        std::thread::sleep(Duration::from_millis(100));
+        self.inner.ensure_running(apps, name, exe)
+    }
+}
+
+#[test]
+fn cancelling_during_a_tool_call_lets_it_finish_and_ends_the_reply_as_cancelled() {
+    let world = empty_world();
+    let core = &world.core;
+    choose(core, json!(program(world.folder.path())), Value::Null);
+    let stub = Arc::new(ScriptedModel::replying(vec![
+        ScriptedModel::call("engram_action", json!({ "name": "save" })),
+        ScriptedModel::call("task_create", json!({ "title": "Never" })),
+    ]));
+    *core.model_override.lock().unwrap() = Some(stub.clone());
+    let thread = conversation_saying(core, "save it");
+    let message_id = conversation::messages(&core.db(), &thread)
+        .unwrap()
+        .last()
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let turn = ActiveTurn {
+        message_id,
+        text: Arc::default(),
+        cancel: CancellationToken::new(),
+    };
+    *core.apps.starter.lock().unwrap() = Some(Arc::new(Stopping {
+        cancel: turn.cancel.clone(),
+        inner: serving(&world),
+    }));
+    core.turns
+        .lock()
+        .unwrap()
+        .insert(thread.clone(), turn.clone());
+    block_on(crate::agent::run_turn(core, &thread, turn));
+
+    assert_eq!(world.host.calls().len(), 1);
+    let messages = conversation::messages(&core.db(), &thread).unwrap();
+    let tools: Vec<_> = messages.iter().filter(|m| m["role"] == "tool").collect();
+    assert_eq!(tools.len(), 1);
+    assert_eq!(tools[0]["status"], "complete");
+    assert_eq!(tools[0]["meta"]["ok"], true);
+    assert_eq!(stub.requests.lock().unwrap().len(), 1);
+    let reply = messages.iter().rfind(|m| m["role"] == "assistant").unwrap();
+    assert_eq!(reply["status"], "cancelled");
 }
