@@ -17,6 +17,10 @@ tokio = { version = "1", features = ["sync", "time", "macros", "rt", "rt-multi-t
 tokio-util = "0.7"
 
 # models (worker: models adds below this line)
+keyring = { version = "3", features = ["windows-native"] }
+reqwest = { version = "0.12", features = ["json"] }
+tempfile = "3"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
 
 # history (worker: history adds below this line)
 rusqlite = { version = "0.37", features = ["bundled"] }

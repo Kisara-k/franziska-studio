@@ -42,3 +42,13 @@ code: `C:\Dev\Agentic\Libraries\agent-kit` (contract in its `docs/INTERFACES.md`
   (`directions/claude-engine.md`); presets now let the owner choose it. Not reconfirmed.
 - Changes to the character's own memory, plans and to-dos are not yet in a history with undo
   (the shared journal); planned after M22.
+
+## Dispatches
+- Dispatch 1 (2026-12-22): F1, base `f1b13e4`, branch `worktree-agent-a78f370c121c72793`, merged
+  fast-forward as `b43e6dd`. Afterwards the library copy was replaced by `agent-kit` 0.1.0 through
+  project-sync (the worker had copied a working folder); `pnpm rust:clippy` and `pnpm rust:test`
+  passed (211 tests).
+- Open risks from F1, not accepted by the owner: skip wording can misfire; only `progress` answers
+  are guarded, so an application action that applies a review could be called by the model;
+  `request.files` lets the model name any local file; any program running as this Windows user can
+  write a registration and so choose which program is started.
