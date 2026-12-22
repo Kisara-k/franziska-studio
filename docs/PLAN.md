@@ -43,6 +43,8 @@ new milestone takes the next unused number.
 | M18 | Open workings: a history of what the character remembers and writes, and the application's workings visible and manageable in the Studio window | R13 (history), R18 (internal workings) | M8, M12; M19 for what is shown in Studio | built on 2026-12-11 ([evidence](history/records/2026-12-11-memory-history-by-triggers.md)) | [m18-open-workings](plans/m18-open-workings.md) |
 | M19 | Franziska and Franziska Studio as two windows that start separately, in one process | R18 (two windows), AC14 | M1 | built on 2026-12-10 ([evidence](history/records/2026-12-10-franziska-and-studio-start-separately.md)) | |
 | M20 | Endroll: the character reads the owner's time record and timers in Endroll and starts and stops their timer and a countdown | R17 (Endroll), AC15 | M11 | built on 2026-12-15 ([evidence](history/records/2026-12-15-endroll-through-its-cli.md)); not yet tried with a live model | [m20-endroll](plans/m20-endroll.md) |
+| M21 | The owner's other applications: the character reads, uses and hands work to Engram through the shared connection, with a location and a switch per application | R19, AC16 | M11; the `agent-kit` library | active | [m21-apps](plans/m21-apps.md) |
+| M22 | Model presets: Claude, OpenRouter and Ollama through the shared library, presets per task, the Models page | R20, AC17 | M21; `agent-kit` 0.1.0 | planned | [m21-apps](plans/m21-apps.md) |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
