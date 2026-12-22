@@ -2,7 +2,7 @@
 //! shared folder. No test reads the real shared folder or starts a real application.
 
 use super::*;
-use crate::agent::provider::StubProvider;
+use crate::agent::scripted::ScriptedModel;
 use crate::core::ActiveTurn;
 use crate::core::testing::core;
 use agent_kit::connect::ServerHandle;
@@ -142,11 +142,11 @@ fn run(core: &Arc<Core>, thread: &str, name: &str, input: Value) -> OpResult {
 fn reply(core: &Arc<Core>, words: &str, calls: Vec<(&str, Value)>) -> (Vec<Value>, Vec<Value>) {
     let mut steps: Vec<_> = calls
         .into_iter()
-        .map(|(name, args)| StubProvider::call(name, args))
+        .map(|(name, args)| ScriptedModel::call(name, args))
         .collect();
-    steps.push(StubProvider::text("Done."));
-    let stub = Arc::new(StubProvider::replying(steps));
-    *core.provider_override.lock().unwrap() = Some(stub.clone());
+    steps.push(ScriptedModel::text("Done."));
+    let stub = Arc::new(ScriptedModel::replying(steps));
+    *core.model_override.lock().unwrap() = Some(stub.clone());
     let thread = conversation_saying(core, words);
     let message_id = conversation::messages(&core.db(), &thread)
         .unwrap()

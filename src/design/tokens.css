@@ -72,6 +72,17 @@
   --fast: 110ms;
   --slow: 220ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* The shared Models page (src/agent-kit/models) takes its look from these. */
+  --ak-bg: var(--bg);
+  --ak-surface: var(--surface-raised);
+  --ak-border: var(--line-strong);
+  --ak-text: var(--text);
+  --ak-muted: var(--text-2);
+  --ak-accent: var(--accent);
+  --ak-danger: var(--danger);
+  --ak-radius: var(--r-control);
+  --ak-gap: var(--s3);
 }
 
 @media (prefers-reduced-motion: reduce) {

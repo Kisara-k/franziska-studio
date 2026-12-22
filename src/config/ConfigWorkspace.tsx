@@ -19,7 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { type ComponentType, createContext, useContext, useEffect, useRef } from "react";
-import { CharacterSetup, Personality, Providers } from "./CharacterSections";
+import { CharacterSetup, Personality } from "./CharacterSections";
+import { Models } from "./ModelsSection";
 import { DataBackups, Diagnostics, General } from "./CoreSections";
 import { MemorySettings } from "./MemorySettings";
 import { Modules, Notifications, Permissions } from "./PolicySections";
@@ -46,7 +47,7 @@ export const sections: Section[] = [
   // C13 is reserved; the id says nothing about the order.
   { id: "C14", label: "Memory", icon: Brain, group: "Character", component: MemorySettings },
   { id: "C04", label: "Voice", icon: Mic, group: "Character", component: Voice },
-  { id: "C05", label: "AI Providers", icon: Bot, group: "Character", component: Providers },
+  { id: "C05", label: "Models", icon: Bot, group: "Character", component: Models },
   { id: "C06", label: "Notifications", icon: Bell, group: "Utilities", component: Notifications },
   { id: "C07", label: "Shortcuts", icon: Keyboard, group: "Utilities", component: Shortcuts },
   { id: "C08", label: "Widgets", icon: LayoutGrid, group: "Utilities", component: Widgets },

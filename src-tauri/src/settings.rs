@@ -33,7 +33,6 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
                 "orb": "with", "orb_intensity": 1.0, "orb_motion": "system"
             }),
         ),
-        ("provider", json!({ "base_url": "", "model": "" })),
         (
             "notifications",
             json!({

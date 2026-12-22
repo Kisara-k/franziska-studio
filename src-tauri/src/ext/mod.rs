@@ -67,9 +67,7 @@ pub fn comment_on_completion(core: &std::sync::Arc<Core>, at: DateTime<Utc>) {
     let enabled = crate::settings::get(core, "notifications")
         .map(|s| s["character_comment"].as_bool().unwrap_or(false))
         .unwrap_or(false);
-    let configured = crate::agent::provider_config(core)
-        .map(|(url, model)| !url.is_empty() && !model.is_empty())
-        .unwrap_or(false);
+    let configured = crate::agent::chat_model(core).is_ok();
     if !enabled || !configured || notifications::quiet_now(core, at) {
         return;
     }

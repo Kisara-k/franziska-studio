@@ -19,7 +19,6 @@ mod persona;
 mod presentation;
 mod profile;
 mod recall;
-mod secrets;
 mod settings;
 mod shell;
 mod store;
@@ -68,7 +67,6 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let core = Core::new(
         profile,
         conn,
-        Box::new(secrets::KeyringStore::new(name)),
         Box::new(move |topic, payload| shell::on_event(&handle, topic, payload)),
     );
     if let Some(kept) = restored {
@@ -80,14 +78,33 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .map_err(|e| e.message)?;
     }
     app.manage(core.clone());
+    agent::model::register();
     extensions::start(&core);
     learn::start(&core);
     shell::setup(app, &core, launch::requested(std::env::args()))?;
     Ok(())
 }
 
+/// The dev and test builds of the owner's applications share a folder of their own, so that
+/// they find each other and never write the personal one's model presets.
+fn share_apart_from_personal(identifier: &str) {
+    let development = identifier.ends_with(".dev") || identifier.ends_with(".test");
+    let shared = agent_kit::paths::SHARED_DIR_ENV;
+    if development
+        && std::env::var_os(shared).is_none()
+        && let Some(roaming) = std::env::var_os("APPDATA")
+    {
+        // SAFETY: called first thing in `run`, before any other thread exists.
+        unsafe {
+            std::env::set_var(shared, std::path::Path::new(&roaming).join("Agentic.dev"));
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    share_apart_from_personal(&context.config().identifier);
     tauri::Builder::default()
         // Must be the first plugin: a second launch in the same profile ends at once and this
         // instance shows the window that launch asked for.
@@ -113,6 +130,6 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(shell::on_window_event)
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running the application");
 }

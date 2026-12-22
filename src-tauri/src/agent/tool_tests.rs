@@ -1,9 +1,10 @@
 //! The agent acting through operations: real results, shared state, approvals.
 
-use super::provider::StubProvider;
+use super::scripted::ScriptedModel;
 use super::*;
 use crate::core::testing::core;
 use crate::ops::execute;
+use agent_kit::models::Error as ModelError;
 
 pub(super) fn turn_for(core: &Arc<Core>, text: &str) -> (String, ActiveTurn) {
     let conn = core.db();
@@ -25,10 +26,10 @@ pub(super) fn turn_for(core: &Arc<Core>, text: &str) -> (String, ActiveTurn) {
 
 pub(super) fn script(
     core: &Arc<Core>,
-    steps: Vec<Result<provider::ChatOutcome, ProviderError>>,
-) -> Arc<StubProvider> {
-    let stub = Arc::new(StubProvider::replying(steps));
-    *core.provider_override.lock().unwrap() = Some(stub.clone());
+    steps: Vec<Result<scripted::Step, ModelError>>,
+) -> Arc<ScriptedModel> {
+    let stub = Arc::new(ScriptedModel::replying(steps));
+    *core.model_override.lock().unwrap() = Some(stub.clone());
     stub
 }
 
@@ -46,8 +47,8 @@ fn the_agent_creates_a_task_through_the_same_operation_as_the_interface() {
     let stub = script(
         &core,
         vec![
-            StubProvider::call("task_create", json!({ "title": "Book dentist" })),
-            StubProvider::text("Done, it is on your list."),
+            ScriptedModel::call("task_create", json!({ "title": "Book dentist" })),
+            ScriptedModel::text("Done, it is on your list."),
         ],
     );
     let (thread, turn) = turn_for(&core, "add a task to book the dentist");
@@ -75,9 +76,9 @@ fn the_agent_creates_a_task_through_the_same_operation_as_the_interface() {
 #[test]
 fn repeating_the_same_execution_creates_no_duplicate() {
     let (core, _, _dir) = core();
-    let call = || StubProvider::call("task_create", json!({ "title": "Water plants" }));
+    let call = || ScriptedModel::call("task_create", json!({ "title": "Water plants" }));
     // The provider repeats the identical call (same call id) in one conversation.
-    script(&core, vec![call(), call(), StubProvider::text("ok")]);
+    script(&core, vec![call(), call(), ScriptedModel::text("ok")]);
     let (thread, turn) = turn_for(&core, "add water plants");
     tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
     assert_eq!(
@@ -96,8 +97,8 @@ fn a_failed_operation_is_reported_as_failed() {
     let stub = script(
         &core,
         vec![
-            StubProvider::call("task_complete", json!({ "id": "does-not-exist" })),
-            StubProvider::text("I could not find that task."),
+            ScriptedModel::call("task_complete", json!({ "id": "does-not-exist" })),
+            ScriptedModel::text("I could not find that task."),
         ],
     );
     let (thread, turn) = turn_for(&core, "complete the report task");
@@ -118,8 +119,8 @@ fn a_consequential_action_waits_for_approval_and_declining_changes_nothing() {
     script(
         &core,
         vec![
-            StubProvider::call("task_delete", json!({ "id": task["id"] })),
-            StubProvider::text("Left as it is."),
+            ScriptedModel::call("task_delete", json!({ "id": task["id"] })),
+            ScriptedModel::text("Left as it is."),
         ],
     );
     let (thread, turn) = turn_for(&core, "delete that task");
@@ -170,8 +171,8 @@ fn an_approved_action_runs_once_and_only_for_the_approved_target() {
     script(
         &core,
         vec![
-            StubProvider::call("task_delete", json!({ "id": task["id"] })),
-            StubProvider::text("Deleted."),
+            ScriptedModel::call("task_delete", json!({ "id": task["id"] })),
+            ScriptedModel::text("Deleted."),
         ],
     );
     let (thread, turn) = turn_for(&core, "delete the task Remove me");
@@ -220,8 +221,8 @@ fn in_read_only_mode_the_agent_may_look_but_not_change() {
     script(
         &core,
         vec![
-            StubProvider::call("focus_start", json!({ "minutes": 25 })),
-            StubProvider::text("I am not allowed to start it."),
+            ScriptedModel::call("focus_start", json!({ "minutes": 25 })),
+            ScriptedModel::text("I am not allowed to start it."),
         ],
     );
     let (thread, turn) = turn_for(&core, "start a timer");
@@ -245,7 +246,7 @@ fn the_context_states_the_real_timer_so_the_agent_need_not_guess() {
     .unwrap();
     let stub = script(
         &core,
-        vec![StubProvider::text("About 25 minutes are left.")],
+        vec![ScriptedModel::text("About 25 minutes are left.")],
     );
     let (thread, turn) = turn_for(&core, "how long is left on my timer?");
     tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
@@ -353,12 +354,12 @@ fn only_a_normal_chat_with_memory_on_saves_even_when_the_model_tries_anyway() {
         script(
             &core,
             vec![
-                StubProvider::call(
+                ScriptedModel::call(
                     "memory_remember",
                     json!({ "kind": "fact", "content": "The user's cat is called Miso" }),
                 ),
-                StubProvider::call("topic_note", json!({ "title": "House move" })),
-                StubProvider::text("Noted."),
+                ScriptedModel::call("topic_note", json!({ "title": "House move" })),
+                ScriptedModel::text("Noted."),
             ],
         );
         let (thread, turn) = turn_in(&core, mode, memory, "my cat is called Miso and I am moving");
@@ -482,8 +483,8 @@ fn what_a_reply_was_given_and_ran_can_be_looked_into_afterwards() {
     let stub = script(
         &core,
         vec![
-            StubProvider::call("task_create", json!({ "title": "Book dentist" })),
-            StubProvider::text("Done."),
+            ScriptedModel::call("task_create", json!({ "title": "Book dentist" })),
+            ScriptedModel::text("Done."),
         ],
     );
     let (thread, turn) = turn_for(&core, "add a task to book the dentist");
@@ -511,12 +512,12 @@ fn what_a_reply_was_given_and_ran_can_be_looked_into_afterwards() {
 #[test]
 fn a_failed_and_a_stopped_reply_are_kept_too_and_go_with_their_chat() {
     let (core, _, _dir) = core();
-    script(&core, vec![Err(ProviderError::Rejected("no".into()))]);
+    script(&core, vec![Err(ModelError::Provider("no".into()))]);
     let (failed_thread, failed) = turn_for(&core, "hello");
     tauri::async_runtime::block_on(run_turn(&core, &failed_thread, failed.clone()));
     assert_eq!(trace_of(&core, &failed)["status"], "failed");
 
-    *core.provider_override.lock().unwrap() = Some(Arc::new(StubProvider {
+    *core.model_override.lock().unwrap() = Some(Arc::new(ScriptedModel {
         hang: true,
         ..Default::default()
     }));
@@ -542,4 +543,170 @@ fn a_failed_and_a_stopped_reply_are_kept_too_and_go_with_their_chat() {
         json!({ "message_id": stopped.message_id }),
     );
     assert_eq!(gone.unwrap_err().code, "not_found");
+}
+
+// ---- tools in sequence through the tool host -----------------------------------------
+
+/// What the model was told by the tool call before its request number `index`.
+fn told(stub: &ScriptedModel, index: usize) -> Value {
+    let requests = stub.requests.lock().unwrap();
+    serde_json::from_str(requests[index].last().unwrap()["content"].as_str().unwrap()).unwrap()
+}
+
+/// Decides the first approval that is asked for.
+async fn decide(core: &Arc<Core>, approve: bool) {
+    for _ in 0..200 {
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        let pending = execute(core, "approval.pending", Value::Null).unwrap();
+        if let Some(id) = pending[0].as_str() {
+            // Nothing has run while the decision is open.
+            let tasks = execute(core, "task.list", Value::Null).unwrap();
+            assert_eq!(tasks.as_array().unwrap().len(), 1);
+            execute(
+                core,
+                "approval.decide",
+                json!({ "id": id, "approve": approve }),
+            )
+            .unwrap();
+            return;
+        }
+    }
+    panic!("no approval was requested");
+}
+
+#[test]
+fn two_tools_in_sequence_are_stored_and_a_refusal_reaches_the_model() {
+    let (core, _, _dir) = core();
+    settings::patch(
+        &core,
+        "permissions",
+        &json!({ "agent_actions": "read_only" }),
+    )
+    .unwrap();
+    let stub = script(
+        &core,
+        vec![
+            ScriptedModel::call("memory_search", json!({ "query": "dentist" })),
+            ScriptedModel::call("task_create", json!({ "title": "Book dentist" })),
+            ScriptedModel::text("I may not add it."),
+        ],
+    );
+    let (thread, turn) = turn_for(&core, "add a task to book the dentist");
+    tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
+
+    let items = tool_items(&core, &thread);
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["meta"]["ok"], true);
+    assert_eq!(items[1]["meta"]["declined"], true);
+    assert_eq!(told(&stub, 2)["ok"], false);
+    assert!(told(&stub, 2)["error"].is_string());
+    let tasks = execute(&core, "task.list", Value::Null).unwrap();
+    assert!(tasks.as_array().unwrap().is_empty());
+}
+
+#[test]
+fn a_call_that_needs_approval_waits_and_then_runs() {
+    let (core, _, _dir) = core();
+    let task = execute(&core, "task.create", json!({ "title": "Old" })).unwrap();
+    let stub = script(
+        &core,
+        vec![
+            ScriptedModel::call("task_delete", json!({ "id": task["id"] })),
+            ScriptedModel::call("task_create", json!({ "title": "New" })),
+            ScriptedModel::text("Replaced."),
+        ],
+    );
+    let (thread, turn) = turn_for(&core, "replace the old task");
+    tauri::async_runtime::block_on(async {
+        tokio::join!(run_turn(&core, &thread, turn), decide(&core, true));
+    });
+
+    let items = tool_items(&core, &thread);
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|i| i["meta"]["ok"] == true), "{items:?}");
+    assert_eq!(told(&stub, 1)["ok"], true);
+    let tasks = execute(&core, "task.list", Value::Null).unwrap();
+    assert_eq!(tasks.as_array().unwrap().len(), 1);
+    assert_eq!(tasks[0]["title"], "New");
+
+    // The next reply is told what this one ran, inside the text.
+    let next = script(&core, vec![ScriptedModel::text("Yes.")]);
+    let message = {
+        let conn = core.db();
+        conversation::insert_message(&conn, &thread, "user", "done?", "complete", None).unwrap();
+        conversation::insert_message(&conn, &thread, "assistant", "", "streaming", None).unwrap()
+    };
+    let turn = ActiveTurn {
+        message_id: message,
+        text: Arc::default(),
+        cancel: CancellationToken::new(),
+    };
+    tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
+    let sent = next.requests.lock().unwrap()[0].clone();
+    let earlier = sent[2]["content"].as_str().unwrap();
+    assert_eq!(sent[2]["role"], "assistant");
+    assert!(earlier.starts_with("<tool_record"), "{earlier}");
+    assert!(earlier.contains("task_create {\"title\":\"New\"} returned {"));
+    assert!(earlier.ends_with("Replaced."), "{earlier}");
+}
+
+#[test]
+fn cancelling_during_a_tool_call_lets_it_finish_and_ends_the_reply_as_cancelled() {
+    use crate::ext::endroll::{Output, RunError, Runner};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    /// Endroll's program, with the user pressing stop while it runs.
+    struct Stopping {
+        cancel: CancellationToken,
+        finished: Arc<AtomicBool>,
+    }
+    impl Runner for Stopping {
+        fn run(
+            &self,
+            _: &std::path::Path,
+            args: &[String],
+            _: std::time::Duration,
+        ) -> Result<Output, RunError> {
+            if args[3] != "timer_start" {
+                return Err(RunError::NotFound);
+            }
+            self.cancel.cancel();
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            self.finished.store(true, Ordering::SeqCst);
+            Ok(Output {
+                code: Some(0),
+                stdout: "{\"timer\":null,\"stopped\":null}".into(),
+                stderr: String::new(),
+            })
+        }
+    }
+
+    let (core, _, _dir) = core();
+    let stub = script(
+        &core,
+        vec![
+            ScriptedModel::call("endroll_timer_start", json!({})),
+            ScriptedModel::call("task_create", json!({ "title": "Never" })),
+        ],
+    );
+    let (thread, turn) = turn_for(&core, "start tracking");
+    let finished = Arc::new(AtomicBool::new(false));
+    *core.endroll.runner.lock().unwrap() = Some(Arc::new(Stopping {
+        cancel: turn.cancel.clone(),
+        finished: finished.clone(),
+    }));
+    tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
+
+    assert!(finished.load(Ordering::SeqCst));
+    let items = tool_items(&core, &thread);
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["status"], "complete");
+    assert_eq!(items[0]["meta"]["ok"], true);
+    assert_eq!(stub.requests.lock().unwrap().len(), 1);
+    let reply = conversation::messages(&core.db(), &thread)
+        .unwrap()
+        .into_iter()
+        .rfind(|m| m["role"] == "assistant")
+        .unwrap();
+    assert_eq!(reply["status"], "cancelled");
 }

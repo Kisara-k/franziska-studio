@@ -208,3 +208,14 @@ input[type="range"] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* C05 Models: the shared page needs room for its tables, and dark native controls. */
+.page-inner:has(.models-section) {
+  max-width: 940px;
+}
+.models-section {
+  color-scheme: dark;
+}
+.models-section .ak-models button:hover {
+  background: var(--fill-hover);
+}

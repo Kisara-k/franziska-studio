@@ -1,8 +1,7 @@
 //! The application core: the one authority over state. Everything reaches it through `ops`.
 
-use crate::agent::provider::ChatProvider;
+use crate::agent::model::Model;
 use crate::profile::Profile;
-use crate::secrets::SecretStore;
 use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::Value;
@@ -63,11 +62,10 @@ pub struct Core {
     pub profile: Profile,
     db: Mutex<Connection>,
     emitter: Emitter,
-    pub secrets: Box<dyn SecretStore>,
     pub turns: Mutex<HashMap<String, ActiveTurn>>,
     pub presentation: Mutex<crate::presentation::State>,
-    /// Replaces the configured provider; used by tests only.
-    pub provider_override: Mutex<Option<Arc<dyn ChatProvider>>>,
+    /// Replaces the model library; used by tests only.
+    pub model_override: Mutex<Option<Arc<dyn Model>>>,
     pub approvals: Mutex<HashMap<String, tokio::sync::oneshot::Sender<bool>>>,
     pub jobs: Mutex<Vec<crate::jobs::Job>>,
     pub voice: crate::voice::VoiceState,
@@ -93,20 +91,14 @@ pub struct Core {
 }
 
 impl Core {
-    pub fn new(
-        profile: Profile,
-        db: Connection,
-        secrets: Box<dyn SecretStore>,
-        emitter: Emitter,
-    ) -> Arc<Core> {
+    pub fn new(profile: Profile, db: Connection, emitter: Emitter) -> Arc<Core> {
         Arc::new(Core {
             profile,
             db: Mutex::new(db),
             emitter,
-            secrets,
             turns: Mutex::new(HashMap::new()),
             presentation: Mutex::new(crate::presentation::State::default()),
-            provider_override: Mutex::new(None),
+            model_override: Mutex::new(None),
             approvals: Mutex::new(HashMap::new()),
             jobs: Mutex::new(Vec::new()),
             voice: Default::default(),
@@ -153,7 +145,6 @@ pub fn parse<T: serde::de::DeserializeOwned>(input: Value) -> Result<T, OpError>
 #[cfg(test)]
 pub mod testing {
     use super::*;
-    use crate::secrets::MemoryStore;
 
     pub type Events = Arc<Mutex<Vec<(String, Value)>>>;
 
@@ -166,7 +157,6 @@ pub mod testing {
         let core = Core::new(
             profile,
             crate::store::open_in_memory(),
-            Box::new(MemoryStore::default()),
             Box::new(move |topic, payload| {
                 sink.lock()
                     .unwrap()

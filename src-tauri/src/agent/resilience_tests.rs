@@ -1,11 +1,12 @@
 //! A reply that survives small failures: a call repeated after it failed, arguments of
 //! the wrong shape, and a connection that drops before anything was said.
 
-use super::provider::StubProvider;
+use super::scripted::ScriptedModel;
 use super::tool_tests::{script, tool_items, turn_for};
 use super::*;
 use crate::core::testing::core;
 use crate::ops::execute;
+use agent_kit::models::Error as ModelError;
 
 fn last_assistant(core: &Core, thread: &str) -> Value {
     conversation::messages(&core.db(), thread)
@@ -16,14 +17,14 @@ fn last_assistant(core: &Core, thread: &str) -> Value {
 }
 
 /// What the model was told about its latest tool call in request number `index`.
-fn fed_back(stub: &StubProvider, index: usize) -> Value {
+fn fed_back(stub: &ScriptedModel, index: usize) -> Value {
     let requests = stub.requests.lock().unwrap();
     let text = requests[index].last().unwrap()["content"].as_str().unwrap();
     serde_json::from_str(text).unwrap()
 }
 
-fn missing_task() -> Result<provider::ChatOutcome, ProviderError> {
-    StubProvider::call("task_complete", json!({ "id": "does-not-exist" }))
+fn missing_task() -> Result<scripted::Step, ModelError> {
+    ScriptedModel::call("task_complete", json!({ "id": "does-not-exist" }))
 }
 
 #[test]
@@ -35,7 +36,7 @@ fn a_call_that_keeps_failing_gets_a_note_and_then_no_more_tools() {
             missing_task(),
             missing_task(),
             missing_task(),
-            StubProvider::text("I could not find that task."),
+            ScriptedModel::text("I could not find that task."),
         ],
     );
     let (thread, turn) = turn_for(&core, "complete the report task");
@@ -87,11 +88,11 @@ fn a_success_or_different_arguments_start_the_count_again() {
         &core,
         vec![
             missing_task(),
-            StubProvider::call("task_complete", json!({ "id": "another-one" })),
+            ScriptedModel::call("task_complete", json!({ "id": "another-one" })),
             missing_task(),
-            StubProvider::call("task_create", json!({ "title": "Report" })),
+            ScriptedModel::call("task_create", json!({ "title": "Report" })),
             missing_task(),
-            StubProvider::text("Added it instead."),
+            ScriptedModel::text("Added it instead."),
         ],
     );
     let (thread, turn) = turn_for(&core, "complete the report task");
@@ -112,11 +113,11 @@ fn arguments_of_the_wrong_plain_type_are_converted_before_the_operation_runs() {
     script(
         &core,
         vec![
-            StubProvider::call(
+            ScriptedModel::call(
                 "task_create",
                 json!({ "title": "Call the dentist", "priority": "2", "estimate_minutes": "15" }),
             ),
-            StubProvider::text("Added."),
+            ScriptedModel::text("Added."),
         ],
     );
     let (thread, turn) = turn_for(&core, "add a task");
@@ -137,9 +138,9 @@ fn arguments_that_do_not_fit_are_named_to_the_model_and_nothing_runs() {
     let stub = script(
         &core,
         vec![
-            StubProvider::call("task_create", json!({ "priority": "urgent" })),
-            StubProvider::call("task_create", json!({ "title": "Call the dentist" })),
-            StubProvider::text("Added."),
+            ScriptedModel::call("task_create", json!({ "priority": "urgent" })),
+            ScriptedModel::call("task_create", json!({ "title": "Call the dentist" })),
+            ScriptedModel::text("Added."),
         ],
     );
     let (thread, turn) = turn_for(&core, "add a task");
@@ -189,8 +190,8 @@ fn a_connection_that_fails_before_anything_was_said_is_tried_once_more() {
     let stub = script(
         &core,
         vec![
-            Err(ProviderError::Unavailable("offline".into())),
-            StubProvider::text("Good morning!"),
+            Err(ModelError::NotConnected("offline".into())),
+            ScriptedModel::text("Good morning!"),
         ],
     );
     let (thread, turn) = turn_for(&core, "hello");
@@ -207,9 +208,9 @@ fn a_second_failure_is_reported_and_not_tried_again() {
     let stub = script(
         &core,
         vec![
-            Err(ProviderError::Unavailable("offline".into())),
-            Err(ProviderError::Unavailable("still offline".into())),
-            StubProvider::text("never reached"),
+            Err(ModelError::NotConnected("offline".into())),
+            Err(ModelError::NotConnected("still offline".into())),
+            ScriptedModel::text("never reached"),
         ],
     );
     let (thread, turn) = turn_for(&core, "hello");
@@ -227,8 +228,8 @@ fn a_refusal_by_the_provider_is_not_tried_again() {
     let stub = script(
         &core,
         vec![
-            Err(ProviderError::Rejected("bad request".into())),
-            StubProvider::text("never reached"),
+            Err(ModelError::Provider("bad request".into())),
+            ScriptedModel::text("never reached"),
         ],
     );
     let (thread, turn) = turn_for(&core, "hello");
@@ -240,14 +241,14 @@ fn a_refusal_by_the_provider_is_not_tried_again() {
 #[test]
 fn a_connection_that_breaks_after_text_was_shown_is_not_tried_again() {
     let (core, _, _dir) = core();
-    let stub = Arc::new(StubProvider {
+    let stub = Arc::new(ScriptedModel {
         said_before_failing: "Good mor",
-        ..StubProvider::replying(vec![
-            Err(ProviderError::Unavailable("the connection broke".into())),
-            StubProvider::text("Good morning!"),
+        ..ScriptedModel::replying(vec![
+            Err(ModelError::NotConnected("the connection broke".into())),
+            ScriptedModel::text("Good morning!"),
         ])
     });
-    *core.provider_override.lock().unwrap() = Some(stub.clone());
+    *core.model_override.lock().unwrap() = Some(stub.clone());
     let (thread, turn) = turn_for(&core, "hello");
     tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
     let reply = last_assistant(&core, &thread);

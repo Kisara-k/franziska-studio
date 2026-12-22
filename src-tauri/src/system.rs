@@ -105,7 +105,10 @@ fn op_restore_review_done(core: &Arc<Core>, _input: Value) -> OpResult {
 }
 
 fn op_diagnostics(core: &Arc<Core>, _input: Value) -> OpResult {
-    let (base_url, model) = crate::agent::provider_config(core)?;
+    let model = match crate::agent::chat_model(core) {
+        Ok(name) => json!({ "configured": true, "name": name, "reason": null }),
+        Err(reason) => json!({ "configured": false, "name": "", "reason": reason }),
+    };
     let conn = core.db();
     let count = |table: &str| -> i64 {
         conn.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
@@ -116,7 +119,7 @@ fn op_diagnostics(core: &Arc<Core>, _input: Value) -> OpResult {
         "profile": core.profile.name,
         "data_dir": core.profile.dir.to_string_lossy(),
         "schema_version": store::schema_version(&conn),
-        "provider": { "configured": !base_url.is_empty() && !model.is_empty(), "base_url": base_url, "model": model },
+        "model": model,
         "counts": { "conversations": count("threads"), "messages": count("messages") },
         "active_replies": core.turns.lock().unwrap().len(),
         "operations": crate::ops::registry().len(),

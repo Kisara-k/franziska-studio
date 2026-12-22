@@ -762,12 +762,8 @@ fn may_speak(core: &Core, at: DateTime<Utc>) -> Result<(), &'static str> {
     if notifications::quiet_now(core, at) {
         return Err("quiet mode was on");
     }
-    let configured = core.provider_override.lock().unwrap().is_some()
-        || crate::agent::provider_config(core)
-            .map(|(url, model)| !url.is_empty() && !model.is_empty())
-            .unwrap_or(false);
-    if !configured {
-        return Err("no model is configured");
+    if crate::agent::chat_model(core).is_err() {
+        return Err("no model is chosen");
     }
     Ok(())
 }

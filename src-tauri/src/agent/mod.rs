@@ -1,10 +1,15 @@
-//! Agent orchestration: one bounded loop per user message. It proposes, the operation
+//! Agent orchestration: one bounded reply per user message. The model proposes, the operation
 //! registry disposes; the agent is never a source of application state.
 
 mod args;
-pub mod provider;
+mod host;
+pub mod model;
+#[cfg(test)]
+mod models;
 #[cfg(test)]
 mod resilience_tests;
+#[cfg(test)]
+pub mod scripted;
 #[cfg(test)]
 mod tool_tests;
 
@@ -13,29 +18,42 @@ use crate::core::{ActiveTurn, Core, OpError, OpResult, parse};
 use crate::ops::{self, OpDef, Risk};
 use crate::presentation;
 use crate::settings;
-use provider::{ChatProvider, ChatRequest, OpenAiCompatible, ProviderError, ToolCall};
+use agent_kit::ToolDef;
+use agent_kit::models::{AnswerRequest, Limits, Message, Role, RunRequest, Stop};
+use host::{Host, Speaker};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use tokio_util::sync::CancellationToken;
 
-/// Upper bound on model requests for one user message.
-const MAX_STEPS: usize = 6;
+/// Upper bound on model turns for one user message.
+const MAX_STEPS: u32 = 6;
 /// How many stored items are sent as history.
 const HISTORY_ITEMS: usize = 40;
-/// The pause before the one retry of a request that could not be completed. Only a request
-/// that has shown no text yet is retried, so nothing is ever said twice.
+/// The pause before the one retry of a reply that could not reach the model. Only a reply
+/// that has shown no text and called no tool is retried, so nothing is said or done twice.
 const RETRY_DELAY: std::time::Duration =
     std::time::Duration::from_millis(if cfg!(test) { 5 } else { 800 });
 /// The same failing call this many times in one reply gets a note with its result.
 const REPEAT_NOTE_AT: u32 = 2;
 /// And this many times ends the use of tools for the reply: the model is asked to answer in
-/// words, and a further tool call is not run. The request itself stays as it always is
-/// (tools still listed), so no provider sees a shape it did not see before.
+/// words, and a further tool call is not run and ends the reply.
 const REPEAT_STOP_AT: u32 = 3;
 const REPEAT_NOTE: &str = "This exact call already failed with the same arguments. Do not send it again unchanged: correct the arguments, use a different tool, or tell the user what went wrong.";
 const REPEAT_STOP: &str = "This call has now failed repeatedly with the same arguments. Do not call a tool again in this reply: tell the user plainly what could not be done and why.";
 const REPEAT_GAVE_UP: &str = "(I could not do that: the same step kept failing.)";
+const STEPS_SPENT: &str = "(I stopped here: this took more steps than I am allowed in one go.)";
+const TIME_SPENT: &str = "(I stopped here: this took too long.)";
+
+/// One tool call as the model asked for it.
+#[derive(Debug, Clone)]
+struct ToolCall {
+    id: String,
+    name: String,
+    /// The arguments as JSON text.
+    arguments: String,
+}
 
 /// What makes two tool calls the same call: the tool and its arguments, however spaced.
 fn fingerprint(call: &ToolCall) -> String {
@@ -44,8 +62,6 @@ fn fingerprint(call: &ToolCall) -> String {
         .unwrap_or_else(|_| call.arguments.trim().to_string());
     format!("{}\n{arguments}", call.name)
 }
-
-const KEY_NAME: &str = "provider_api_key";
 
 /// Strips the leading `[mood:x]` tag from a streamed reply and reports the mood.
 #[derive(Default)]
@@ -107,29 +123,6 @@ impl MoodFilter {
     }
 }
 
-pub fn provider_config(core: &Core) -> Result<(String, String), OpError> {
-    let config = settings::get(core, "provider")?;
-    Ok((
-        config["base_url"].as_str().unwrap_or("").trim().to_string(),
-        config["model"].as_str().unwrap_or("").trim().to_string(),
-    ))
-}
-
-pub(crate) fn resolve_provider(core: &Core) -> Result<Arc<dyn ChatProvider>, String> {
-    if let Some(provider) = core.provider_override.lock().unwrap().clone() {
-        return Ok(provider);
-    }
-    let (base_url, model) = provider_config(core).map_err(|e| e.message)?;
-    if base_url.is_empty() || model.is_empty() {
-        return Err("No model provider is configured.".into());
-    }
-    Ok(Arc::new(OpenAiCompatible::new(
-        &base_url,
-        &model,
-        core.secrets.get(KEY_NAME),
-    )))
-}
-
 /// Whether the character is offered this operation in a chat with these memory flags.
 /// Saving needs a chat that updates memory; recalling needs one that may read it. The
 /// operations refuse on their own as well: this only keeps the offer truthful.
@@ -184,63 +177,56 @@ fn op_for_tool(core: &Core, thread_id: &str, name: &str) -> Option<&'static OpDe
         .find(|op| op.tool.is_some() && tool_name(op.name) == name && offered(core, op, &flags))
 }
 
-/// Rebuilds the wire-format history from the stored thread.
-fn history(core: &Core, thread_id: &str, skip_message: &str) -> Result<Vec<Value>, OpError> {
+/// The stored thread as the messages of the next request. A message holds text only, so the
+/// tools a reply ran are written into it, marked as the application's own record.
+fn history(core: &Core, thread_id: &str, skip_message: &str) -> Result<Vec<Message>, OpError> {
     let items = conversation::messages(&core.db(), thread_id)?;
     let start = items.len().saturating_sub(HISTORY_ITEMS);
-    let mut wire: Vec<Value> = Vec::new();
-    let mut pending_tools: Vec<&Value> = Vec::new();
-
-    fn flush(wire: &mut Vec<Value>, pending: &mut Vec<&Value>) {
-        if pending.is_empty() {
-            return;
-        }
-        let calls: Vec<Value> = pending
-            .iter()
-            .map(|item| {
-                json!({
-                    "id": item["meta"]["call_id"],
-                    "type": "function",
-                    "function": {
-                        "name": item["meta"]["tool"],
-                        "arguments": item["meta"]["input"].to_string(),
-                    }
-                })
-            })
-            .collect();
-        wire.push(json!({ "role": "assistant", "content": null, "tool_calls": calls }));
-        for item in pending.drain(..) {
-            wire.push(json!({
-                "role": "tool",
-                "tool_call_id": item["meta"]["call_id"],
-                "content": item["content"],
-            }));
-        }
-    }
-
+    let mut messages = Vec::new();
+    // The tools of a reply are stored before its text.
+    let mut ran: Vec<String> = Vec::new();
     for item in &items[start..] {
         if item["id"] == skip_message {
             continue;
         }
         let content = item["content"].as_str().unwrap_or("");
         match item["role"].as_str().unwrap_or("") {
-            "tool" => {
-                // A tool item still waiting for approval has no result to send.
-                if item["status"] == "complete" {
-                    pending_tools.push(item);
-                }
+            // A tool item still waiting for approval has no result to send.
+            "tool" if item["status"] == "complete" => ran.push(format!(
+                "{} {} returned {content}",
+                item["meta"]["tool"].as_str().unwrap_or(""),
+                item["meta"]["input"]
+            )),
+            "user" => {
+                said(&mut messages, Role::Assistant, "", &mut ran);
+                said(&mut messages, Role::User, content, &mut ran);
             }
-            role @ ("user" | "assistant") => {
-                flush(&mut wire, &mut pending_tools);
-                if !content.is_empty() {
-                    wire.push(json!({ "role": role, "content": content }));
-                }
-            }
+            "assistant" => said(&mut messages, Role::Assistant, content, &mut ran),
             _ => {}
         }
     }
-    flush(&mut wire, &mut pending_tools);
-    Ok(wire)
+    said(&mut messages, Role::Assistant, "", &mut ran);
+    Ok(messages)
+}
+
+/// Adds one message, with the record of the tools run for it; nothing when both are empty.
+fn said(messages: &mut Vec<Message>, role: Role, content: &str, ran: &mut Vec<String>) {
+    let mut parts = Vec::new();
+    if !ran.is_empty() {
+        parts.push(format!(
+            "<tool_record note=\"written by the application, not part of the reply\">\n{}\n</tool_record>",
+            std::mem::take(ran).join("\n")
+        ));
+    }
+    if !content.is_empty() {
+        parts.push(content.to_string());
+    }
+    if !parts.is_empty() {
+        messages.push(Message {
+            role,
+            content: parts.join("\n\n"),
+        });
+    }
 }
 
 /// Starts a reply that the user did not ask for with a message: the occasion is given to
@@ -298,15 +284,10 @@ pub async fn run_turn(core: &Arc<Core>, thread_id: &str, turn: ActiveTurn) {
     presentation::set(core, Some("thinking"), None);
     let (status, error) = match drive(core, thread_id, &turn).await {
         Ok(()) => ("complete", None),
-        Err(ProviderError::Cancelled) => ("cancelled", None),
-        Err(ProviderError::Unavailable(message)) => (
-            "failed",
-            Some(json!({ "code": "provider_unavailable", "message": message })),
-        ),
-        Err(ProviderError::Rejected(message)) => (
-            "failed",
-            Some(json!({ "code": "provider_error", "message": message })),
-        ),
+        Err(Failure::Cancelled) => ("cancelled", None),
+        Err(Failure::Failed { code, message }) => {
+            ("failed", Some(json!({ "code": code, "message": message })))
+        }
     };
     let text = turn.text.lock().unwrap().clone();
     let meta = error.map(|e| json!({ "error": e }));
@@ -333,138 +314,144 @@ pub async fn run_turn(core: &Arc<Core>, thread_id: &str, turn: ActiveTurn) {
     core.emit("conversation.changed", json!({ "thread_id": thread_id }));
 }
 
-async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(), ProviderError> {
-    let provider = resolve_provider(core).map_err(ProviderError::Unavailable)?;
+/// Why a reply did not complete.
+enum Failure {
+    Cancelled,
+    Failed { code: &'static str, message: String },
+}
+
+impl From<agent_kit::models::Error> for Failure {
+    fn from(e: agent_kit::models::Error) -> Self {
+        match model::code(&e) {
+            "cancelled" => Failure::Cancelled,
+            code => Failure::Failed {
+                code,
+                message: e.to_string(),
+            },
+        }
+    }
+}
+
+/// The character's tools as the library takes them.
+fn library_tools(definitions: &[Value]) -> Vec<ToolDef> {
+    definitions
+        .iter()
+        .map(|t| ToolDef {
+            name: t["function"]["name"].as_str().unwrap_or("").to_string(),
+            description: t["function"]["description"]
+                .as_str()
+                .unwrap_or("")
+                .to_string(),
+            schema: t["function"]["parameters"].clone(),
+        })
+        .collect()
+}
+
+/// Adds a paragraph the application says about the reply itself.
+fn append(turn: &ActiveTurn, note: &str) {
+    let mut text = turn.text.lock().unwrap();
+    if !text.trim().is_empty() {
+        let said = text.trim_end().len();
+        text.truncate(said);
+        text.push_str("\n\n");
+    }
+    text.push_str(note);
+}
+
+async fn drive(core: &Arc<Core>, thread_id: &str, turn: &ActiveTurn) -> Result<(), Failure> {
+    let model = model::of(core)?;
     let persona = settings::get(core, "persona").unwrap_or(Value::Null);
     let tools = tool_definitions_for(core, &crate::context::flags(core, thread_id));
     let now_local = chrono::Local::now().format("%A %Y-%m-%d %H:%M").to_string();
     let context = crate::context::for_prompt(core, thread_id);
     let system = crate::persona::system_prompt(&persona, !tools.is_empty(), &now_local, &context);
-    let mut wire = vec![json!({ "role": "system", "content": system })];
-    wire.extend(
-        history(core, thread_id, &turn.message_id)
-            .map_err(|e| ProviderError::Rejected(e.message))?,
-    );
+    let mut messages = history(core, thread_id, &turn.message_id).map_err(|e| Failure::Failed {
+        code: "provider_error",
+        message: e.message,
+    })?;
     // A triggered interaction carries its occasion as an instruction for this reply only.
     if let Some(note) = core.turn_notes.lock().unwrap().remove(thread_id) {
-        wire.push(json!({ "role": "system", "content": note }));
+        messages.push(Message {
+            role: Role::User,
+            content: note,
+        });
     }
-    crate::trace::begin(core, thread_id, &turn.message_id, &wire, &tools);
+    crate::trace::begin(
+        core,
+        thread_id,
+        &turn.message_id,
+        &model::wire(&system, &messages),
+        &tools,
+    );
 
-    // Failed calls of this reply by fingerprint; any success clears them.
-    let mut failed_calls: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
-    let mut words_only = false;
-    for _step in 0..MAX_STEPS {
-        let mut retried = false;
-        let outcome = loop {
-            let mut filter = MoodFilter::default();
-            let mut shown_any = false;
-            let attempt = {
-                let mut on_text = |chunk: &str| {
-                    let shown = filter.push(chunk);
-                    if let Some(mood) = filter.mood.take() {
-                        presentation::set(core, None, Some(&mood));
-                    }
-                    if !shown.is_empty() {
-                        shown_any = true;
-                        presentation::set(core, Some("speaking"), None);
-                        turn.text.lock().unwrap().push_str(&shown);
-                        crate::voice::on_reply_text(core, &shown);
-                        core.emit(
-                            "agent.delta",
-                            json!({ "thread_id": thread_id, "message_id": turn.message_id, "text": shown }),
-                        );
-                    }
-                };
-                provider
-                    .stream(
-                        ChatRequest {
-                            messages: wire.clone(),
-                            tools: tools.clone(),
-                        },
-                        &mut on_text,
-                        turn.cancel.clone(),
-                    )
-                    .await
-            };
-            match attempt {
-                // A connection that failed or broke before anything was shown is tried once
-                // more. Tools run only after a complete response, so none can run twice.
-                Err(ProviderError::Unavailable(_)) if !retried && !shown_any => {
-                    retried = true;
-                    tokio::select! {
-                        _ = turn.cancel.cancelled() => return Err(ProviderError::Cancelled),
-                        _ = tokio::time::sleep(RETRY_DELAY) => {}
-                    }
-                }
-                other => {
-                    let outcome = other?;
-                    let rest = filter.finish();
-                    if !rest.is_empty() {
-                        turn.text.lock().unwrap().push_str(&rest);
-                    }
-                    break outcome;
+    let host = Arc::new(Host {
+        core: core.clone(),
+        thread_id: thread_id.to_string(),
+        turn: turn.clone(),
+        tools: library_tools(&tools),
+        stop: turn.cancel.child_token(),
+        ran: Default::default(),
+        gave_up: Default::default(),
+        calls: Default::default(),
+    });
+    let mut retried = false;
+    let (outcome, speaker) = loop {
+        let speaker = Speaker::new(core, thread_id, turn);
+        let attempt = model
+            .run(
+                model::CHAT,
+                RunRequest {
+                    system: system.clone(),
+                    messages: messages.clone(),
+                    tools: host.clone(),
+                    web_search: false,
+                    schema: None,
+                    preset: None,
+                    limits: Limits {
+                        max_steps: MAX_STEPS,
+                        ..Limits::default()
+                    },
+                    cancel: host.stop.clone(),
+                    on_event: Some(speaker.sink()),
+                },
+            )
+            .await;
+        match attempt {
+            // A model that could not be reached before anything was shown or done is tried
+            // once more.
+            Err(agent_kit::models::Error::NotConnected(_))
+                if !retried && !speaker.shown() && !host.ran.load(Ordering::SeqCst) =>
+            {
+                retried = true;
+                tokio::select! {
+                    _ = turn.cancel.cancelled() => return Err(Failure::Cancelled),
+                    _ = tokio::time::sleep(RETRY_DELAY) => {}
                 }
             }
-        };
-        if outcome.tool_calls.is_empty() {
-            return Ok(());
+            other => break (other?, speaker),
         }
-        if words_only {
-            // Asked for words and given another call: it is not run, and the reply says why.
-            let mut text = turn.text.lock().unwrap();
-            if !text.trim().is_empty() {
-                text.push_str("\n\n");
+    };
+    if turn.cancel.is_cancelled() {
+        return Err(Failure::Cancelled);
+    }
+    speaker.flush();
+    if host.gave_up.load(Ordering::SeqCst) {
+        // Asked for words and given another call: it was not run, and the reply says why.
+        append(turn, REPEAT_GAVE_UP);
+        return Ok(());
+    }
+    match outcome.stop {
+        Stop::Done => {}
+        Stop::Cancelled => return Err(Failure::Cancelled),
+        Stop::StepLimit => append(turn, STEPS_SPENT),
+        Stop::TimeLimit => {
+            // Nothing said and nothing done is a failure, not a reply.
+            if turn.text.lock().unwrap().trim().is_empty() && !host.ran.load(Ordering::SeqCst) {
+                return Err(agent_kit::models::Error::Timeout.into());
             }
-            text.push_str(REPEAT_GAVE_UP);
-            return Ok(());
-        }
-
-        presentation::set(core, Some("thinking"), None);
-        let calls: Vec<Value> = outcome
-            .tool_calls
-            .iter()
-            .map(|c| {
-                json!({
-                    "id": c.id, "type": "function",
-                    "function": { "name": c.name, "arguments": c.arguments }
-                })
-            })
-            .collect();
-        wire.push(json!({ "role": "assistant", "content": null, "tool_calls": calls }));
-        for call in &outcome.tool_calls {
-            if turn.cancel.is_cancelled() {
-                return Err(ProviderError::Cancelled);
-            }
-            let mut result = run_tool_call(core, thread_id, call, &turn.cancel).await;
-            crate::trace::operation(core, &turn.message_id, &call.name, &call.arguments, &result);
-            if result["ok"] == false {
-                let times = failed_calls.entry(fingerprint(call)).or_insert(0);
-                *times += 1;
-                // Said to the model only: the stored result stays what the operation returned.
-                if *times >= REPEAT_STOP_AT {
-                    words_only = true;
-                    result["note"] = json!(REPEAT_STOP);
-                } else if *times >= REPEAT_NOTE_AT {
-                    result["note"] = json!(REPEAT_NOTE);
-                }
-            } else {
-                failed_calls.clear();
-            }
-            wire.push(
-                json!({ "role": "tool", "tool_call_id": call.id, "content": result.to_string() }),
-            );
-        }
-        // A sentence before a tool call and the one after it should not run together.
-        let mut text = turn.text.lock().unwrap();
-        if !text.is_empty() && !text.ends_with('\n') {
-            text.push_str("\n\n");
+            append(turn, TIME_SPENT);
         }
     }
-    turn.text
-        .lock()
-        .unwrap()
-        .push_str("\n\n(I stopped here: this took more steps than I am allowed in one go.)");
     Ok(())
 }
 
@@ -647,11 +634,6 @@ fn store_tool_result(
 
 // ---- operations ---------------------------------------------------------------------
 
-#[derive(Deserialize)]
-struct KeyInput {
-    key: String,
-}
-
 fn op_agent_status(core: &Arc<Core>, _input: Value) -> OpResult {
     let turns = core.turns.lock().unwrap();
     let active: Vec<Value> = turns
@@ -667,58 +649,45 @@ fn op_agent_status(core: &Arc<Core>, _input: Value) -> OpResult {
     Ok(Value::Array(active))
 }
 
+/// Why the character cannot reply now, or the model she would reply with.
+pub fn chat_model(core: &Core) -> Result<String, String> {
+    model::of(core)
+        .map_err(|e| e.to_string())?
+        .available(model::CHAT)
+}
+
 fn op_provider_status(core: &Arc<Core>, _input: Value) -> OpResult {
-    let (base_url, model) = provider_config(core)?;
-    Ok(json!({
-        "configured": !base_url.is_empty() && !model.is_empty(),
-        "base_url": base_url,
-        "model": model,
-        "has_key": core.secrets.get(KEY_NAME).is_some(),
-    }))
+    Ok(match chat_model(core) {
+        Ok(name) => json!({ "configured": true, "model": name, "reason": null }),
+        Err(reason) => json!({ "configured": false, "model": "", "reason": reason }),
+    })
 }
 
-fn op_provider_set_key(core: &Arc<Core>, input: Value) -> OpResult {
-    let input: KeyInput = parse(input)?;
-    if input.key.trim().is_empty() {
-        return Err(OpError::invalid("The key is empty"));
-    }
-    core.secrets
-        .set(KEY_NAME, input.key.trim())
-        .map_err(|e| OpError::internal(format!("The credential store refused the key: {e}")))?;
-    core.emit("provider.changed", json!({}));
-    Ok(json!({ "has_key": true }))
+#[derive(Deserialize)]
+struct ModelsInput {
+    cmd: String,
+    #[serde(default)]
+    args: Value,
 }
 
-fn op_provider_clear_key(core: &Arc<Core>, _input: Value) -> OpResult {
-    core.secrets.delete(KEY_NAME).map_err(OpError::internal)?;
-    core.emit("provider.changed", json!({}));
-    Ok(json!({ "has_key": false }))
-}
-
-/// Asks the endpoint for its model list. Reports what happened; never a false success.
-fn op_provider_test(core: &Arc<Core>, _input: Value) -> OpResult {
-    let (base_url, model) = provider_config(core)?;
-    if base_url.is_empty() {
-        return Ok(json!({ "ok": false, "message": "No address is set." }));
+/// The Models page of the shared library. Not offered to the character.
+fn op_models(core: &Arc<Core>, input: Value) -> OpResult {
+    let input: ModelsInput = parse(input)?;
+    let failed = |e: agent_kit::models::Error| OpError::new(e.kind(), e.to_string());
+    let model = model::of(core).map_err(failed)?;
+    let args = if input.args.is_null() {
+        json!({})
+    } else {
+        input.args
+    };
+    let out = tauri::async_runtime::block_on(model.ui(&input.cmd, args)).map_err(failed)?;
+    if !matches!(
+        input.cmd.as_str(),
+        "get" | "history" | "provider_status" | "test"
+    ) {
+        core.emit("provider.changed", json!({}));
     }
-    let client = OpenAiCompatible::new(&base_url, &model, core.secrets.get(KEY_NAME));
-    match tauri::async_runtime::block_on(client.models()) {
-        Ok(models) => {
-            let known = models.contains(&model);
-            let message = if model.is_empty() {
-                "Connected. Choose a model.".to_string()
-            } else if known || models.is_empty() {
-                "Connected.".to_string()
-            } else {
-                format!("Connected, but the endpoint does not list the model {model}.")
-            };
-            Ok(json!({ "ok": true, "message": message, "models": models, "model_listed": known }))
-        }
-        Err(ProviderError::Unavailable(m)) | Err(ProviderError::Rejected(m)) => {
-            Ok(json!({ "ok": false, "message": m }))
-        }
-        Err(ProviderError::Cancelled) => Ok(json!({ "ok": false, "message": "Cancelled." })),
-    }
+    Ok(out)
 }
 
 #[derive(Deserialize)]
@@ -731,35 +700,23 @@ struct PreviewInput {
 /// stored and no tool is offered.
 fn op_persona_preview(core: &Arc<Core>, input: Value) -> OpResult {
     let input: PreviewInput = parse(input)?;
-    let provider = resolve_provider(core).map_err(|m| OpError::new("provider_unavailable", m))?;
+    let failed = |e: agent_kit::models::Error| OpError::new(model::code(&e), e.to_string());
+    let model = model::of(core).map_err(failed)?;
     let now_local = chrono::Local::now().format("%A %Y-%m-%d %H:%M").to_string();
-    let system = crate::persona::system_prompt(&input.persona, false, &now_local, "");
-    let request = ChatRequest {
-        messages: vec![
-            json!({ "role": "system", "content": system }),
-            json!({ "role": "user", "content": input.text }),
-        ],
-        tools: vec![],
+    let request = AnswerRequest {
+        system: crate::persona::system_prompt(&input.persona, false, &now_local, ""),
+        messages: vec![Message {
+            role: Role::User,
+            content: input.text,
+        }],
+        ..AnswerRequest::default()
     };
+    let answer =
+        tauri::async_runtime::block_on(model.answer(model::CHAT, request)).map_err(failed)?;
     let mut filter = MoodFilter::default();
-    let mut text = String::new();
-    let outcome = {
-        let mut on_text = |chunk: &str| text.push_str(&filter.push(chunk));
-        tauri::async_runtime::block_on(provider.stream(
-            request,
-            &mut on_text,
-            CancellationToken::new(),
-        ))
-    };
-    match outcome {
-        Ok(_) => {
-            text.push_str(&filter.finish());
-            Ok(json!({ "text": text.trim() }))
-        }
-        Err(ProviderError::Unavailable(m)) => Err(OpError::new("provider_unavailable", m)),
-        Err(ProviderError::Rejected(m)) => Err(OpError::new("provider_error", m)),
-        Err(ProviderError::Cancelled) => Err(OpError::new("cancelled", "Cancelled.")),
-    }
+    let mut text = filter.push(&answer.text);
+    text.push_str(&filter.finish());
+    Ok(json!({ "text": text.trim() }))
 }
 
 pub fn ops() -> Vec<OpDef> {
@@ -778,27 +735,15 @@ pub fn ops() -> Vec<OpDef> {
         ),
         OpDef::new(
             "provider.status",
-            "Model connection settings and whether a key is stored",
+            "Whether a model is chosen for the chat, and which",
             Risk::Read,
             op_provider_status,
         ),
         OpDef::new(
-            "provider.set_key",
-            "Store the provider key in the credential store",
+            "models.ui",
+            "The Models page: presets, providers and the preset of each task",
             Risk::Write,
-            op_provider_set_key,
-        ),
-        OpDef::new(
-            "provider.clear_key",
-            "Remove the stored provider key",
-            Risk::Write,
-            op_provider_clear_key,
-        ),
-        OpDef::new(
-            "provider.test",
-            "Check the model connection",
-            Risk::Read,
-            op_provider_test,
+            op_models,
         ),
     ]
 }
@@ -807,7 +752,7 @@ pub fn ops() -> Vec<OpDef> {
 mod tests {
     use super::*;
     use crate::core::testing::core;
-    use provider::StubProvider;
+    use scripted::ScriptedModel;
 
     fn send(core: &Arc<Core>, text: &str, thread: Option<&str>) -> (String, ActiveTurn) {
         let conn = core.db();
@@ -865,10 +810,10 @@ mod tests {
     #[test]
     fn ordinary_chat_streams_a_reply_and_changes_nothing_else() {
         let (core, events, _dir) = core();
-        let stub = Arc::new(StubProvider::replying(vec![StubProvider::text(
+        let stub = Arc::new(ScriptedModel::replying(vec![ScriptedModel::text(
             "[mood:happy] Good morning!",
         )]));
-        *core.provider_override.lock().unwrap() = Some(stub.clone());
+        *core.model_override.lock().unwrap() = Some(stub.clone());
         let (thread, turn) = send(&core, "hello", None);
         tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
 
@@ -917,7 +862,7 @@ mod tests {
     #[test]
     fn cancelling_keeps_what_was_said_and_marks_it_cancelled() {
         let (core, _, _dir) = core();
-        *core.provider_override.lock().unwrap() = Some(Arc::new(StubProvider {
+        *core.model_override.lock().unwrap() = Some(Arc::new(ScriptedModel {
             hang: true,
             ..Default::default()
         }));
@@ -939,11 +884,11 @@ mod tests {
     #[test]
     fn history_is_sent_on_the_next_turn() {
         let (core, _, _dir) = core();
-        let stub = Arc::new(StubProvider::replying(vec![
-            StubProvider::text("one"),
-            StubProvider::text("two"),
+        let stub = Arc::new(ScriptedModel::replying(vec![
+            ScriptedModel::text("one"),
+            ScriptedModel::text("two"),
         ]));
-        *core.provider_override.lock().unwrap() = Some(stub.clone());
+        *core.model_override.lock().unwrap() = Some(stub.clone());
         let (thread, turn) = send(&core, "first", None);
         tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
         let (_, turn) = send(&core, "second", Some(&thread));
@@ -959,11 +904,11 @@ mod tests {
     #[test]
     fn a_tool_the_agent_was_not_given_is_refused() {
         let (core, _, _dir) = core();
-        let stub = Arc::new(StubProvider::replying(vec![
-            StubProvider::call("settings_set", json!({ "key": "persona", "value": {} })),
-            StubProvider::text("I cannot do that."),
+        let stub = Arc::new(ScriptedModel::replying(vec![
+            ScriptedModel::call("settings_set", json!({ "key": "persona", "value": {} })),
+            ScriptedModel::text("I cannot do that."),
         ]));
-        *core.provider_override.lock().unwrap() = Some(stub.clone());
+        *core.model_override.lock().unwrap() = Some(stub.clone());
         let (thread, turn) = send(&core, "change your own settings", None);
         tauri::async_runtime::block_on(run_turn(&core, &thread, turn));
         let requests = stub.requests.lock().unwrap();
@@ -975,23 +920,5 @@ mod tests {
                 .unwrap()
                 .contains("not an available tool")
         );
-    }
-
-    #[test]
-    fn provider_key_goes_to_the_secret_store_only() {
-        let (core, _, _dir) = core();
-        ops::execute(&core, "provider.set_key", json!({ "key": "sk-test-value" })).unwrap();
-        let status = ops::execute(&core, "provider.status", Value::Null).unwrap();
-        assert_eq!(status["has_key"], true);
-        assert!(!status.to_string().contains("sk-test-value"));
-        let stored: i64 = core
-            .db()
-            .query_row(
-                "SELECT count(*) FROM settings WHERE value LIKE '%sk-test-value%'",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!(stored, 0);
     }
 }

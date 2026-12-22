@@ -1,4 +1,4 @@
-// C02 Character Setup, C03 Personality, C05 AI Providers. Each is configured
+// C02 Character Setup and C03 Personality. Each is configured
 // independently: changing one never changes another.
 import { useEffect, useState } from "react";
 import { Avatar } from "../avatar/Avatar";
@@ -9,7 +9,6 @@ import {
   type Presentation,
   useCharacter,
   usePresentation,
-  useProviderStatus,
   useSetting,
 } from "../core/state";
 import { Markdown } from "../design/Markdown";
@@ -319,144 +318,6 @@ export function Personality() {
         </div>
         {preview.text && <Markdown text={preview.text} className="preview-reply" />}
         {preview.error && <Notice tone="danger">{preview.error}</Notice>}
-      </section>
-    </>
-  );
-}
-
-export function Providers() {
-  const status = useProviderStatus();
-  const [saved, save] = useSetting<{ base_url: string; model: string }>("provider");
-  const [draft, setDraft] = useState<{ base_url: string; model: string } | null>(null);
-  const [key, setKey] = useState("");
-  const [models, setModels] = useState<string[]>([]);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (saved && !draft) setDraft(saved);
-  }, [saved, draft]);
-  if (!saved || !draft || !status.data) return null;
-  const dirty = draft.base_url !== saved.base_url || draft.model !== saved.model;
-
-  async function test() {
-    setBusy(true);
-    setResult(null);
-    try {
-      if (dirty) await save(draft!);
-      const out = await op<{ ok: boolean; message: string; models?: string[] }>("provider.test");
-      setResult(out);
-      setModels(out.models ?? []);
-    } catch (e) {
-      setResult({ ok: false, message: errorText(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>AI Providers</h1>
-          <p>Any OpenAI-compatible endpoint works, local or remote.</p>
-        </div>
-        <span className={`chip ${status.data.configured ? "ok" : "warning"}`}>
-          {status.data.configured ? "Configured" : "Not configured"}
-        </span>
-      </div>
-
-      <section className="section">
-        <h2>Connection</h2>
-        <div className="col" style={{ marginTop: 8 }}>
-          <Field
-            label="Address"
-            hint="The base address of the endpoint, for example http://127.0.0.1:8317 or https://api.openai.com/v1."
-          >
-            {(id) => (
-              <input
-                id={id}
-                className="input"
-                placeholder="http://127.0.0.1:8317"
-                value={draft.base_url}
-                onChange={(e) => setDraft({ ...draft, base_url: e.target.value })}
-              />
-            )}
-          </Field>
-          <Field
-            label="Model"
-            hint={
-              models.length
-                ? `${models.length} models offered by this endpoint.`
-                : "The model name as the endpoint expects it."
-            }
-          >
-            {(id) => (
-              <>
-                <input
-                  id={id}
-                  className="input"
-                  list="provider-models"
-                  placeholder="model name"
-                  value={draft.model}
-                  onChange={(e) => setDraft({ ...draft, model: e.target.value })}
-                />
-                <datalist id="provider-models">
-                  {models.map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
-              </>
-            )}
-          </Field>
-          <div className="row">
-            <button className="btn primary" disabled={!dirty} onClick={() => save(draft)}>
-              Save
-            </button>
-            <button className="btn" onClick={test} disabled={busy || !draft.base_url.trim()}>
-              {busy ? "Checking..." : dirty ? "Save and test" : "Test connection"}
-            </button>
-            {dirty && <span className="chip warning">Not saved</span>}
-          </div>
-          {result && <Notice tone={result.ok ? "ok" : "danger"}>{result.message}</Notice>}
-        </div>
-      </section>
-
-      <section className="section" id="api-key">
-        <h2>Key</h2>
-        <p className="hint">
-          Stored in the Windows credential store and not shown again after saving. Leave it out for a local
-          endpoint that needs none.
-        </p>
-        <Setting title={status.data.has_key ? "A key is stored" : "No key stored"}>
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            aria-label="Provider key"
-            placeholder={status.data.has_key ? "Replace the key" : "Enter a key"}
-            style={{ width: 240 }}
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-          />
-          <button
-            className="btn primary"
-            disabled={!key.trim()}
-            onClick={async () => {
-              try {
-                await op("provider.set_key", { key });
-                setKey("");
-                setResult(null);
-              } catch (e) {
-                setResult({ ok: false, message: errorText(e) });
-              }
-            }}
-          >
-            Store
-          </button>
-          <button className="btn" disabled={!status.data.has_key} onClick={() => op("provider.clear_key")}>
-            Remove
-          </button>
-        </Setting>
       </section>
     </>
   );

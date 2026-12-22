@@ -1,7 +1,7 @@
 //! Tests of the rule engine, with an explicit clock. 2030-01-07 is a Monday.
 
 use super::*;
-use crate::agent::provider::StubProvider;
+use crate::agent::scripted::ScriptedModel;
 use crate::core::testing::{Events, core};
 use crate::ops::execute;
 
@@ -72,10 +72,9 @@ fn enable(core: &Arc<Core>, id: &str, enabled: bool, when: DateTime<Utc>) {
 }
 
 fn stub(core: &Core, reply: &str) {
-    *core.provider_override.lock().unwrap() =
-        Some(Arc::new(StubProvider::replying(vec![StubProvider::text(
-            reply,
-        )])));
+    *core.model_override.lock().unwrap() = Some(Arc::new(ScriptedModel::replying(vec![
+        ScriptedModel::text(reply),
+    ])));
 }
 
 #[test]

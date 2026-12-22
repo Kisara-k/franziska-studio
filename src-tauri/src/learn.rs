@@ -10,11 +10,12 @@
 //! a chat with memory off that a search brought into view, can reach memory this way.
 //! Everything it stores goes through `memory::add`, the same checks as path 1.
 
-use crate::agent::provider::{ChatProvider, ChatRequest, ProviderError};
+use crate::agent::model::{self, Model};
 use crate::core::{Core, OpError, OpResult, now};
 use crate::memory::{self, AddInput};
 use crate::ops::{OpDef, Risk};
 use crate::{conversation, jobs, recall};
+use agent_kit::models::{AnswerRequest, Error as ModelError, Message, Role};
 use chrono::{DateTime, Duration, SecondsFormat, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -175,6 +176,26 @@ enum Source<'a> {
     Entry(&'a str),
 }
 
+/// The form asked for, for providers that can be held to one. `FORMAT` says the same in words.
+fn form() -> Value {
+    let text = || json!({ "type": "string" });
+    json!({
+        "type": "object",
+        "properties": {
+            "items": { "type": "array", "items": {
+                "type": "object",
+                "properties": {
+                    "action": text(), "replaces": text(), "kind": text(), "content": text(),
+                    "source_excerpt": text(), "concerns_on": text()
+                },
+                "required": ["action", "kind", "content", "source_excerpt"]
+            } },
+            "profile": text()
+        },
+        "required": ["items"]
+    })
+}
+
 /// Reads the model's answer: the JSON object in it, whatever surrounds it.
 fn parse_proposal(text: &str) -> Result<Proposal, String> {
     let (Some(start), Some(end)) = (text.find('{'), text.rfind('}')) else {
@@ -196,13 +217,13 @@ struct Proposed {
 /// is; `also` is put before it (what must not be proposed again).
 async fn propose(
     core: &Arc<Core>,
-    provider: &Arc<dyn ChatProvider>,
+    model: &Arc<dyn Model>,
     instructions: &str,
     also: &str,
     heading: &str,
     said: String,
     cancel: &CancellationToken,
-) -> Result<Proposed, ProviderError> {
+) -> Result<Proposed, ModelError> {
     let known = recall::memories(core, &said, 20).unwrap_or_default();
     let known_ids: Vec<String> = known
         .iter()
@@ -229,19 +250,30 @@ async fn propose(
         .flatten()
         .map(|p| p["content"].as_str().unwrap_or("").to_string())
         .unwrap_or_default();
-    let request = ChatRequest {
-        messages: vec![
-            json!({ "role": "system", "content": instructions }),
-            json!({ "role": "user", "content": format!(
+    let request = AnswerRequest {
+        system: instructions.to_string(),
+        messages: vec![Message {
+            role: Role::User,
+            content: format!(
                 "Already remembered:\n{remembered}\n\nCurrent profile:\n{}\n\n{also}{heading}:\n{said}",
-                if profile.is_empty() { "(none)" } else { &profile }
-            ) }),
-        ],
-        tools: Vec::new(),
+                if profile.is_empty() {
+                    "(none)"
+                } else {
+                    &profile
+                }
+            ),
+        }],
+        schema: Some(form()),
+        cancel: cancel.clone(),
+        ..AnswerRequest::default()
     };
-    let mut sink = |_: &str| {};
-    let outcome = provider.stream(request, &mut sink, cancel.clone()).await?;
-    let proposal = parse_proposal(&outcome.text).map_err(ProviderError::Rejected)?;
+    let answer = model.answer(model::REMEMBER, request).await?;
+    let proposal = match answer.structured {
+        Some(value) => serde_json::from_value(value)
+            .map_err(|e| format!("The model's answer was not the expected JSON: {e}")),
+        None => parse_proposal(&answer.text),
+    }
+    .map_err(ModelError::Provider)?;
     Ok(Proposed {
         proposal,
         known_ids,
@@ -316,10 +348,10 @@ fn apply(core: &Arc<Core>, proposed: Proposed, source: Source, stats: &mut Stats
 /// applied, so a run that fails or is interrupted reads the same messages again.
 async fn learn_thread(
     core: &Arc<Core>,
-    provider: &Arc<dyn ChatProvider>,
+    model: &Arc<dyn Model>,
     thread_id: &str,
     cancel: &CancellationToken,
-) -> Result<Stats, ProviderError> {
+) -> Result<Stats, ModelError> {
     let messages = batch(core, thread_id);
     let Some(&(last_seq, _)) = messages.last() else {
         return Ok(Stats::default());
@@ -331,7 +363,7 @@ async fn learn_thread(
         .join("\n");
     let proposed = propose(
         core,
-        provider,
+        model,
         &format!("{CHAT_INTRO}\n\n{FORMAT}"),
         "",
         "What the user said",
@@ -424,10 +456,10 @@ fn entry_text(core: &Core, entry_id: &str) -> Option<(String, String)> {
 /// was thinking stores nothing and, if it is still there, is read again later.
 async fn learn_entry(
     core: &Arc<Core>,
-    provider: &Arc<dyn ChatProvider>,
+    model: &Arc<dyn Model>,
     entry_id: &str,
     cancel: &CancellationToken,
-) -> Result<Stats, ProviderError> {
+) -> Result<Stats, ModelError> {
     let Some((date, body)) = entry_text(core, entry_id) else {
         return Ok(Stats::default());
     };
@@ -455,8 +487,7 @@ async fn learn_entry(
     let mut proposals = Vec::new();
     for part in parts(&body) {
         let heading = format!("The journal entry the user wrote on {date}{weekday}");
-        proposals
-            .push(propose(core, provider, &instructions, &also, &heading, part, cancel).await?);
+        proposals.push(propose(core, model, &instructions, &also, &heading, part, cancel).await?);
         stats.requests += 1;
     }
     if entry_text(core, entry_id).is_none_or(|(_, now_body)| now_body != body) {
@@ -562,11 +593,14 @@ fn waiting_entries(core: &Core, at: DateTime<Utc>, idle: Duration) -> Vec<String
 
 async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> String {
     let state = &core.learning;
-    let provider = match crate::agent::resolve_provider(core) {
-        Ok(provider) => provider,
-        // No model configured: nothing to do and nothing to report.
-        Err(reason) => return reason,
+    let model = match model::of(core) {
+        Ok(model) => model,
+        Err(e) => return e.to_string(),
     };
+    // No model chosen: nothing to do and nothing to report.
+    if let Err(reason) = model.available(model::REMEMBER) {
+        return reason;
+    }
     let job = jobs::start(
         core,
         "memory.learn",
@@ -589,8 +623,8 @@ async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> Strin
             &format!("{} of {}: {what}", index + 1, work.len()),
         );
         let learned = match item {
-            Work::Chat(id) => learn_thread(core, &provider, id, &job.cancel).await,
-            Work::Entry(id) => learn_entry(core, &provider, id, &job.cancel).await,
+            Work::Chat(id) => learn_thread(core, &model, id, &job.cancel).await,
+            Work::Entry(id) => learn_entry(core, &model, id, &job.cancel).await,
         };
         match learned {
             Ok(stats) => {
@@ -601,19 +635,20 @@ async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> Strin
                 total.skipped += stats.skipped;
                 total.requests += stats.requests;
             }
-            Err(ProviderError::Cancelled) => break,
+            Err(ModelError::Cancelled) => break,
             // Unreachable is not a failure of learning: wait and try again later.
-            Err(ProviderError::Unavailable(_)) => {
+            Err(ModelError::NotConnected(_) | ModelError::Timeout) => {
                 *state.wait_until.lock().unwrap() =
                     Some(at + Duration::minutes(UNREACHABLE_WAIT_MINUTES));
                 let detail = format!(
-                    "{} The AI provider could not be reached. It will try again in {UNREACHABLE_WAIT_MINUTES} minutes.",
+                    "{} The model could not be reached. It will try again in {UNREACHABLE_WAIT_MINUTES} minutes.",
                     summary(&total)
                 );
                 jobs::finish(core, &job.id, "partial", &detail);
                 return detail;
             }
-            Err(ProviderError::Rejected(message)) => {
+            Err(e) => {
+                let message = e.to_string();
                 let failures = state.failures.fetch_add(1, Ordering::SeqCst) + 1;
                 let stop = if failures >= MAX_FAILURES {
                     " Learning has stopped after three failed runs. Retry it in Personal Memory; it also starts again with the application."
@@ -750,7 +785,7 @@ pub fn ops() -> Vec<OpDef> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::agent::provider::StubProvider;
+    use crate::agent::scripted::ScriptedModel;
     use crate::core::testing::core;
     use crate::ops::execute;
 
@@ -767,18 +802,15 @@ mod tests {
 
     fn script(
         core: &Arc<Core>,
-        steps: Vec<Result<crate::agent::provider::ChatOutcome, ProviderError>>,
-    ) -> Arc<StubProvider> {
-        let stub = Arc::new(StubProvider::replying(steps));
-        *core.provider_override.lock().unwrap() = Some(stub.clone());
+        steps: Vec<Result<crate::agent::scripted::Step, ModelError>>,
+    ) -> Arc<ScriptedModel> {
+        let stub = Arc::new(ScriptedModel::replying(steps));
+        *core.model_override.lock().unwrap() = Some(stub.clone());
         stub
     }
 
-    fn answer(
-        items: Value,
-        profile: &str,
-    ) -> Result<crate::agent::provider::ChatOutcome, ProviderError> {
-        StubProvider::text(&format!(
+    fn answer(items: Value, profile: &str) -> Result<crate::agent::scripted::Step, ModelError> {
+        ScriptedModel::text(&format!(
             "```json\n{}\n```",
             json!({ "items": items, "profile": profile })
         ))
@@ -1253,24 +1285,37 @@ mod tests {
         assert_ne!(left[0]["id"], other.as_str());
     }
 
-    /// A provider that changes the journal while it "thinks", then answers.
+    /// A model that changes the journal while it "thinks", then answers.
     struct Meddler {
         core: std::sync::Weak<Core>,
         meddle: fn(&Arc<Core>),
         reply: Value,
     }
 
-    impl ChatProvider for Meddler {
-        fn stream<'a>(
-            &'a self,
-            _request: ChatRequest,
-            _on_text: crate::agent::provider::TextSink<'a>,
-            _cancel: CancellationToken,
-        ) -> crate::agent::provider::ChatFuture<'a> {
-            Box::pin(async move {
-                (self.meddle)(&self.core.upgrade().unwrap());
-                answer(self.reply.clone(), "")
-            })
+    #[async_trait::async_trait]
+    impl Model for Meddler {
+        async fn answer(
+            &self,
+            task: &str,
+            req: AnswerRequest,
+        ) -> agent_kit::models::Result<agent_kit::models::Answer> {
+            (self.meddle)(&self.core.upgrade().unwrap());
+            ScriptedModel::replying(vec![answer(self.reply.clone(), "")])
+                .answer(task, req)
+                .await
+        }
+        async fn run(
+            &self,
+            _task: &str,
+            _req: agent_kit::models::RunRequest,
+        ) -> agent_kit::models::Result<agent_kit::models::RunOutcome> {
+            Err(ModelError::Config("Learning uses no tools.".into()))
+        }
+        fn available(&self, _task: &str) -> Result<String, String> {
+            Ok("meddler".into())
+        }
+        async fn ui(&self, _cmd: &str, _args: Value) -> agent_kit::models::Result<Value> {
+            Err(ModelError::Config("No page.".into()))
         }
     }
 
@@ -1296,7 +1341,7 @@ mod tests {
                 "2030-01-07",
                 "I have the dentist on Thursday, dreading it.",
             );
-            *core.provider_override.lock().unwrap() = Some(Arc::new(Meddler {
+            *core.model_override.lock().unwrap() = Some(Arc::new(Meddler {
                 core: Arc::downgrade(&core),
                 meddle,
                 reply: dentist(),
@@ -1355,10 +1400,10 @@ mod tests {
         let stub = script(
             &core,
             vec![
-                Err(ProviderError::Unavailable("offline".into())),
-                StubProvider::text("I cannot do that."),
-                Err(ProviderError::Rejected("bad request".into())),
-                StubProvider::text("{ not json"),
+                Err(ModelError::NotConnected("offline".into())),
+                ScriptedModel::text("I cannot do that."),
+                Err(ModelError::Provider("bad request".into())),
+                ScriptedModel::text("{ not json"),
             ],
         );
         let later = |minutes: i64| Utc::now() + Duration::hours(1) + Duration::minutes(minutes);

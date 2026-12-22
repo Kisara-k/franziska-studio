@@ -47,7 +47,7 @@ export function MemorySettings() {
         </Setting>
         <Setting
           title="Learn from conversations and the journal in the background"
-          hint={`Uses the AI provider after a chat has been quiet for ${status?.idle_minutes ?? 10} minutes, to remember what the character did not save during the chat, and reads journal entries you typed the same way. Off: only what is saved during a chat is remembered, and what you say or write meanwhile is not learned from later.`}
+          hint={`Uses a model after a chat has been quiet for ${status?.idle_minutes ?? 10} minutes, to remember what the character did not save during the chat, and reads journal entries you typed the same way. Off: only what is saved during a chat is remembered, and what you say or write meanwhile is not learned from later.`}
         >
           <Toggle
             label="Learn from conversations and the journal in the background"
@@ -57,7 +57,7 @@ export function MemorySettings() {
         </Setting>
         <Setting
           title="Only learn between these times"
-          hint="Keeps background learning, and its use of the AI provider, to part of the day. Learn now in Personal Memory ignores it."
+          hint="Keeps background learning, and its use of a model, to part of the day. Learn now in Personal Memory ignores it."
         >
           <Toggle
             label="Limit background learning to a time window"

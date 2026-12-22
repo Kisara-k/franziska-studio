@@ -213,6 +213,7 @@ mod tests {
             "persona",
             "agent",
             "provider",
+            "models",
             "approval",
             "presentation",
             "character",

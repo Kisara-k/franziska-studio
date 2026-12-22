@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { errorText, op, useQuery } from "../core/api";
 import { useSetting } from "../core/state";
+import { useConfigLinks } from "./ConfigWorkspace";
 import { Confirm, Notice, Setting, Toggle, formatTime } from "../design/ui";
 
 interface GeneralSetting {
@@ -85,7 +86,7 @@ interface Diag {
   profile: string;
   data_dir: string;
   schema_version: number;
-  provider: { configured: boolean; base_url: string; model: string };
+  model: { configured: boolean; name: string; reason: string | null };
   counts: Record<string, number>;
   active_replies: number;
   operations: number;
@@ -172,8 +173,8 @@ export function DataBackups() {
         <h2>Create a backup</h2>
         <p className="hint">
           A backup holds the database (settings, conversations and every record) and the character folder. It
-          does not hold credentials or downloaded speech models; enter the provider key again after restoring
-          elsewhere.
+          does not hold credentials, downloaded speech models or the model presets, which are shared with your
+          other applications.
         </p>
         <Setting title="Folder" hint="Leave empty to use the backups folder inside the profile.">
           <input
@@ -239,8 +240,7 @@ export function Diagnostics() {
     "settings.changed",
     "agent.finished",
   ]);
-  const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
-  const [testing, setTesting] = useState(false);
+  const { openSection } = useConfigLinks();
   const d = diag.data;
   if (!d) return null;
   const rows: [string, React.ReactNode][] = [
@@ -272,29 +272,15 @@ export function Diagnostics() {
         ))}
       </section>
       <section className="section">
-        <h2>Model connection</h2>
+        <h2>Model</h2>
         <Setting
-          title={d.provider.configured ? d.provider.model : "Not configured"}
-          hint={d.provider.configured ? d.provider.base_url : "Set a provider in AI Providers."}
+          title={d.model.configured ? d.model.name : "No model is chosen"}
+          hint={d.model.configured ? "What the chat runs on. Try it under Models." : d.model.reason}
         >
-          <button
-            className="btn"
-            disabled={testing || !d.provider.configured}
-            onClick={async () => {
-              setTesting(true);
-              try {
-                setTest(await op("provider.test"));
-              } catch (e) {
-                setTest({ ok: false, message: errorText(e) });
-              } finally {
-                setTesting(false);
-              }
-            }}
-          >
-            {testing ? "Checking..." : "Check now"}
+          <button className="btn" onClick={() => openSection("C05")}>
+            Open Models
           </button>
         </Setting>
-        {test && <Notice tone={test.ok ? "ok" : "danger"}>{test.message}</Notice>}
       </section>
       <DiagnosticsExtra data={d} />
       <Notes />
@@ -306,10 +292,10 @@ const NOTES: [string, string[]][] = [
   [
     "Data and backups",
     [
-      "A backup holds the database and the character folder. It does not hold the provider key or downloaded speech models.",
+      "A backup holds the database and the character folder. It does not hold credentials, model presets or downloaded speech models.",
       "Deleting something here does not remove it from backups made earlier, or from a model provider that already processed it.",
       "After a restore, records created since that backup are gone and scheduled work waits for your review.",
-      "Development and test profiles keep their own data, key and notifications.",
+      "Development and test profiles keep their own data, model presets and notifications.",
     ],
   ],
   [
