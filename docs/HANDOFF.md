@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-15
+updated: 2026-12-22
 branch: main
-history: [2026-12-15-endroll-integration-asked-for, 2026-12-15-endroll-through-its-cli, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-22-live-walk-with-engram, 2026-12-22-models-through-the-shared-library, 2026-12-22-applications-over-the-shared-connection, 2026-12-22-other-applications, 2026-12-15-endroll-integration-asked-for, 2026-12-15-endroll-through-its-cli, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -17,7 +17,10 @@ projects) has its first group built; the others wait for the owner. M17 (a chara
 well) is built; Live2D waits for the owner. M18 (a history of memory, and the application's workings
 visible in the Studio window) is built, at the owner's word of 2026-12-11. M19 (Franziska and Franziska Studio start separately) is built and merged
 into `main` at the owner's word on 2026-12-10. M20 (the character works with Endroll, the owner's
-time tracker) is built on 2026-12-15 at the owner's request.
+time tracker) is built on 2026-12-15 at the owner's request. M21 (the character reads, uses and
+hands work to Engram, the first of the owner's other applications) and M22 (models from presets of
+the shared library `agent-kit`) are built on 2026-12-22; looking something up on the web (F3 of
+their plan) is not.
 Acceptance testing (formerly M9) and evolving through use (formerly M10) are standing practices
 outside the milestones: [ACCEPTANCE.md](ACCEPTANCE.md) and [ISSUES.md](ISSUES.md). M14 (profiles)
 was built and set aside; see [DEFERRED.md](DEFERRED.md).
@@ -33,6 +36,12 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   chats filters `mode = 'normal'` and never indexes a private chat. The journal is a source of the
   second path, not a third path.
 - The character changes a task's planned day or time only through `plan.propose`.
+- `src-tauri/src/agent/model.rs` is the only boundary to a model and names no provider;
+  `src-tauri/src/ext/apps.rs` is the only code that knows the connection to other applications.
+  The location and the switch of an application (setting `apps`) must stay out of every tool,
+  prompt and tool result.
+- `src-tauri/crates/agent-kit` and `src/agent-kit` are a copy of the shared library at the version
+  in `.libraries.json`. Do not edit them here: change the library and copy it again.
 
 ## State
 - [verified, 2026-12-01] **M15** ([record](history/records/2026-12-01-journal-memory.md),
@@ -58,6 +67,40 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   backup is restored (a branch of S42). S43 stays deferred until it is run end to end.
 
 ## In progress
+- [verified by test, reported from the plan's dispatch records, 2026-12-22] **M21 and M22 are
+  built** ([plan](plans/m21-apps.md); records:
+  [the owner's decision](history/records/2026-12-22-other-applications.md),
+  [the adapter](history/records/2026-12-22-applications-over-the-shared-connection.md),
+  [models](history/records/2026-12-22-models-through-the-shared-library.md),
+  [the walk](history/records/2026-12-22-live-walk-with-engram.md)). The character has nine tools
+  for Engram (`engram.describe`, `.read`, `.workflow`, `.request`, `.progress`, `.open`,
+  `.settings`, `.history`, `.action`) and starts Engram in the background when it is closed. Studio
+  has two new sections: Applications (C16: found or not, running or not, a location, the switch)
+  and Models (C05, the shared library's page, in place of AI Providers). Chat and background
+  learning are the tasks `franziska.chat` and `franziska.remember`, each on a preset the owner
+  chooses; `agent/provider.rs`, `secrets.rs` and the setting `provider` are removed. `pnpm verify`
+  passed on `b39729b` (214 Rust tests, 69 UI tests).
+- [observed live, reported by the session that ran it, 2026-12-22] The walk with Engram, dev builds
+  of both, Chat on Claude's smallest model: she reads notes, uses a direct action when one fits and
+  hands everything else to Engram's own AI with `request` then `progress`, in the owner's sense and
+  without conditions of her own; she says when a review waits and can open it; an approval is
+  answered only in Engram's window (her attempt is refused and she opens the request there); with
+  Engram's own switch off she has no tools for it and Studio shows it as not found. Two faults in
+  the tool wording were fixed on the way (`c70f19d`, `be4e7de`).
+- [not verified] `pnpm verify` after `c70f19d` and `be4e7de` (they change tool descriptions and one
+  test line; no run is recorded). OpenRouter and Ollama. A real key in Credential Manager. Stop and
+  an approval on a live model inside Franziska. A file path handed over instead of pasted text. The
+  release executables driven end to end; whether the release was rebuilt since M21 is not recorded.
+- [open, none accepted by the owner] Any program running as this Windows user can read an
+  application's registration file with its connection token, and can write one and so choose which
+  program is started. What she reads from an application goes to her own model. Wording that skips
+  a review ("just add them") is matched in the whole message, pasted text included. She tends to
+  send `review: "ask"` unasked and to explain it wrongly. Only `progress` answers are guarded, and
+  `request.files` lets the model name any local file. With memory on she learns from chats held
+  for testing. `open` takes the foreground.
+- [not built] F3 of the plan (a separate agent with web search); Envoy and Endroll over the same
+  connection (Endroll still goes through its command-line program, M20); a history with undo for
+  the character's own records.
 - [verified by test and in the test build, 2026-12-15] **M20 is built** ([plan](plans/m20-endroll.md),
   records [what the owner asked](history/records/2026-12-15-endroll-integration-asked-for.md) and
   [how it is built](history/records/2026-12-15-endroll-through-its-cli.md)): the adapter
@@ -210,10 +253,15 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - The dev data is otherwise as before the M15 run: 29 chats, 8 remembered items, one journal entry (saved from a
   chat), three open tasks with none planned, no automation rule. The run's records were removed;
   the follow-up rule's run and its notification remain in the history lists.
-- No dev build and no proxy is running: both were started for the run and stopped. The test
+- [2026-12-22] No proxy is used any more: live checks run on a preset chosen on the Models page of
+  the build under test. The dev and test builds keep their presets and their list of other
+  applications in `%APPDATA%\Agentic.dev`. Whether a dev build of Franziska or Engram is still
+  running after the walk is not recorded here: check before starting one.
+- The test
   profile's database was set aside for the walk of 2026-12-02 and put back afterwards; the records
   the walk made went with its temporary database.
-- There is no personal data folder yet: the release build has not been started on this machine.
+- [as of 2026-12-15, not checked again] There is no personal data folder yet: the release build
+  has not been started on this machine.
 - The unmerged branch `design/m0-openpencil` predates this structure. Do not merge it.
 - [verified, 2026-12-07] **Every commit message was rewritten** to Conventional Commits, so every
   hash changed; hashes in the docs were updated
@@ -226,6 +274,10 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   Codex), so it applies to every project; scopes are reused from `git log`. The previous `main` is in `refs/backup/pre-scope-reword/main`.
 
 ## Next steps
+- M21 and M22: run `pnpm verify` on the current `main`; then `pnpm app:build` and refresh the two
+  shortcuts, and try the release executables with the installed Engram (the personal profile has
+  its own presets in `%APPDATA%\Agentic`, to be chosen once on the Models page). Then the owner's
+  word on the open risks above, the checks listed as not verified, and F3.
 - M20: one chat with a live model in a build started with `ENDROLL_HOME` set, asking what is being
   tracked and to start and stop a timer; then the owner's word on the open M20 choices, and
   `pnpm app:build` when the release should have it.
@@ -259,7 +311,12 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 Commands are under Commands in [../AGENTS.md](../AGENTS.md); project specifics (data profiles,
 testing as a user, the speech and embedding tests, the scripts) are in
 [DEVELOPMENT.md](DEVELOPMENT.md), "This project".
-Last verification run: 2026-12-15 (M20, Endroll), `pnpm verify` passed (57 Vitest, 198 Rust tests and 3 in
+How to walk with Engram and how to set a model for a live check are there too ("Walking with
+Engram", "A live model").
+Last verification run: 2026-12-22 on `b39729b` (M22), `pnpm verify` passed (69 Vitest, 214 Rust
+tests), reported in the plan's dispatch record; not run again after the two later commits, and not
+run for this documentation change, which touches no code. Before that: 2026-12-15 (M20, Endroll),
+`pnpm verify` passed (57 Vitest, 198 Rust tests and 3 in
 the launcher, 2 ignored), with Endroll's program built, so the test against it ran. The agent test noted under Working tree did not fail in these runs.
 
 ## Gotchas
@@ -303,5 +360,15 @@ the launcher, 2 ignored), with Endroll's program built, so the test against it r
 - A dialog's main button must carry the classes `btn primary` inside its `actions`: Enter in a
   one-line field presses it (`src/design/ui.tsx`, `Dialog`). Do not add a separate Enter handler
   to a field in a dialog, or the action runs twice.
-- Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired, and M14,
-  R19 and C13 are reserved for profiles. C15 is Workings.
+- Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired, and M14
+  and C13 are reserved for profiles. R19, which this note once reserved for profiles, is the
+  owner's other applications since 2026-12-22. C15 is Workings, C16 Applications; C05 is now Models.
+- A new application is one row in `applications!` in `ext/apps.rs`; its operations take its name
+  as their prefix and are skipped by the module test in `capability.rs` (`apps::owns`).
+- An application's tool descriptions in `ext/apps.rs` are what steers the character: both faults
+  of the live walk were wording there. `apps_tests.rs` asserts parts of that wording.
+- A dev or test build never sees the installed Engram or the personal presets: it uses
+  `%APPDATA%\Agentic.dev` and the registration `engram.dev`. A model must be chosen there once, or
+  every reply fails with "No model is chosen for Chat."
+- The library gives tool calls no ids: `agent/host.rs` treats the same change asked for twice in a
+  row as one execution and returns the first result.
