@@ -2,6 +2,7 @@
 //! registers operations; direct controls and the character use the same ones.
 
 pub mod activity;
+pub mod apps;
 pub mod automations;
 pub mod endroll;
 pub mod focus;
@@ -31,6 +32,7 @@ pub fn ops() -> Vec<OpDef> {
     all.extend(activity::ops());
     all.extend(automations::ops());
     all.extend(endroll::ops());
+    all.extend(apps::ops());
     all
 }
 
@@ -53,6 +55,7 @@ pub fn context(core: &Core) -> Vec<String> {
     )];
     // What another program reported is kept apart from the application's own state.
     sections.push(endroll::summary_for_prompt(core));
+    sections.push(apps::summary_for_prompt(core));
     sections.retain(|s| !s.trim().is_empty());
     sections
 }

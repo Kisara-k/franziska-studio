@@ -52,6 +52,10 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
             json!({ "cli_path": crate::ext::endroll::DEFAULT_CLI }),
         ),
         (
+            crate::ext::apps::SETTING,
+            crate::ext::apps::default_settings(),
+        ),
+        (
             "permissions",
             json!({ "agent_actions": "ask_consequential", "unattended_actions": true }),
         ),

@@ -1,6 +1,7 @@
 // The configuration workspace. Self-contained: its only inputs are the section to show and
 // callbacks; it depends on the shared design system and the core, never on main/.
 import {
+  AppWindow,
   Bell,
   Blocks,
   Bot,
@@ -24,6 +25,7 @@ import { MemorySettings } from "./MemorySettings";
 import { Modules, Notifications, Permissions } from "./PolicySections";
 import { Shortcuts, Widgets } from "./UtilitySections";
 import { Voice } from "./VoiceSection";
+import { Applications } from "./AppsSection";
 import { Workings } from "./Workings";
 import { Empty } from "../design/ui";
 
@@ -49,6 +51,7 @@ export const sections: Section[] = [
   { id: "C07", label: "Shortcuts", icon: Keyboard, group: "Utilities", component: Shortcuts },
   { id: "C08", label: "Widgets", icon: LayoutGrid, group: "Utilities", component: Widgets },
   { id: "C09", label: "Modules", icon: Blocks, group: "System", component: Modules },
+  { id: "C16", label: "Applications", icon: AppWindow, group: "System", component: Applications },
   { id: "C10", label: "Permissions", icon: ShieldCheck, group: "System", component: Permissions },
   { id: "C11", label: "Data", icon: Database, group: "System", component: DataBackups },
   { id: "C12", label: "Diagnostics", icon: Stethoscope, group: "System", component: Diagnostics },

@@ -59,6 +59,7 @@ pub fn module_enabled(core: &Core, module: &str) -> bool {
 /// Whether the agent is offered this operation at all.
 pub fn available(core: &Core, op: &OpDef) -> bool {
     module_of(op.name).is_none_or(|module| module_enabled(core, module))
+        && crate::ext::apps::available(core, op.name)
 }
 
 /// The character cannot change what belongs to a module that is off, also not through an
@@ -235,8 +236,13 @@ mod tests {
             "automation",
             "history",
             "trace",
+            "apps",
         ];
         for op in crate::ops::registry() {
+            // Another application's operations have their own switch, in `ext::apps`.
+            if crate::ext::apps::owns(op.name) {
+                continue;
+            }
             let prefix = op.name.split('.').next().unwrap();
             match module_of(op.name) {
                 Some(key) => assert!(MODULES.iter().any(|m| m.key == key), "{}", op.name),

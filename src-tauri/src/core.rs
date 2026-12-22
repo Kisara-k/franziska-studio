@@ -88,6 +88,8 @@ pub struct Core {
     pub traces: Mutex<std::collections::VecDeque<crate::trace::Trace>>,
     /// The line about Endroll kept for the prompt, and the program runner a test set.
     pub endroll: crate::ext::endroll::State,
+    /// Connections to the user's other applications.
+    pub apps: crate::ext::apps::State,
 }
 
 impl Core {
@@ -117,6 +119,7 @@ impl Core {
             event_rules: Default::default(),
             traces: Default::default(),
             endroll: Default::default(),
+            apps: Default::default(),
         })
     }
 
