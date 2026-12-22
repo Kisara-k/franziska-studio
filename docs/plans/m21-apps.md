@@ -10,6 +10,7 @@ R19, R20, AC16, AC17. Cross-application design: `C:\Dev\Agentic\Reports\agent-ba
 code: `C:\Dev\Agentic\Libraries\agent-kit` (contract in its `docs/INTERFACES.md`, sections 2 and 4).
 
 ## Context
+As found before the work started; F1 and F2 changed the second and third point.
 - Tools are static `OpDef`s offered through `tool_definitions_for`; every call passes
   `run_tool_call` (schema, gate, approval, log). `ext/endroll.rs` is the pattern for an adapter.
 - One global provider setting serves chat, learning and automations; there is no web lookup.
@@ -31,10 +32,10 @@ code: `C:\Dev\Agentic\Libraries\agent-kit` (contract in its `docs/INTERFACES.md`
 - The dev and test profiles talk to `<name>.dev` registrations in their own shared folder.
 
 ## Tasks
-- [ ] F1 Applications - needs: agent-kit connect; owns: `src-tauri/src/ext/apps.rs`, `src-tauri/src/ext/apps_tests.rs`, `src-tauri/crates/agent-kit/**` (copied), `src/config/AppsSection.tsx`; done when: AC16; verify: `pnpm rust:test`, `pnpm verify`
-- [ ] F2 Model presets - needs: agent-kit 0.1.0, F1 merged; done when: AC17 and chat, learning and automations resolve their model through presets; the Models page is in Studio; verify: `pnpm verify`
+- [x] F1 Applications - needs: agent-kit connect; owns: `src-tauri/src/ext/apps.rs`, `src-tauri/src/ext/apps_tests.rs`, `src-tauri/crates/agent-kit/**` (copied), `src/config/AppsSection.tsx`; done when: AC16; verify: `pnpm rust:test`, `pnpm verify`
+- [x] F2 Model presets - needs: agent-kit 0.1.0, F1 merged; done when: AC17 and chat, learning and automations resolve their model through presets; the Models page is in Studio; verify: `pnpm verify`
 - [ ] F3 Look something up - needs: F2; done when: a separate agent with web search answers a question it alone receives, and every question sent is shown in the conversation
-- [ ] F4 Live walk with Engram - needs: F1, Engram M4; done when: Engram AC23 observed
+- [x] F4 Live walk with Engram - needs: F1, Engram M4; done when: Engram AC23 observed (walked on 2026-12-22, see Dispatches; that she started a closed Engram during the walk is not in the record of it, only in the tests)
 
 ## Open questions and risks
 - With the Claude provider, the conversation needs the character's tools served to Claude Code
@@ -57,3 +58,31 @@ code: `C:\Dev\Agentic\Libraries\agent-kit` (contract in its `docs/INTERFACES.md`
   remaining "Open AI Providers" texts to "Open Models". `pnpm verify` passed on main (214 Rust
   tests, 69 UI tests). Live on Claude with the smallest model: first setup, Try it, a reply that
   used a tool. Not run live: OpenRouter, Ollama, Stop and an approval on a live model.
+- F4 (2026-12-22): live walk on main, not a worker dispatch. Dev builds of Franziska and Engram,
+  Chat on Claude's smallest model, driven with `scripts/say.mjs` and `scripts/devtools.mjs`.
+  Observed: she reads notes; uses a direct action when one fits and hands everything else to
+  Engram's own AI with `request`, then `progress`; tells the owner when a review waits and can
+  open it; an approval is answered only in Engram's window (her attempt is refused and she opens
+  the request there); with Engram's own switch off she has no tools for it and Studio shows it as
+  not found. Two faults in the tool wording were fixed during the walk, `c70f19d` and `be4e7de`
+  ([record](../history/records/2026-12-22-live-walk-with-engram.md)). No `pnpm verify` run is
+  recorded after these two commits.
+
+## Verification
+- AC16: the `ext::apps` tests (`src-tauri/src/ext/apps_tests.rs`), on a stand-in application in a
+  temporary shared folder. Reported passed in dispatches 1 and 2. Live: the walk above.
+- AC17: the tests in `src-tauri/src/agent/models.rs`. Reported passed in dispatch 2. Live: first
+  setup, "Try it" and a reply with a tool, on Claude.
+- Not tested: OpenRouter and Ollama; a real key in Credential Manager; Stop and an approval on a
+  live model inside Franziska; a file path handed over instead of pasted text; the release
+  executables driven end to end.
+
+## What remains
+- F3, looking something up.
+- A `pnpm verify` run on the current `main`, and `pnpm app:build` with the two shortcuts refreshed.
+- The checks listed as not tested.
+- The owner's word on the open risks: those from F1 above, and from the walk: what she reads from
+  an application goes to her own model; skip wording is matched in the whole message, pasted text
+  included; she tends to send `review: "ask"` unasked and to explain it wrongly; with memory on she
+  learns from chats held for testing; `open` takes the foreground. None is accepted by the owner.
+- Envoy and Endroll as further rows in `ext/apps.rs`, once they serve the connection.

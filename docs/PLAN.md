@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-15
+updated: 2026-12-22
 ---
 
 # Plan
@@ -43,8 +43,8 @@ new milestone takes the next unused number.
 | M18 | Open workings: a history of what the character remembers and writes, and the application's workings visible and manageable in the Studio window | R13 (history), R18 (internal workings) | M8, M12; M19 for what is shown in Studio | built on 2026-12-11 ([evidence](history/records/2026-12-11-memory-history-by-triggers.md)) | [m18-open-workings](plans/m18-open-workings.md) |
 | M19 | Franziska and Franziska Studio as two windows that start separately, in one process | R18 (two windows), AC14 | M1 | built on 2026-12-10 ([evidence](history/records/2026-12-10-franziska-and-studio-start-separately.md)) | |
 | M20 | Endroll: the character reads the owner's time record and timers in Endroll and starts and stops their timer and a countdown | R17 (Endroll), AC15 | M11 | built on 2026-12-15 ([evidence](history/records/2026-12-15-endroll-through-its-cli.md)); not yet tried with a live model | [m20-endroll](plans/m20-endroll.md) |
-| M21 | The owner's other applications: the character reads, uses and hands work to Engram through the shared connection, with a location and a switch per application | R19, AC16 | M11; the `agent-kit` library | active | [m21-apps](plans/m21-apps.md) |
-| M22 | Model presets: Claude, OpenRouter and Ollama through the shared library, presets per task, the Models page | R20, AC17 | M21; `agent-kit` 0.1.0 | planned | [m21-apps](plans/m21-apps.md) |
+| M21 | The owner's other applications: the character reads, uses and hands work to Engram through the shared connection, with a location and a switch per application | R19, AC16 | M11; the `agent-kit` library | built on 2026-12-22 for Engram ([evidence](history/records/2026-12-22-applications-over-the-shared-connection.md), [live walk](history/records/2026-12-22-live-walk-with-engram.md)); looking something up (F3 of the plan) is not built | [m21-apps](plans/m21-apps.md) |
+| M22 | Model presets: Claude, OpenRouter and Ollama through the shared library, presets per task, the Models page | R20, AC17 | M21; `agent-kit` 0.1.0 | built on 2026-12-22 ([evidence](history/records/2026-12-22-models-through-the-shared-library.md)); live on Claude only, OpenRouter and Ollama not run | [m21-apps](plans/m21-apps.md) |
 
 Status: `planned`; `next` (the milestone to start next); `active`; `built` (implemented and checked
 by tests and live smoke checks, but the gate's scenarios were not recorded one by one as
@@ -150,6 +150,11 @@ AC14 by manual steps in a dev or test build: start Studio with nothing running (
 opens), start Franziska (it joins the same process), start each again (its window comes forward, no
 second process stays), close each with the other open, and with "keep running" off close both (the
 application ends with the second). AC13 still holds. The release build has both executables.
+
+### M21 and M22: other applications and model presets
+AC16 and AC17 by their tests (`pnpm rust:test`: `ext::apps`, and the `models` tests in
+`src-tauri/src/agent/models.rs`), then a live walk with Engram in dev builds of both. What was
+observed, what was not run and the open risks are in the [plan](plans/m21-apps.md).
 
 ## Outside the milestones
 Work that verifies or tends what is built instead of building it. None of it has a gate or an end

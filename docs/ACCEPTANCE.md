@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-22
 ---
 
 # Acceptance record
@@ -32,6 +32,15 @@ tests, 2 ignored; 20 Vitest). Live: about 60 requests through the owner's proxy 
 driven the same way; one journal entry, "Learn now", the follow-up rule, the approval and "Delete
 source" were done by clicks and typing, the other entries were saved through `journal.save`.
 Everything the run created was removed. Screenshots: `docs/screenshots/m15-*.png`.
+
+**2026-12-22, M21 and M22, dev builds of Franziska and Engram on `main`, dev profile.** No scenario
+row was run again. The model path under every live row changed on this day: models now come from
+presets on the Models page (R20), and the provider adapter and proxy the earlier runs used are
+gone, so the rows below show what was observed through the old path. Where a row names the link
+"AI Providers" (S28), that link now reads "Open Models". Live, with Chat on Claude's smallest
+model: the walk with Engram for R19, recorded in
+[its history record](history/records/2026-12-22-live-walk-with-engram.md). R19 and R20 have no
+scenario of their own yet; their criteria AC16 and AC17 are checked by tests.
 
 Status words: **passed** (every branch observed), **partial** (the named branches were not run),
 **blocked**, **deferred** (a branch is not built). "Tests" names Rust tests under `src-tauri/src/`.
