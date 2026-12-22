@@ -1,6 +1,10 @@
 # A Claude engine for demanding actions, through the subscription
 
 Researched 2026-12-07. Status: a possible direction, not adopted (see [README.md](README.md)).
+Overtaken in part on 2026-12-22: the single engine described under "The idea" is gone, and every
+task now runs on a preset of the shared models library, where Claude through Claude Code is one of
+three providers (R20; [record](../history/records/2026-12-22-models-through-the-shared-library.md)).
+The rest of this note is kept as it was researched.
 
 ## The idea
 

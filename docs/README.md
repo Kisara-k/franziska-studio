@@ -34,17 +34,17 @@ one thing across the whole repository.
 
 | Prefix | Means | Defined in | Range |
 |---|---|---|---|
-| R | Functional requirement | SPEC.md | R01 to R18 |
+| R | Functional requirement | SPEC.md | R01 to R20 |
 | N | Non-functional requirement | SPEC.md | N1 to N10 (N3 retired) |
-| AC | Acceptance criterion | SPEC.md | AC1 to AC13 (AC4 retired) |
+| AC | Acceptance criterion | SPEC.md | AC1 to AC17 (AC4 retired) |
 | J | User journey | SPEC.md | J1 to J7 |
 | S | Acceptance scenario | SCENARIOS.md | S01 to S50 |
 | U | Surface (window, panel, tray) | DESIGN.md | U1 to U8 |
 | P | Main-workspace destination | DESIGN.md | P01 to P12 |
-| C | Configuration section | DESIGN.md | C01 to C15 (C13 reserved) |
+| C | Configuration section | DESIGN.md | C01 to C16 (C13 reserved) |
 | W | Cross-interface flow | DESIGN.md | W01 to W10 |
-| D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D7 |
-| M | Milestone | PLAN.md | M1 to M18 |
+| D | Design decision (current outcome) | ARCHITECTURE.md | D1 to D15 |
+| M | Milestone | PLAN.md | M1 to M22 |
 | T | Task, local to one detailed plan | plans/ | cite as "M1 T3" |
 | F | Review finding, local to one report | reviews/ | cite with the report |
 

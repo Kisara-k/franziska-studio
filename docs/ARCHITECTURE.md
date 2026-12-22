@@ -19,7 +19,10 @@ Outside, reached only through narrow boundaries:
 - **The user**, through the application's surfaces, global shortcuts and speech.
 - **Windows**: notifications, tray, global hotkeys, window and activity information (opt-in), the
   OS credential store, launching configured applications and locations.
-- **Model providers**: one configurable LLM provider (M1), STT and TTS engines (M2). Cloud or local.
+- **Models**: Claude (through the Claude Code program), OpenRouter and Ollama, reached only through
+  the shared `agent-kit` library on presets the owner defines (R20). Speech recognition and speech
+  output run locally (M2).
+- **The owner's other applications** that serve the shared local connection, Engram first (R19).
 - **Endroll**, the user's separate time tracking application, through its agent command-line
   program only (R17).
 - **Optional later integrations**: further tools (R17). Email is out of scope.
@@ -117,11 +120,12 @@ patterns are reused across the main workspace, the configuration workspace and t
   minimize, toggle-maximize and close to `main` and `config`.
 
 ## As built
-What exists after M1 to M7 and M11 to M13. Verified by `pnpm verify` and by running the application; where a
+What exists after M1 to M8, M11 to M13, M15, group A of M16 and M17 to M22. Verified by `pnpm verify` and by running the application; where a
 statement comes from documentation only, the plan or record it came from says so.
 
 **Stack.** Tauri 2.13, React 19, TypeScript 6, Vite 8; Rust core with `rusqlite` (bundled SQLite),
-`reqwest`, `tokio`; `keyring` for the Windows credential store; `sherpa-onnx` 2.0 and `cpal` for
+`reqwest` (downloads), `tokio`; the shared library `agent-kit` 0.1.2 for models and for the connection
+to other applications, copied into the repository (below); `sherpa-onnx` 2.0 and `cpal` for
 local speech; three.js with `@pixiv/three-vrm` for the rendered character. The whole application
 links the C runtime statically (`src-tauri/.cargo/config.toml`) because the prebuilt speech library
 does.
@@ -144,12 +148,13 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 |---|---|
 | `profile`, `store` | Profile identity, directory and exclusive lock; SQLite, ordered migrations (`migrations/`), backup with `VACUUM INTO`, staged restore applied before the database opens |
 | `ops`, `capability`, `approval` | The registry; the module catalogue and switches (Personal, Activity history and Endroll; everything else is always on. A module that is off is not offered to the character, is skipped by the scheduler and refuses changes from the character; the user may still change its records) and the permission gate; approvals bound to operation, input and target, single use, expiring, revalidated before execution |
-| `agent`, `persona`, `context` | The bounded loop (six model requests per message), the OpenAI-compatible provider adapter, personality as instructions, selected context; the operation log that makes a repeated execution return the first result. Within one reply: a tool call's arguments are checked against its schema and plain scalars converted before anything runs (`agent/args.rs`); the same call failing twice is marked to the model and a third time ends tool use for the reply; a request that could not be completed before any text was shown is tried once more |
+| `agent`, `persona`, `context` | One bounded reply per message (at most six model turns), run by the shared library on the preset chosen for the task: `agent/model.rs` is the one boundary to a model and names no provider, and `agent/host.rs` is the tool host the library calls back into, so every tool call still passes the gate, approval and operation log here whichever provider asked; personality as instructions, selected context; the operation log that makes a repeated execution return the first result. Within one reply: a tool call's arguments are checked against its schema and plain scalars converted before anything runs (`agent/args.rs`); the same call failing twice is marked to the model and a third time ends tool use for the reply; a request that could not be completed before any text was shown is tried once more |
 | `conversation`, `memory` | Threads and items, each chat's memory mode (normal or private, and its memory switch); remembered items with source and certainty, exclusions, ongoing topics, the profile, and the guard that refuses saving from a chat that may not update memory |
 | `recall`, `embed`, `learn` | Reading only: ranking memory and finding earlier normal chats by keyword (FTS5) and meaning (vectors), fused by rank. The one boundary to the local embedding model. Background learning (the second way memory is written): one bounded job per quiet chat, reading eligible user messages after that chat's watermark |
 | `presentation`, `character`, `voice` | The one presentation state; character packs and sample downloads; the speech worker thread (capture, recognition, sentence-by-sentence speech, levels for lip movement) |
 | `jobs` | Background jobs with status, progress and cancellation |
-| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, journal, goals, outcomes), `review`, `activity`, `automations` (rules and their runs), `endroll` (the adapter to Endroll, below), and `scheduler` |
+| `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, journal, goals, outcomes), `review`, `activity`, `automations` (rules and their runs), `endroll` (the adapter to Endroll, below), `apps` (the owner's other applications over the shared connection, below), and `scheduler` |
+| `crates/agent-kit/` (beside `src/`) | A copy of the shared library, unmodified, at the version `.libraries.json` names: `models` (providers, presets, tasks, keys), `connect` (the local connection between applications, server and client), `history` (a change journal with undo, not used by this application yet), `tools` and `paths`. Changed in the library and copied again, never edited here |
 | `shell` | Windows, tray, lifecycle, key combinations. Holds no application state |
 
 | Folder (`src/`) | Holds |
@@ -158,6 +163,7 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | `design/` | Design tokens (`tokens.css` is the source of truth for colors, type, spacing, shape and motion) and shared components |
 | `app/` | The primary and configuration windows: title bar, per-window navigation store, shared panels (notifications and reminders, background operations) |
 | `main/`, `config/` | The two workspaces. `config/` imports nothing from `main/`; an ESLint rule enforces it |
+| `agent-kit/models/` | The web part of the shared library: the Models page, shown by `config/ModelsSection.tsx` through the one operation `models.ui`. A copy, not edited here |
 | `avatar/`, `character/`, `surfaces/` | The character visual and its desktop window; quick interaction, the wheel and widgets |
 
 **Scheduling.** One loop per process, owned by the holder of the profile lock. It keeps no timers:
@@ -181,9 +187,12 @@ is enabled (one atomic read otherwise). Memory maintenance is not a rule: the le
 optional time window.
 
 **Profiles.** `pnpm app:dev` and the test overlay change the application identifier, which selects
-the data directory (`%APPDATA%\studio.franziska.desktop[.dev|.test]`), the credential-store service
-name, the single-instance scope and the Studio window's taskbar id. Notifications from a dev or
-test profile are marked.
+the data directory (`%APPDATA%\studio.franziska.desktop[.dev|.test]`), the single-instance scope
+and the Studio window's taskbar id. Notifications from a dev or test profile are marked. A dev or
+test build also sets the folder shared with the owner's other applications to `%APPDATA%\Agentic.dev`
+instead of `%APPDATA%\Agentic` (unless `AGENTIC_SHARED_DIR` is already set), so it has its own model
+presets and finds only the dev builds of other applications. Provider keys are not per profile:
+the library keeps them under one Credential Manager service for every build.
 
 **Memory.** Written by two paths that share `memory::add` and its exclusion, removal and
 duplicate checks: the character saving during a chat, and background learning afterwards. A
@@ -220,7 +229,56 @@ on a worker thread that a reply waits for at most 400 ms, and no database lock i
 program runs. Tests inject the runner, and a test build runs no program unless a test sets one.
 Decision: [Endroll through its command-line program](history/records/2026-12-15-endroll-through-its-cli.md).
 
-**Not built yet.** Reconciliation of newer execution records on restore beyond suspending dispatch
+**Models.** No model is built in and this application names no provider. `agent/model.rs` registers
+two tasks with the shared library at start, `franziska.chat` (replies, prompted replies, rules that
+speak and the persona preview; needs tools; starts on the preset Standard) and `franziska.remember`
+(background learning; needs a fixed answer form; starts on Quick), and asks the library to run a task;
+the library resolves the preset the owner chose for it (provider, model, reasoning) and talks to
+Claude through the Claude Code program, to OpenRouter or to Ollama. A preset with no provider and
+model chosen fails the task with a plain reason ("No model is chosen for Chat."); nothing switches
+by itself. For a reply the library runs the tool loop and calls back into `agent/host.rs`, which
+executes each call through `run_tool_call` as before (schema check, permission gate, approval,
+operation log, the repeated-failure notes), one call at a time. Presets, provider settings and the
+task list are in `<shared>\models\models.json`, written by every application that uses the library;
+keys are in Windows Credential Manager under the library's service `agentic-models` and never reach
+the interface, a log or a prompt. Studio's Models section is the library's own page on the operation
+`models.ui`, which is not offered to the character; `provider.status` reports whether Chat has a
+model. The former single provider setting, its key in this application's own credential service and
+the OpenAI-compatible adapter (`agent/provider.rs`, `secrets.rs`) are removed. Automated tests use
+`agent/scripted.rs`, or the library on a folder inside the test profile with keys held in memory.
+Decision: [models through the shared library](history/records/2026-12-22-models-through-the-shared-library.md).
+
+**Other applications.** `ext/apps.rs` is the only code that knows the connection to the owner's other
+applications (the library's `connect`: MCP over HTTP on `127.0.0.1`, a random port and a token that
+is new at each start, both read from the application's registration file in `<shared>\apps\`). One
+row per application (`engram` so far) builds nine operations, `<app>.describe`, `.read`,
+`.workflow`, `.request`, `.progress`, `.open`, `.settings`, `.history` and `.action`, each forwarding
+to the function of the same name that every application serves; the character sees them as tools
+(`engram_request` and so on) with the library's argument schemas minus `user_words`. `describe`,
+`read`, `progress` and `open` are reads; the others are ordinary changes. An application is
+accessible when a program file (`.exe`) is found, at the location the owner set or else the
+registered one, and the owner's switch is not off; both are in the setting `apps`, which no tool,
+prompt line or tool result exposes. An application that is not accessible is not offered, not
+mentioned in the prompt and never called, and the error the character would see says only that it
+is not available. A closed application is started in the background (`<exe> --background`, up to 20
+seconds) before a call; one call may take 60 seconds and is never sent twice, so a lost connection
+after sending is reported as "unknown whether carried out". The owner's own message of the turn,
+read from the stored conversation, is attached to `request` and `workflow` as `user_words`; the
+model cannot supply it, and a reply nobody asked for carries none. `review: "skip"` is passed on
+only when the owner's message itself contains skip wording that is not negated; `"ask"` is passed
+whenever the model sends it. `progress` may answer only a factual question it has just shown: a
+choice, a confirmation or an approval is refused with a pointer to `open`, and answering or
+cancelling follows the permission policy for a change. Results over 60,000 characters are cut with a
+note to page; text of an error from the application is cut at 2,000. A dev or test profile uses
+the registration `<name>.dev`. The prompt gets one line per accessible application. Studio's
+Applications section (`config/AppsSection.tsx`, operation `apps.status`, not a tool) shows where each
+was found, whether it runs, the location field and the switch. Decisions:
+[the owner's other applications](history/records/2026-12-22-other-applications.md),
+[how the connection is used](history/records/2026-12-22-applications-over-the-shared-connection.md).
+
+**Not built yet.** Looking something up on the web through a separate agent (M21 F3), further
+applications besides Engram, a history with undo for the character's own records (the library's
+`history` is not wired in). Reconciliation of newer execution records on restore beyond suspending dispatch
 until review, rules that chain into other rules, a shortcut that invokes a rule, and generated
 bindings.
 
@@ -259,9 +317,12 @@ flowchart TD
   accessible.
 - Personality may shape conversational reasoning and phrasing, never the authority of a request or the
   correctness of a result. No separate LLM call for personality when one response pass suffices.
-- External systems are touched only through their boundary: model, STT and TTS providers through one
-  provider adapter each; Windows features through the native shell; credentials through the OS store;
-  Endroll through `ext/endroll.rs`.
+- External systems are touched only through their boundary: models through `agent/model.rs` and
+  the shared library behind it; speech through `voice`; Windows features through the native shell;
+  Endroll through `ext/endroll.rs`; the owner's other applications through `ext/apps.rs`.
+- The copied library (`crates/agent-kit`, `src/agent-kit`) depends on nothing in this application.
+  The application gives it a tool host (`agent/host.rs`) and a task list; the library never reaches
+  the database, the operation registry or a window by itself.
 
 ## Interfaces
 | Interface | Provider | Consumers | Contract (where defined) | Stability |
@@ -269,7 +330,9 @@ flowchart TD
 | Capability operations and queries | Capability interface over domain services | UI, interaction controller, agent tool bindings, rules, shortcuts | Typed Tauri commands and agent tool schemas, defined at M1 and extended by each extension from M5 | draft |
 | Domain events | Owning domain service, after commit | UI subscriptions, rule evaluation, scheduler | Event table below | draft |
 | Presentation state | Interaction controller and presentation | Character renderer, TTS, UI | Small state contract (idle, listening, thinking, speaking, expression), defined at M1, extended for speech at M2 | draft |
-| Provider adapters | Agent orchestration, voice | LLM, STT, TTS services | One adapter per provider maps requests and results to application semantics | draft |
+| Models (`agent_kit::models`) | The shared library, copied | `agent/model.rs` (chat, learning, preview), Studio's Models page through `models.ui` | The library's `docs/INTERFACES.md`, section 2: tasks, presets, `answer`, `run`, `ui`; a `ToolHost` supplied by this application | external, as of `agent-kit` 0.1.2 |
+| Application connection (`agent_kit::connect`) | Each of the owner's other applications (Engram) | `ext/apps.rs` | The library's `docs/INTERFACES.md`, section 4: registration file, nine functions with frozen names and arguments, request states | external, as of `agent-kit` 0.1.2 |
+| Speech engines | `voice` | Local recognition and speech output | One worker thread maps requests and results to application semantics | draft |
 | Endroll's agent program | Endroll (`endroll-cli.exe`, one process per call) | `ext/endroll.rs` | Endroll's tool names, arguments and JSON results (`endroll-cli tools`); exit code 1 with `{"error": ...}` for a refusal | external, as of Endroll `80e6515` |
 | Sidecar IPC (only if Python is used) | Python component | Rust core | Language-neutral requests and results with streaming and cancellation; data and permissions stay in the core | not yet needed |
 
@@ -329,6 +392,13 @@ and released safely on shutdown or crash.
   resurrect excluded or superseded information. Retained sources, backups and provider limits are
   explained; deletion from an external provider or backup is never promised unless supported. The
   mechanism stays proportional to the memory system actually built.
+- **Where data is.** The profile folder `%APPDATA%\studio.franziska.desktop[.dev|.test]` holds the
+  database, characters, backups and downloaded models. The folder shared with the owner's other
+  applications, `%APPDATA%\Agentic` (`Agentic.dev` for dev and test builds), holds
+  `models\models.json` with its change history and `apps\<name>.json`, one registration per running
+  application with its program path, port and token. Provider keys are in Windows Credential
+  Manager, service `agentic-models`. The settings `apps` (location and switch per application) are
+  in this application's own database. The shared folder and the keys are not part of a backup.
 - **Profiles.** Development and test data directories, databases, configuration, scheduler ownership and
   notification behavior are separate from the personal profile from M1. Tests, destructive resets and
   migration experiments use synthetic data in isolated profiles; development notifications are
@@ -404,7 +474,7 @@ initial recommendations, not measured results.
 | D2 | SQLite with versioned migrations for local state; no database server | accepted | 2026-11-30-initial-stack |
 | D3 | Modular monolith with one application authority, in-process events and one scheduler owner per profile | accepted | 2026-11-30-modular-monolith |
 | D4 | Text agent first, STT and TTS as optional layers; audio-native models deferred; Python only if its libraries justify it | accepted | 2026-11-30-text-agent-first |
-| D5 | One operation registry behind one command; any OpenAI-compatible endpoint as the model provider; agent loop in Rust | accepted | 2026-11-30-operation-registry-and-provider |
+| D5 | One operation registry behind one command; any OpenAI-compatible endpoint as the model provider; agent loop in Rust (the provider part and the loop are superseded by D15; the registry stands) | accepted | 2026-11-30-operation-registry-and-provider |
 | D6 | Local speech in the core: sherpa-onnx (Moonshine, Kitten TTS) with cpal, models downloaded on request | accepted | 2026-11-30-local-speech-in-core |
 | D7 | Rendered character as a VRM model in three.js with motion generated in code; sample models downloaded, not shipped | accepted | 2026-11-30-vrm-character-renderer |
 | D8 | Three optional modules (Personal, Activity history and, since 2026-12-15, Endroll); off leaves the interface, the tools and the schedule; the user may still change their records | accepted | 2026-12-01-two-modules, 2026-12-11-mood-tracking-removed, 2026-12-15-endroll-through-its-cli |
@@ -412,6 +482,8 @@ initial recommendations, not measured results.
 | D10 | Full-body character in a click-through window, and the orb as a code-drawn state effect without a bloom pass | accepted | 2026-12-01-full-body-and-orb |
 | D11 | Automation rules as rows evaluated on the scheduler tick, with a closed set of triggers and actions and one run record per occurrence; no event bus or workflow engine | accepted | 2026-12-01-automation-rules |
 | D12 | Module boundaries kept as they are: leaks fixed at the point of use, no extension descriptors, file splits or renderer contract until a second renderer or a blocked change calls for them (the renderer part is superseded by D13) | accepted | 2026-12-01-modularity-assessed |
+| D14 | The owner's other applications are reached through the shared local connection in one adapter, `ext/apps.rs`: nine fixed operations per application, a location and a switch per application that the character cannot see, work handed to the application's own AI with the owner's own words | accepted | 2026-12-22-other-applications, 2026-12-22-applications-over-the-shared-connection |
+| D15 | Models come from the shared library `agent-kit`: presets shared with the owner's other applications, a preset per task, Claude, OpenRouter and Ollama; the library runs the tool loop and this application executes the tools | accepted | 2026-12-22-models-through-the-shared-library |
 | D13 | The character's behavior is computed apart from its rendering and its blink, gaze and mouth shared by the 3D character and the built-in 2D one, a sheet of drawn frames; it sits or stands on other windows through one poll of that window's edges, with no walking | accepted | 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-built-in-character-from-a-sprite-sheet |
 ### Changeability without overengineering
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.
@@ -446,6 +518,15 @@ making anything easier to change on its own.
   for single-instance versus isolation (F4), M1 backup and restore scope (F5), sleep and missed-time
   mechanism with a default missed-reminder policy (F6), timer invariants (F7), and generated bindings
   and schemas (F8).
+- Open, none accepted by the owner (M21, M22; the plan and the
+  [walk record](history/records/2026-12-22-live-walk-with-engram.md) hold the detail): any program
+  running as this Windows user can read an application's registration file with its connection
+  token, and can write one and so choose which program is started; what the character reads from
+  another application goes to her own model; skip wording is matched anywhere in the owner's
+  message, pasted text included; the character tends to send `review: "ask"` unasked and to explain
+  it wrongly; `request.files` lets the model name any local file; `open` brings the other
+  application to the foreground without asking; with memory on she learns from chats held for
+  testing.
 - External workflow engine: not used; revisit only if the internal scheduler and rules prove
   insufficient.
 - History of memory and documents (R13): built as table `history`, filled by triggers (migration

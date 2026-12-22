@@ -49,6 +49,11 @@ since over chats or memory must take the profile scope.
 conversation the user is deliberately having with the model provider. Fine-grained control over
 what is sent becomes meaningful only when memory, tool results, activity context and speech exist.
 
+**Since 2026-12-22 more leaves the machine,** and nothing was designed to control it: what the
+character reads from the owner's other applications (R19) becomes part of the conversation sent to
+her model, as memory, tool results and activity context already do. Recorded as an open risk, not
+accepted by the owner, in ARCHITECTURE.md ("Risks and open questions").
+
 **What stays in the active documents regardless:** credentials are kept in the operating system's
 credential store and never enter prompts, logs or Git; development and test data are isolated from
 personal data; activity observation, when that extension is built, is opt-in; the user can inspect,
