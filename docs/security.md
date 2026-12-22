@@ -43,6 +43,8 @@ None is accepted by the owner.
 - What she reads from an application goes to her own model, mail and window titles included.
 - Text read from an application (a mail, a window title) can hold instructions. She is told it is
   data; nothing enforces that she ignores it.
+- Turning a switch off does not remove what she read earlier: it stays in chats, memory and
+  recall, and she can bring it up.
 - The switch of a found application starts on. Endroll had a module switch of its own until
   2026-12-22: an Endroll module that was off does not carry over to the new switch.
 - Skip wording is matched anywhere in the owner's message, pasted text included.
