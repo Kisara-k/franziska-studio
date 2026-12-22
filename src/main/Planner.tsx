@@ -620,7 +620,7 @@ export function TodayPage() {
               tone="warning"
               action={
                 <button className="btn small" onClick={() => nav.openConfig("C05")}>
-                  Open AI Providers
+                  Open Models
                 </button>
               }
             >

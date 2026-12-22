@@ -147,7 +147,7 @@ export function QuickSurface() {
       </div>
       {provider && !provider.configured ? (
         <button className="btn" onClick={() => open("C05", "config")}>
-          The character is unavailable. Open AI Providers
+          The character is unavailable. Open Models
         </button>
       ) : (
         <div className="quick-input">

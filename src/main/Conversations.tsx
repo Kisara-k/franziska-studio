@@ -283,7 +283,7 @@ export function Conversations() {
                 tone="warning"
                 action={
                   <button className="btn small" onClick={() => nav.openConfig("C05")}>
-                    Open AI Providers
+                    Open Models
                   </button>
                 }
               >
@@ -416,7 +416,7 @@ function Item({ message: m, liveText }: { message: Message; liveText: string | u
           action={
             error?.code === "provider_unavailable" ? (
               <button className="btn small" onClick={() => nav.openConfig("C05")}>
-                Open AI Providers
+                Open Models
               </button>
             ) : undefined
           }

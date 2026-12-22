@@ -52,3 +52,8 @@ code: `C:\Dev\Agentic\Libraries\agent-kit` (contract in its `docs/INTERFACES.md`
   are guarded, so an application action that applies a review could be called by the model;
   `request.files` lets the model name any local file; any program running as this Windows user can
   write a registration and so choose which program is started.
+- Dispatch 2 (2026-12-22): F2, base `fe8ec52`, branch `worktree-agent-a71d9360ac1aecbe6`, merged
+  fast-forward as `4fe45d6`. Afterwards the coordinator took `agent-kit` 0.1.2 and changed the
+  remaining "Open AI Providers" texts to "Open Models". `pnpm verify` passed on main (214 Rust
+  tests, 69 UI tests). Live on Claude with the smallest model: first setup, Try it, a reply that
+  used a tool. Not run live: OpenRouter, Ollama, Stop and an approval on a live model.

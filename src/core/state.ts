@@ -88,9 +88,8 @@ export interface ActiveTurn {
 
 export interface ProviderStatus {
   configured: boolean;
-  base_url: string;
+  reason: string;
   model: string;
-  has_key: boolean;
 }
 
 const IDLE: Presentation = { mode: "idle", expression: "neutral" };
