@@ -85,4 +85,5 @@ As found before the work started; F1 and F2 changed the second and third point.
   an application goes to her own model; skip wording is matched in the whole message, pasted text
   included; she tends to send `review: "ask"` unasked and to explain it wrongly; with memory on she
   learns from chats held for testing; `open` takes the foreground. None is accepted by the owner.
-- Envoy and Endroll as further rows in `ext/apps.rs`, once they serve the connection.
+- Done 2026-12-22: Envoy and Endroll are rows in `ext/apps.rs`
+  ([record](../history/records/2026-12-22-endroll-over-the-shared-connection.md)).

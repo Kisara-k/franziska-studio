@@ -591,32 +591,29 @@ procedures are always sufficient; tools only automate them and are not stored in
     `pnpm app:build` afterwards.
   - **Never** start the installed application, its shortcut or `src-tauri/target/release` for a
     check, and never point a script at `%APPDATA%\studio.franziska.desktop`.
-- **Endroll.** With the Endroll module on (the default), any build reads the owner's real time
-  record at each reply and can start or stop their real timer. For a check, start the build with
-  `$env:ENDROLL_HOME` set to an empty temporary folder: Endroll's program then uses that folder
-  and its own recorder pipe. The Rust tests run no program unless a test sets a runner; the one
-  that uses the real program (`the_real_program_in_a_temporary_home`) sets `ENDROLL_HOME` itself
-  and is skipped when `endroll-cli.exe` is not built (`cargo build --release -p end-cli` in the
-  Endroll repository; `ENDROLL_CLI` names another path).
 - **Live model checks** need a model chosen on the Models page of the build under test (above).
   Use the smallest model that does the job: with Claude the requests use the owner's subscription.
   OpenRouter and Ollama have not been run live in this application.
-- **Walking with Engram** (the owner's other applications, R19). Run the dev builds of both: here
-  `pnpm app:dev` with WebView debugging as above, and `pnpm app:dev` in Engram's repository. A dev
-  or test build of Franziska looks for the registration `engram.dev` in
-  `%APPDATA%\Agentic.dev\apps`, which Engram's dev build writes while it runs; it never sees the
-  installed Engram. Studio, Applications shows whether it was found and is running, and holds the
-  switch. Talk to her with `scripts/say.mjs` (below), or call one function directly, without a
-  model:
+- **Walking with the other applications** (R19). Run dev builds of all, each in its own checkout:
+  here `pnpm app:dev` with WebView debugging as above; `pnpm app:dev` in Engram's and Envoy's
+  repositories; in Endroll's, only the viewer (`pnpm tauri dev`; the recorder is not needed for
+  timers), with `ENDROLL_HOME` set to a temporary folder and `AGENTIC_SHARED_DIR` to
+  `%APPDATA%\Agentic.dev`, so that it registers as `endroll.dev` and never touches the real time
+  record. Set the same `ENDROLL_HOME` for this application too: an Endroll that she starts inherits
+  it, and without it would open the real record. Endroll's dev server uses port 1420 as this one
+  does: pass `--config` with another `build.devUrl` and `build.beforeDevCommand`. A dev or test
+  build of Franziska looks only for `<name>.dev` in `%APPDATA%\Agentic.dev\apps`; it never sees an
+  installed application. Studio, Applications shows what was found and runs, and holds the switches.
+  Talk to her with `scripts/say.mjs` (below), or call one function directly, without a model:
 
   ```powershell
   node scripts/devtools.mjs op main engram.describe
   ```
 
-  The operations are `engram.describe`, `.read`, `.workflow`, `.request`, `.progress`, `.open`,
+  The operations are `<app>.describe`, `.read`, `.workflow`, `.request`, `.progress`, `.open`,
   `.settings`, `.history` and `.action`; `apps.status` is what the Applications section reads. A
   direct call belongs to no chat, so it carries no words of the owner and can never skip a review.
-  What Engram does with a request, its review and its approval question are seen in Engram's own
+  What an application does with a request, its review and its approval question are seen in its own
   window. With memory on she learns from such chats too: pass `--memory off` to `say.mjs` when that
   is not wanted.
 

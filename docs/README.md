@@ -11,6 +11,7 @@ the root [README.md](../README.md) repeats the prerequisites and the install and
 | [SCENARIOS.md](SCENARIOS.md) | Acceptance scenarios S01 to S50 and the rules for running and recording them | A requirement or its expected observable behavior changes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How it is built: components, dependencies, interfaces, quality strategy, design decisions (current outcome) | The design changes |
 | [DESIGN.md](DESIGN.md) | Interface specification: surfaces, the main and configuration workspaces, their destinations and sections, navigation, interaction behavior, cross-interface flows | The interface structure or expected behavior changes |
+| [security.md](security.md) | What the character can read and where it goes, and the open security risks | What she can read or send, or an open risk, changes |
 | [DEFERRED.md](DEFERRED.md) | Topics deliberately set aside: not required, not designed for, not in any milestone (currently data protection, privacy and disclosure control) | The owner defers a topic or adopts one back into the other documents |
 | [directions/](directions/README.md) | Possible directions: never part of the product definition, not scheduled, kept with any findings | A direction is proposed or researched, or the owner adopts one |
 | [PLAN.md](PLAN.md) | Milestones, sequencing rules, milestone gates and one status per milestone with a link to its evidence | The build order, dependencies or gates change, or a milestone starts, finishes or is set aside |
