@@ -6,7 +6,7 @@ use super::{ChangeId, ChangeRow, Error, Origin, RequestId, Result, Target};
 pub(super) const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 
 const SCHEMA: &str = "
-PRAGMA journal_mode=DELETE;
+PRAGMA journal_mode=TRUNCATE;
 PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS requests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,6 +75,7 @@ pub(super) fn origin_name(origin: Origin) -> &'static str {
         Origin::User => "user",
         Origin::AppAi => "app_ai",
         Origin::Franziska => "franziska",
+        Origin::Agent => "agent",
     }
 }
 
@@ -82,6 +83,7 @@ pub(super) fn origin_of(name: &str) -> Origin {
     match name {
         "app_ai" => Origin::AppAi,
         "franziska" => Origin::Franziska,
+        "agent" => Origin::Agent,
         _ => Origin::User,
     }
 }

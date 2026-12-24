@@ -1,2 +1,3 @@
-# A copy of a shared library, kept as it is (.libraries.json).
+# Copies of shared libraries, kept as they are (.libraries.json).
 src/theme-kit
+src/agent-kit

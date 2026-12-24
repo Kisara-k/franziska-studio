@@ -20,7 +20,7 @@
     cursor: pointer;
   }
 
-  /* Headings and text, except the ones the kit draws itself. */
+  /* Headings and text, except the ones the kit and the shared Models page draw themselves. */
   :where(h1, h2, h3, p):where(:not(.subhead, .dialog h2, .field-problem)) {
     margin: 0;
   }
@@ -28,10 +28,10 @@
     font: var(--ui-weight-semibold) var(--ui-text-2xl) / 1.25 var(--app-font-display);
     letter-spacing: -0.01em;
   }
-  h2:where(:not(.dialog h2)) {
+  h2:where(:not(.dialog h2, .ak-models h2)) {
     font: var(--ui-weight-semibold) var(--ui-text-base) / 1.3 var(--app-font-display);
   }
-  h3:where(:not(.subhead)) {
+  h3:where(:not(.subhead, .ak-models h3)) {
     font: var(--ui-weight-semibold) var(--ui-text-sm) / 1.3 var(--ui-font);
     color: var(--t-text-2);
   }

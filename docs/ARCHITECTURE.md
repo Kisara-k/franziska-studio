@@ -130,7 +130,7 @@ What exists after M1 to M8, M11 to M13, M15, group A of M16 and M17 to M22. Veri
 statement comes from documentation only, the plan or record it came from says so.
 
 **Stack.** Tauri 2.13, React 19, TypeScript 6, Vite 8; Rust core with `rusqlite` (bundled SQLite),
-`reqwest` (downloads), `tokio`; the shared library `agent-kit` 0.1.2 for models and for the connection
+`reqwest` (downloads), `tokio`; the shared library `agent-kit` 0.2.0 for models and for the connection
 to other applications, copied into the repository (below); `sherpa-onnx` 2.0 and `cpal` for
 local speech; three.js with `@pixiv/three-vrm` for the rendered character. The whole application
 links the C runtime statically (`src-tauri/.cargo/config.toml`) because the prebuilt speech library
