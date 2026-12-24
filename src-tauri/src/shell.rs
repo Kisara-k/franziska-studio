@@ -20,9 +20,28 @@ const CHARACTER_SIZE: (f64, f64) = (260.0, 380.0);
 /// The window background before the page paints, the theme's `--bg`.
 const BACKGROUND: tauri::window::Color = tauri::window::Color(13, 20, 17, 255);
 
+/// Shows or hides a window together with its web view. Every show and hide goes through here:
+/// hiding a window alone (Tauri 2.13, wry 0.58) leaves WebView2 believing it is on screen, so
+/// its page keeps drawing; hiding the web view makes the page `document.hidden`. A hidden page
+/// still receives events. Both changes are one step on the main thread, because two callers on
+/// other threads could otherwise leave a shown window with a hidden page.
+fn set_shown(window: &tauri::WebviewWindow, shown: bool) {
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let page: &tauri::Webview = target.as_ref();
+        if shown {
+            let _ = page.show();
+            let _ = target.show();
+        } else {
+            let _ = target.hide();
+            let _ = page.hide();
+        }
+    });
+}
+
 fn bring_forward(window: &tauri::WebviewWindow) {
     let _ = window.unminimize();
-    let _ = window.show();
+    set_shown(window, true);
     let _ = window.set_focus();
 }
 
@@ -112,7 +131,7 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
         "shell.open" => show_main(app),
         "shell.hide" => {
             if let Some(window) = app.get_webview_window(MAIN) {
-                let _ = window.hide();
+                set_shown(&window, false);
             }
         }
         "shell.quit" => app.exit(0),
@@ -183,9 +202,9 @@ fn apply_character(app: &AppHandle, state: &Value) {
             (true, ..) => {}
             _ => place_character(app, &window, size),
         }
-        let _ = window.show();
+        set_shown(&window, true);
     } else {
-        let _ = window.hide();
+        set_shown(&window, false);
         // A hidden window must not keep swallowing or passing clicks in a stale state.
         let _ = window.set_ignore_cursor_events(false);
     }
@@ -337,7 +356,9 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         // need Studio open, and a change not yet applied in Studio is still there next time.
         (MAIN | CONFIG, WindowEvent::CloseRequested { api, .. }) => {
             api.prevent_close();
-            let _ = window.hide();
+            if let Some(window) = app.get_webview_window(window.label()) {
+                set_shown(&window, false);
+            }
             let to_tray = app
                 .try_state::<Arc<Core>>()
                 .and_then(|core| settings::get(&core, "general").ok())
@@ -360,7 +381,9 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         }
         // The wheel is transient: it closes as soon as attention leaves it.
         ("wheel", WindowEvent::Focused(false)) => {
-            let _ = window.hide();
+            if let Some(window) = app.get_webview_window("wheel") {
+                set_shown(&window, false);
+            }
         }
         (label, WindowEvent::CloseRequested { api, .. })
             if label.starts_with("widget-") || label == "quick" || label == "wheel" =>
@@ -402,8 +425,11 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>, launch: Launch) -> tauri::R
     small_window(&handle, CHARACTER, CHARACTER_SIZE)
         .maximizable(false)
         .minimizable(false)
-        .build()?;
+        .build()
+        .map(|window| set_shown(&window, false))?;
     if let Some(window) = app.get_webview_window(MAIN) {
+        // Made hidden, but its page starts out as shown.
+        set_shown(&window, false);
         let _ = window.set_title(&format!("Franziska{suffix}"));
     }
     let show_at_start = settings::get(core, "general")
@@ -459,7 +485,7 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>, launch: Launch) -> tauri::R
                     Some(w)
                         if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) =>
                     {
-                        let _ = w.hide();
+                        set_shown(&w, false);
                     }
                     _ => show_main(app),
                 }
@@ -558,7 +584,7 @@ fn apply_surface(app: &AppHandle, label: &str, visible: bool) {
     let visible = visible && surface_allowed(app, label);
     if !visible {
         if let Some(window) = app.get_webview_window(label) {
-            let _ = window.hide();
+            set_shown(&window, false);
         }
         return;
     }
@@ -591,7 +617,7 @@ fn apply_surface(app: &AppHandle, label: &str, visible: bool) {
             None => {}
         }
     }
-    let _ = window.show();
+    set_shown(&window, true);
     if label == "quick" || label == "wheel" {
         let _ = window.set_focus();
     }

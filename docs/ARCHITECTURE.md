@@ -102,6 +102,11 @@ patterns are reused across the main workspace, the configuration workspace and t
   single-instance plugin forwards from a second launch. Started for Studio, the host shows only
   Studio; a later launch brings its window forward (`shell::open`). Both executables come from one
   crate, so nothing is built or styled twice.
+- **A hidden window does not draw.** Every show and hide goes through `shell::set_shown`, which
+  switches the web view with its window; the page is then `document.hidden`, gets no frames and has
+  its timers slowed, but still receives events. Speech, notifications and the scheduler are in the
+  core and do not depend on a page
+  ([record](history/records/2026-12-24-hidden-windows-kept-drawing.md)).
 - On the Windows taskbar the Studio window carries its own application id and relaunch command
   (`taskbar.rs`), so it is an entry apart from Franziska and pinning it pins the launcher.
 - The small windows (character, quick interaction, wheel, widgets) are on neither the taskbar nor
