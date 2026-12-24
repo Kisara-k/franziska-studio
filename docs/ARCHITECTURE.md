@@ -143,6 +143,13 @@ snapshot that approvals bind to, and the handler. The tray, global key combinati
 the scheduler call the same operations. Operation inputs and results are JSON; the TypeScript types
 beside the hooks in `src/core/` are written by hand, not generated.
 
+**Appearance.** `theme.rs` opens one store per profile. Every window is built with the current
+stylesheet as a script that runs before the page, so nothing is drawn in another look; the six
+see-through windows also get `data-see-through`, which leaves the page without a background. The
+library watches its files, and each change, from the panel, another application or by hand, becomes
+the event `theme.changed`, on which every page loads the new stylesheet and the shell sets the
+background of the two full windows.
+
 **Events.** After a commit the owning module calls `core.emit(topic, payload)`. The shell forwards
 every event to all windows on one channel and performs the native part of a few (showing windows,
 system notifications, opening a launch target, registering key combinations). Views re-read through
@@ -161,12 +168,15 @@ reply and a reopened view must be able to join it: the core keeps the text of a 
 | `jobs` | Background jobs with status, progress and cancellation |
 | `ext/` | Extensions: `tasks`, `focus`, `reminders`, `notifications`, `planner`, `shortcuts`, `personal` (habits, journal, goals, outcomes), `review`, `activity`, `automations` (rules and their runs), `apps` (the owner's other applications over the shared connection, below), and `scheduler` |
 | `crates/agent-kit/` (beside `src/`) | A copy of the shared library, unmodified, at the version `.libraries.json` names: `models` (providers, presets, tasks, keys), `connect` (the local connection between applications, server and client), `history` (a change journal with undo, not used by this application yet), `tools` and `paths`. Changed in the library and copied again, never edited here |
+| `theme` | The look: settings and presets through `theme-kit`, the stylesheet put on every page before it is drawn, the background of the two full windows, and the operation `theme.ui` behind the Appearance panel. No tool of the character |
+| `crates/theme-kit/` (beside `src/`) | A copy of the shared library, unmodified, at the version `.libraries.json` names. The application's first look is `theme-kit.json` in the project root |
 | `shell` | Windows, tray, lifecycle, key combinations. Holds no application state |
 
 | Folder (`src/`) | Holds |
 |---|---|
 | `core/` | The bridge (`op`, events, `useQuery`), typed readers of core state, and the map from modules to what the interface shows (`modules.ts`) |
-| `design/` | Design tokens (`tokens.css` is the source of truth for colors, type, spacing, shape and motion) and shared components |
+| `theme-kit/` | The web part of the shared library `theme-kit`: the settings client, the design tokens and controls (`ui/`) and the Appearance panel. A copy, not edited here |
+| `design/` | The style layers (`index.css`), the few values only this application uses (`tokens.css`, `--app-...`; every shared color, size, corner and duration is the kit's `--t-...` or `--ui-...`) and shared components. All of the application's CSS lies in `@layer app` |
 | `app/` | The primary and configuration windows: title bar, per-window navigation store, shared panels (notifications and reminders, background operations) |
 | `main/`, `config/` | The two workspaces. `config/` imports nothing from `main/`; an ESLint rule enforces it |
 | `agent-kit/models/` | The web part of the shared library: the Models page, shown by `config/ModelsSection.tsx` through the one operation `models.ui`. A copy, not edited here |
@@ -388,7 +398,9 @@ and released safely on shutdown or crash.
   `models\models.json` with its change history and `apps\<name>.json`, one registration per running
   application with its program path, port and token. Provider keys are in Windows Credential
   Manager, service `agentic-models`. The settings `apps` (location and switch per application) are
-  in this application's own database. The shared folder and the keys are not part of a backup.
+  in this application's own database. The look is `appearance.toml` in the profile folder and part of a
+  backup; the appearance presets are in the shared folder (`presets`). The shared folder and the keys
+  are not part of a backup.
 - **Profiles.** Development and test data directories, databases, configuration, scheduler ownership and
   notification behavior are separate from the personal profile from M1. Tests, destructive resets and
   migration experiments use synthetic data in isolated profiles; development notifications are
@@ -474,6 +486,7 @@ initial recommendations, not measured results.
 | D12 | Module boundaries kept as they are: leaks fixed at the point of use, no extension descriptors, file splits or renderer contract until a second renderer or a blocked change calls for them (the renderer part is superseded by D13) | accepted | 2026-12-01-modularity-assessed |
 | D14 | The owner's other applications are reached through the shared local connection in one adapter, `ext/apps.rs`: nine fixed operations per application, a location and a switch per application that the character cannot see, work handed to the application's own AI with the owner's own words | accepted | 2026-12-22-other-applications, 2026-12-22-applications-over-the-shared-connection |
 | D15 | Models come from the shared library `agent-kit`: presets shared with the owner's other applications, a preset per task, Claude, OpenRouter and Ollama; the library runs the tool loop and this application executes the tools | accepted | 2026-12-22-models-through-the-shared-library |
+| D16 | The look comes from the shared library `theme-kit`: its settings, panel, tokens and controls, unmodified; this application adds only its first look and the values nothing else needs | accepted | 2026-12-24-appearance-through-theme-kit |
 | D13 | The character's behavior is computed apart from its rendering and its blink, gaze and mouth shared by the 3D character and the built-in 2D one, a sheet of drawn frames; it sits or stands on other windows through one poll of that window's edges, with no walking | accepted | 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-built-in-character-from-a-sprite-sheet |
 ### Changeability without overengineering
 Prefer direct functions and concrete implementations until a real boundary justifies an interface.

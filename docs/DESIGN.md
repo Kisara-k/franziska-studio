@@ -127,7 +127,8 @@ can be configured independently of one another: changing one never changes anoth
 | Id | Section | Content and primary interactions | Boundaries | Requirements |
 |---|---|---|---|---|
 | C01 | General | General application behavior and lifecycle: startup, what closing the window does, tray and background behavior, quit. | Operational behavior only; nothing about the user's relationship with the agent. | R18 |
-| C02 | Character Setup | Model selection, preview, appearance, expression and animation, desktop presence and placement, showing and hiding the character; framing (upper or full body); the orb (off, beside the character, alone), its brightness and its motion (system, lively, gentle, still). | Avatar only. No model is coupled to the application: any VRM in the characters folder can be selected. Independent of personality and voice; the application is fully usable with no character. | R12 |
+| C17 | Appearance | The panel of the shared library: preset and sync, mode, animations, transparency, contrast, accent and background color, corner rounding, border strength. Changes apply to every window at once. | The look of the windows only; the character's own looks are in C02. | R21 |
+| C02 | Character Setup | Model selection, preview, appearance, expression and animation, desktop presence and placement, showing and hiding the character; framing (upper or full body); the orb (off, beside the character, alone), its brightness and its motion (automatic, which follows Animations in C17, lively, gentle, still). | Avatar only. No model is coupled to the application: any VRM in the characters folder can be selected. Independent of personality and voice; the application is fully usable with no character. | R12 |
 | C03 | Personality | Communication style, optional character association, support preferences, listening versus advising, character initiative and follow-ups, presence behavior, preview. | Social and presentation behavior. Never grants or changes permissions; interruption policy is in C06 and permission policy in C10. | R11, R12 |
 | C04 | Voice | Input and output engine and device selection, voice selection, speech parameters and preview, activation and interruption controls. | Speech experience only, independent of character and personality; text remains available without it. | R12 |
 | C05 | Models | The Models page of the shared library: the providers (Claude, OpenRouter, Ollama) with their status, the presets (Quick, Standard, Deep and the owner's own) with provider, model and reasoning, and the preset each of the character's AI tasks runs on. Listed with the character's settings. | Presets are shared with the owner's other applications. Keys are entered here and never shown back. Nothing is chosen until the owner chooses it. | R18, R20 |
@@ -193,8 +194,8 @@ can be configured independently of one another: changing one never changes anoth
   where the user left.
 - Status is never conveyed by color alone; shortened or icon-only controls carry complete
   accessible names.
-- Motion is never required to understand a state change and respects the system's reduced-motion
-  preference.
+- Motion is never required to understand a state change and follows the Animations setting (C17),
+  which starts out as the system's reduced-motion preference.
 
 ## Cross-interface flows
 Each flow must work end to end with shared state.

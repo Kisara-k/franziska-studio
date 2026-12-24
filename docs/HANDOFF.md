@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-24
 branch: main
-history: [2026-12-24-hidden-windows-kept-drawing, 2026-12-22-live-walk-with-endroll-and-envoy, 2026-12-22-endroll-over-the-shared-connection, 2026-12-22-live-walk-with-engram, 2026-12-22-models-through-the-shared-library, 2026-12-22-applications-over-the-shared-connection, 2026-12-22-other-applications, 2026-12-15-endroll-integration-asked-for, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-24-appearance-through-theme-kit, 2026-12-24-hidden-windows-kept-drawing, 2026-12-22-live-walk-with-endroll-and-envoy, 2026-12-22-endroll-over-the-shared-connection, 2026-12-22-live-walk-with-engram, 2026-12-22-models-through-the-shared-library, 2026-12-22-applications-over-the-shared-connection, 2026-12-22-other-applications, 2026-12-15-endroll-integration-asked-for, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -43,7 +43,16 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 - `src-tauri/crates/agent-kit` and `src/agent-kit` are a copy of the shared library at the version
   in `.libraries.json`. Do not edit them here: change the library and copy it again.
 
+- `src-tauri/crates/theme-kit` and `src/theme-kit` are the same kind of copy. Draw with its tokens and
+  controls, inside `@layer app`; a new value of this application goes to `src/design/tokens.css`.
+
 ## State
+- [verified, 2026-12-24] **Appearance** ([record](history/records/2026-12-24-appearance-through-theme-kit.md)):
+  Studio, Appearance (C17) sets the look of every window. Seen in the test build in dark, light and
+  at the ends of the ranges.
+- [not verified] The appearance with Windows transparency effects on (they are off on this
+  computer), at other display scales, and the wheel, widgets and character over a real desktop in
+  light mode.
 - [verified, 2026-12-01] **M15** ([record](history/records/2026-12-01-journal-memory.md),
   [archived plan](plans/archive/m15-journal-memory.md)): typed journal entries are learned in the
   background, a memory can carry the day it is about and is raised around it, the character reads
@@ -356,7 +365,7 @@ only.
   to a field in a dialog, or the action runs twice.
 - Identifier scheme: [README.md](README.md). Ids are permanent; N3 and AC4 are retired, and M14
   and C13 are reserved for profiles. R19, which this note once reserved for profiles, is the
-  owner's other applications since 2026-12-22. C15 is Workings, C16 Applications; C05 is now Models.
+  owner's other applications since 2026-12-22. C15 is Workings, C16 Applications, C17 Appearance; C05 is now Models.
 - A new application is one row in `applications!` in `ext/apps.rs`; its operations take its name
   as their prefix and are skipped by the module test in `capability.rs` (`apps::owns`).
 - An application's tool descriptions in `ext/apps.rs` are what steers the character: both faults
