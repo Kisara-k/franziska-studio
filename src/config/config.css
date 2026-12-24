@@ -122,7 +122,7 @@
     text-decoration: line-through;
   }
   .workings-alert {
-    color: var(--t-danger);
+    color: var(--ui-danger);
   }
   .record.workings-reply {
     flex-direction: column;
@@ -185,7 +185,7 @@
     color: var(--t-text-3);
   }
   .workings-detail summary > .workings-alert {
-    color: var(--t-danger);
+    color: var(--ui-danger);
   }
   .workings-detail summary:hover {
     color: var(--t-text);

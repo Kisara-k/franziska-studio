@@ -154,7 +154,9 @@ function EventEditor({
         )}
       </Field>
       <Field label="Day">
-        {() => <DateField label="Day" value={form.date} onChange={(value) => set({ date: value })} />}
+        {(id) => (
+          <DateField id={id} label="Day" value={form.date} onChange={(value) => set({ date: value })} />
+        )}
       </Field>
       <div className="grid-2">
         <Field label="From">

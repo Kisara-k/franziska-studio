@@ -15,6 +15,7 @@ import * as THREE from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { readColor } from "../theme-kit/appearance";
 
 export interface OrbState {
   mode: "idle" | "listening" | "thinking" | "speaking";
@@ -197,10 +198,10 @@ const damp = (current: number, target: number, rate: number, dt: number) =>
  * Additive blending on a transparent canvas only shows over what is behind the window when
  * colours are premultiplied, which three.js does by default for a transparent renderer.
  */
-export function createOrb(radius: number, color = 0x9fdcff, warm = 0xff8a6a): Orb {
+export function createOrb(radius: number, color = 0x9fdcff): Orb {
   const group = new THREE.Group();
   const tint = new THREE.Color(color);
-  const warmTint = new THREE.Color(warm);
+  const errorTint = new THREE.Color();
   const white = new THREE.Color(0xffffff);
   const glow = glowTexture();
   const dot = dotTexture();
@@ -448,9 +449,9 @@ export function createOrb(radius: number, color = 0x9fdcff, warm = 0xff8a6a): Or
           : 0.12 + 0.1 * Math.sin(time * 1.3);
     pulse = damp(pulse, reduced ? 0.2 : beat + kick * 0.5, 14, dt);
 
-    // An error dims it for a moment and warms the colour.
+    // An error dims it for a moment and shows in the colour for errors.
     const flicker = faltering > 0 ? 0.35 + 0.3 * Math.abs(Math.sin(faltering * 40)) : 1;
-    const hue = faltering > 0 ? warmTint : tint;
+    const hue = faltering > 0 ? errorTint : tint;
     const level = brightness * flicker * state.intensity;
     const swell = acting >= 0 ? 1 + 0.4 * Math.sin(acting * Math.PI) : 1;
     // Lines run from the tint toward white as the orb brightens.
@@ -552,7 +553,10 @@ export function createOrb(radius: number, color = 0x9fdcff, warm = 0xff8a6a): Or
       for (const m of lineMaterials) m.resolution.copy(resolution);
     },
     burst: () => (bursting = 0.9),
-    falter: () => (faltering = 0.6),
+    falter() {
+      errorTint.set(readColor("--ui-danger"));
+      faltering = 0.6;
+    },
     nudge: () => (kick = 1),
     dispose() {
       for (const g of geometries) g.dispose();

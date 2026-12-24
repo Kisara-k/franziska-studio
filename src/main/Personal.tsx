@@ -266,14 +266,14 @@ function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose
           )}
         </Field>
         <Field label="Day">
-          {() => <DateField label="Day" value={date} onChange={(value) => setDate(value)} />}
+          {(id) => <DateField id={id} label="Day" value={date} onChange={(value) => setDate(value)} />}
         </Field>
       </div>
       <Field label="Entry">
         {(id) => (
           <textarea
             id={id}
-            className="input textarea"
+            className="input"
             rows={8}
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -580,7 +580,7 @@ function GoalEditor({ goal, onClose }: { goal: Goal | null; onClose: () => void 
         {(id) => (
           <textarea
             id={id}
-            className="input textarea"
+            className="input"
             rows={3}
             value={form.notes}
             onChange={(e) => set({ notes: e.target.value })}
@@ -589,8 +589,9 @@ function GoalEditor({ goal, onClose }: { goal: Goal | null; onClose: () => void 
       </Field>
       <div className="grid-2">
         <Field label="Target date (optional)">
-          {() => (
+          {(id) => (
             <DateField
+              id={id}
               label="Target"
               value={form.target_date}
               onChange={(value) => set({ target_date: value })}

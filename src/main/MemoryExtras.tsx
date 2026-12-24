@@ -90,7 +90,7 @@ function ProfileEditor({ profile, onClose }: { profile: Profile | null; onClose:
         {(id) => (
           <textarea
             id={id}
-            className="input textarea"
+            className="input"
             rows={5}
             value={content}
             onChange={(e) => setContent(e.target.value)}

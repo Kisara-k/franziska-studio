@@ -45,6 +45,8 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
 
 - `src-tauri/crates/theme-kit` and `src/theme-kit` are the same kind of copy. Draw with its tokens and
   controls, inside `@layer app`; a new value of this application goes to `src/design/tokens.css`.
+  Errors, warnings, success and information always have `--ui-danger`, `--ui-warning`, `--ui-success`
+  and `--ui-info`.
 
 ## State
 - [verified, 2026-12-24] **Appearance** ([record](history/records/2026-12-24-appearance-through-theme-kit.md)):

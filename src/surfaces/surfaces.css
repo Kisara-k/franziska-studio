@@ -97,7 +97,7 @@
     gap: var(--ui-space-sm);
     padding: var(--ui-space-sm);
     border-radius: var(--ui-box-radius);
-    background: var(--t-warning-subtle);
+    background: var(--ui-warning-subtle);
     font-size: var(--ui-text-sm);
   }
   .quick-input {

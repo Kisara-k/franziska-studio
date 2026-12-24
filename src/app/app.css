@@ -25,7 +25,7 @@
     white-space: nowrap;
   }
   .statusbar .workspace-name.config {
-    color: var(--t-warning);
+    color: var(--app-studio-name);
   }
   .statusbar .place {
     color: var(--t-text-3);
@@ -63,8 +63,8 @@
     color: var(--t-text);
   }
   .window-controls button.close:hover {
-    background: var(--app-caption-close);
-    color: var(--app-caption-close-text);
+    background: var(--ui-danger-fill);
+    color: var(--ui-on-danger-fill);
   }
   .window-controls svg {
     width: 16px;
@@ -100,8 +100,8 @@
     color: var(--t-accent-text);
   }
   .activity-item.attention {
-    background: var(--t-warning-subtle);
-    color: var(--t-warning);
+    background: var(--ui-warning-subtle);
+    color: var(--ui-warning);
   }
   .activity-item .count {
     min-width: 16px;
@@ -345,14 +345,14 @@
     color: var(--t-text-2);
   }
   .panel-row.status-completed > svg {
-    color: var(--t-accent-text);
+    color: var(--ui-success);
   }
   .panel-row.status-failed > svg,
   .panel-row.status-partial > svg {
-    color: var(--t-danger);
+    color: var(--ui-danger);
   }
   .panel-row.status-running > svg {
-    color: var(--t-info);
+    color: var(--ui-info);
   }
   .panel-row .title {
     font-weight: var(--ui-weight-semibold);

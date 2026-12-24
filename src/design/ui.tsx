@@ -133,11 +133,8 @@ export function Dialog(props: {
           target instanceof HTMLInputElement && !["checkbox", "radio", "range"].includes(target.type);
         if (e.key === "Enter" && oneLine && !e.nativeEvent.isComposing && !e.defaultPrevented) {
           e.preventDefault();
-          // After this event, because a time field saves what was typed on the same key press. A
-          // disabled button ignores the click.
-          window.setTimeout(() =>
-            ref.current?.querySelector<HTMLButtonElement>(".actions .btn.primary")?.click(),
-          );
+          // A disabled button ignores the click.
+          ref.current?.querySelector<HTMLButtonElement>(".actions .btn.primary")?.click();
         }
       }}
     >

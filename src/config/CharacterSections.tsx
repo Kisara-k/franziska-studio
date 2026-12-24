@@ -260,7 +260,7 @@ export function Personality() {
             {(id) => (
               <textarea
                 id={id}
-                className="input textarea"
+                className="input"
                 rows={2}
                 style={{ width: "100%" }}
                 value={draft.custom_style}

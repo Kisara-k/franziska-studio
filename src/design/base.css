@@ -41,14 +41,6 @@
     cursor: text;
   }
 
-  /* ---- Text over several lines: the kit's field, as high as its text ---- */
-  .textarea {
-    height: auto;
-    padding: var(--ui-space-xs) var(--ui-space-md);
-    border-radius: var(--ui-box-radius);
-    resize: vertical;
-    line-height: var(--ui-line-height);
-  }
   .input {
     user-select: text;
   }
@@ -83,17 +75,9 @@
     flex: none;
   }
 
-  /* What the kit's badge does not have: an icon, and a fourth tone. */
   .badge {
     gap: var(--ui-space-2xs);
     white-space: nowrap;
-  }
-  .badge svg {
-    width: var(--ui-icon-xs);
-    height: var(--ui-icon-xs);
-  }
-  .badge.info {
-    color: var(--t-info);
   }
 
   .notice {
@@ -102,7 +86,7 @@
     gap: var(--ui-space-sm);
     padding: var(--ui-space-sm) var(--ui-space-lg);
     border-radius: var(--ui-box-radius);
-    background: var(--t-info-subtle);
+    background: var(--ui-info-subtle);
     color: var(--t-text);
     font-size: var(--ui-text-sm);
   }
@@ -111,25 +95,25 @@
     height: 15px;
     flex: none;
     margin-top: 2px;
-    color: var(--t-info);
+    color: var(--ui-info);
   }
   .notice.danger {
-    background: var(--t-danger-subtle);
+    background: var(--ui-danger-subtle);
   }
   .notice.danger svg {
-    color: var(--t-danger);
+    color: var(--ui-danger);
   }
   .notice.warning {
-    background: var(--t-warning-subtle);
+    background: var(--ui-warning-subtle);
   }
   .notice.warning svg {
-    color: var(--t-warning);
+    color: var(--ui-warning);
   }
   .notice.ok {
-    background: var(--t-accent-subtle);
+    background: var(--ui-success-subtle);
   }
   .notice.ok svg {
-    color: var(--t-accent-text);
+    color: var(--ui-success);
   }
   .notice .grow {
     flex: 1;
@@ -339,12 +323,7 @@
     box-shadow: inset 0 0 0 var(--ui-border-width) var(--t-text-3);
   }
   .problem {
-    color: var(--t-danger);
-  }
-  /* As wide as its text, so the calendar button stays inside it. */
-  .field > .date-field {
-    justify-self: start;
-    align-self: start;
+    color: var(--ui-danger);
   }
   .record > input[type="checkbox"] {
     margin-top: 2px;

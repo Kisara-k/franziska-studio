@@ -158,13 +158,13 @@
     flex: none;
   }
   .toolrow.ok > svg {
-    color: var(--t-accent-text);
+    color: var(--ui-success);
   }
   .toolrow.fail > svg {
-    color: var(--t-danger);
+    color: var(--ui-danger);
   }
   .toolrow.pending > svg {
-    color: var(--t-warning);
+    color: var(--ui-warning);
   }
   .toolrow .what {
     color: var(--t-text);
@@ -356,7 +356,7 @@
     font-size: var(--ui-text-sm);
   }
   .week-item.event {
-    background: var(--t-info-subtle);
+    background: var(--app-event-bg);
   }
   .week-item.done {
     color: var(--t-text-3);
@@ -381,7 +381,7 @@
     height: 12px;
     margin-right: 5px;
     vertical-align: -1px;
-    color: var(--t-info);
+    color: var(--ui-info);
   }
   .memory-switch {
     display: inline-flex;
@@ -396,8 +396,8 @@
     align-items: center;
     gap: var(--ui-space-sm);
     padding: 6px var(--ui-space-xl);
-    background: var(--t-info-subtle);
-    color: var(--t-info);
+    background: var(--ui-info-subtle);
+    color: var(--ui-info);
     font-size: var(--ui-text-sm);
     flex: none;
   }

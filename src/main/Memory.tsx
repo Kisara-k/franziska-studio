@@ -270,7 +270,7 @@ function MemoryEditor({ item, onClose }: { item: Memory | null; onClose: () => v
         {(id) => (
           <textarea
             id={id}
-            className="input textarea"
+            className="input"
             rows={3}
             value={content}
             onChange={(e) => setContent(e.target.value)}

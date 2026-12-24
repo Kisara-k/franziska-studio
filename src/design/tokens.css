@@ -21,13 +21,18 @@
     );
     --app-bubble-radius: var(--t-radius-lg) var(--t-radius-lg) var(--t-radius-xs) var(--t-radius-lg);
 
-    /* The close button of a Windows title bar, the same in every look. */
-    --app-caption-close: #c42b1c;
-    --app-caption-close-text: #ffffff;
+    /* Told apart by color: Studio's name from Franziska's, and an event from a task in the week. */
+    --app-studio-name: #da950b;
+    --app-event-bg: #3ba6f521;
+
     /* The character's own shadow on the desktop: part of the artwork. */
     --app-figure-shadow: 0 6px 10px rgb(0 0 0 / 0.35);
 
     --app-duration-flash: calc(1.4s * var(--ui-motion-scale));
+  }
+  :root[data-theme="light"] {
+    --app-studio-name: #865900;
+    --app-event-bg: #0068a521;
   }
 
   /* The shared Models page (src/agent-kit/models) takes its look from these. It draws its fields
@@ -39,7 +44,7 @@
     --ak-text: var(--t-text);
     --ak-muted: var(--t-text-2);
     --ak-accent: var(--ui-focus-color);
-    --ak-danger: var(--t-danger);
+    --ak-danger: var(--ui-danger);
     --ak-radius: var(--ui-panel-radius);
     --ak-gap: var(--ui-space-lg);
   }
