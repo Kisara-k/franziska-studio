@@ -6,6 +6,7 @@ kind: decision
 summary: theme-kit 5.0.0 holds one value for each color with a meaning; every window refers to them, the close button and the orb's error included.
 tags: [design, appearance, windows, library, ui]
 decided-by: owner
+owner-words: '"those should be unified and editable." (2026-12-24)'
 related: [2026-12-24-appearance-through-theme-kit]
 ---
 
