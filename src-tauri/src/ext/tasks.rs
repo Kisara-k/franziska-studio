@@ -87,7 +87,7 @@ fn insert(conn: &Connection, task: NewTask) -> Result<String, OpError> {
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)",
         (
             &id, title, task.notes.trim(), task.priority.clamp(0, 3),
-            none_if_empty(task.due_date), none_if_empty(task.planned_date), task.estimate_minutes,
+            none_if_empty(task.due_date), none_if_empty(task.planned_date), task.estimate_minutes.filter(|m| *m != 0),
             task.project.trim(), none_if_empty(task.goal_id), task.parent_id, now(),
         ),
     )?;
@@ -156,6 +156,7 @@ struct UpdateInput {
     due_date: Option<String>,
     planned_date: Option<String>,
     planned_time: Option<String>,
+    /// 0 clears the estimate.
     estimate_minutes: Option<i64>,
     project: Option<String>,
     goal_id: Option<String>,
@@ -202,7 +203,7 @@ fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
                 input.priority.unwrap_or_else(|| current["priority"].as_i64().unwrap_or(0)).clamp(0, 3),
                 keep(input.due_date, "due_date"),
                 keep(input.planned_date, "planned_date"),
-                input.estimate_minutes.or_else(|| current["estimate_minutes"].as_i64()),
+                input.estimate_minutes.or_else(|| current["estimate_minutes"].as_i64()).filter(|m| *m != 0),
                 input.project.unwrap_or_else(|| current["project"].as_str().unwrap_or("").to_string()),
                 keep(input.goal_id, "goal_id"),
                 now(),
@@ -416,6 +417,17 @@ mod tests {
         assert_eq!(again["completed_at"], done["completed_at"]);
         execute(&core, "task.update", json!({ "id": id, "due_date": "" })).unwrap();
         assert!(execute(&core, "task.list", Value::Null).unwrap()[0]["due_date"].is_null());
+        for (sent, kept) in [
+            (json!(15), json!(15)),
+            (Value::Null, json!(15)),
+            (json!(0), Value::Null),
+        ] {
+            let input = json!({ "id": id, "estimate_minutes": sent });
+            assert_eq!(
+                execute(&core, "task.update", input).unwrap()["estimate_minutes"],
+                kept
+            );
+        }
         execute(&core, "task.delete", json!({ "id": id })).unwrap();
         assert!(
             execute(&core, "task.list", Value::Null)

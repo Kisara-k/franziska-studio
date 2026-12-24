@@ -107,7 +107,7 @@ export function TaskEditor({
     priority: task?.priority ?? 0,
     due_date: task?.due_date ?? defaults?.due_date ?? "",
     planned_date: task?.planned_date ?? defaults?.planned_date ?? "",
-    estimate_minutes: task?.estimate_minutes ?? 0,
+    estimate_minutes: task?.estimate_minutes ?? null,
     project: task?.project ?? "",
   });
   const [error, setError] = useState<string | null>(null);
@@ -115,8 +115,8 @@ export function TaskEditor({
   const save = async () => {
     const input = {
       ...form,
-      // 0 is no estimate.
-      estimate_minutes: form.estimate_minutes || null,
+      // 0 clears the estimate.
+      estimate_minutes: form.estimate_minutes ?? 0,
     };
     try {
       if (task) await op("task.update", { id: task.id, ...input });
@@ -155,7 +155,7 @@ export function TaskEditor({
         {(id) => (
           <textarea
             id={id}
-            className="input textarea"
+            className="input"
             rows={2}
             value={form.notes}
             onChange={(e) => set({ notes: e.target.value })}
@@ -164,13 +164,19 @@ export function TaskEditor({
       </Field>
       <div className="grid-2">
         <Field label="Due">
-          {() => (
-            <DateField label="Due" value={form.due_date} onChange={(value) => set({ due_date: value })} />
+          {(id) => (
+            <DateField
+              id={id}
+              label="Due"
+              value={form.due_date}
+              onChange={(value) => set({ due_date: value })}
+            />
           )}
         </Field>
         <Field label="Planned for">
-          {() => (
+          {(id) => (
             <DateField
+              id={id}
               label="Planned"
               value={form.planned_date}
               onChange={(value) => set({ planned_date: value })}
@@ -192,12 +198,13 @@ export function TaskEditor({
             />
           )}
         </Field>
-        <Field label="Estimate (0 for none)">
+        <Field label="Estimate (optional)">
           {(id) => (
             <NumberField
               id={id}
               unit="min"
-              min={0}
+              optional
+              min={1}
               value={form.estimate_minutes}
               onChange={(value) => set({ estimate_minutes: value })}
             />
