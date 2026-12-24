@@ -94,6 +94,9 @@
   .thread-head .title {
     font-weight: var(--ui-weight-semibold);
   }
+  .thread-head .badge {
+    gap: var(--ui-space-2xs);
+  }
   .thread-scroll {
     flex: 1;
     min-height: 0;
@@ -362,7 +365,8 @@
     color: var(--t-text-3);
     text-decoration: line-through;
   }
-  @media (max-width: 1000px) {
+  /* Seven columns only where the free time of a day stays on one line. */
+  @media (max-width: 1130px) {
     .week {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

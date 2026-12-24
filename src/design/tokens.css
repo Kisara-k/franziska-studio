@@ -2,9 +2,6 @@
    as --t-*, sizes, spacing and motion as --ui-* (src/theme-kit/ui/tokens.css). */
 @layer app {
   :root {
-    /* The kit's text sizes, a step larger as this application has always had them. */
-    --ui-text-scale: 1.04;
-
     /* Type. */
     --app-font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
     --app-font-mono: "Cascadia Mono", Consolas, monospace;

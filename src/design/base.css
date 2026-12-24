@@ -45,7 +45,7 @@
     user-select: text;
   }
 
-  /* ---- Settings, badges, notices ---- */
+  /* ---- Settings, notices ---- */
   .hint {
     color: var(--t-text-3);
     font-size: var(--ui-text-sm);
@@ -73,11 +73,6 @@
     align-items: center;
     gap: var(--ui-space-sm);
     flex: none;
-  }
-
-  .badge {
-    gap: var(--ui-space-2xs);
-    white-space: nowrap;
   }
 
   .notice {
@@ -172,14 +167,10 @@
     font-size: var(--ui-text-sm);
   }
 
-  .dialog {
-    --ui-dialog-width: 440px;
-  }
-
   .field {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: var(--ui-space-2xs);
   }
   .field > label {
     font: var(--ui-weight-medium) var(--ui-text-sm) / 1.2 var(--ui-font);
