@@ -4,6 +4,8 @@ import { Pause, Play, Square, Timer } from "lucide-react";
 import { useState } from "react";
 import { errorText, op } from "../core/api";
 import { clock, useFocus, type Task } from "../core/ext";
+import { NumberField } from "../theme-kit/ui/NumberField";
+import { Combobox } from "../theme-kit/ui/Combobox";
 
 export function FocusControls(props: { compact?: boolean }) {
   const { session, remainingMs } = useFocus();
@@ -77,40 +79,32 @@ export function FocusCard(props: { tasks?: Task[]; defaultTaskId?: string | null
   return (
     <div className="focus-start">
       <div className="row" style={{ flexWrap: "wrap" }}>
-        <Timer aria-hidden style={{ width: 16, height: 16, color: "var(--accent)" }} />
+        <Timer aria-hidden className="focus-icon" />
         <strong>Focus</strong>
         {PRESETS.map((m) => (
-          <button key={m} className="btn small" aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
+          <button key={m} className="chip" aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
             {m} min
           </button>
         ))}
-        <input
-          className="input"
-          type="number"
+        <NumberField
           min={1}
           max={600}
           aria-label="Minutes"
-          style={{ width: 62, height: 24 }}
+          unit="min"
           value={minutes}
-          onChange={(e) => setMinutes(Number(e.target.value))}
+          onChange={(value) => setMinutes(value)}
         />
         {props.tasks && (
-          <select
-            className="select"
+          <Combobox
             aria-label="Task to focus on"
-            style={{ height: 24, maxWidth: 220 }}
+            style={{ flex: "1 1 140px", maxWidth: 220 }}
             value={taskId}
-            onChange={(e) => setTaskId(e.target.value)}
-          >
-            <option value="">No task</option>
-            {props.tasks
-              .filter((t) => t.status === "open")
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
-              ))}
-          </select>
+            onChange={(value) => setTaskId(value)}
+            options={[
+              { value: "", label: "No task" },
+              ...props.tasks.filter((t) => t.status === "open").map((t) => ({ value: t.id, label: t.title })),
+            ]}
+          />
         )}
         <button className="btn primary small" onClick={() => start(minutes)} disabled={!(minutes > 0)}>
           <Play aria-hidden /> Start

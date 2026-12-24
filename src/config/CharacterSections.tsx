@@ -12,9 +12,11 @@ import {
   useSetting,
 } from "../core/state";
 import { Markdown } from "../design/Markdown";
-import { Field, Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Field, Notice, Setting, Toggle } from "../design/ui";
 import { CharacterSetupExtra } from "./CharacterSetupExtra";
 import "./config.css";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
+import { Slider } from "../theme-kit/ui/Slider";
 
 const MODES: Presentation["mode"][] = ["idle", "listening", "thinking", "speaking"];
 const EXPRESSIONS: Presentation["expression"][] = [
@@ -62,40 +64,43 @@ export function CharacterSetup() {
               }}
               onProblem={setError}
             />
-            {pending && <span className="chip warning stage-chip">Preview, not applied</span>}
+            {pending && <span className="badge warn stage-chip">Preview, not applied</span>}
           </div>
-          <div className="field">
-            <span className="field-label">Preview a state</span>
-            <div className="chip-row">
-              {MODES.map((m) => (
-                <button
-                  key={m}
-                  className="btn small"
-                  aria-pressed={preview?.mode === m}
-                  onClick={() => setPreview({ mode: m, expression: preview?.expression ?? "neutral" })}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-            <div className="chip-row">
-              {EXPRESSIONS.map((x) => (
-                <button
-                  key={x}
-                  className="btn small"
-                  aria-pressed={preview?.expression === x}
-                  onClick={() => setPreview({ mode: preview?.mode ?? "idle", expression: x })}
-                >
-                  {x}
-                </button>
-              ))}
-              {preview && (
-                <button className="btn small quiet" onClick={() => setPreview(null)}>
-                  Follow live
-                </button>
-              )}
-            </div>
-          </div>
+          <Field label="Preview a state">
+            {() => (
+              <>
+                <div className="chip-row">
+                  {MODES.map((m) => (
+                    <button
+                      key={m}
+                      className="chip"
+                      aria-pressed={preview?.mode === m}
+                      onClick={() => setPreview({ mode: m, expression: preview?.expression ?? "neutral" })}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <div className="chip-row">
+                  {EXPRESSIONS.map((x) => (
+                    <button
+                      key={x}
+                      className="chip"
+                      aria-pressed={preview?.expression === x}
+                      onClick={() => setPreview({ mode: preview?.mode ?? "idle", expression: x })}
+                    >
+                      {x}
+                    </button>
+                  ))}
+                  {preview && (
+                    <button className="btn small ghost" onClick={() => setPreview(null)}>
+                      Follow live
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </Field>
         </div>
 
         <div className="col">
@@ -157,18 +162,15 @@ export function CharacterSetup() {
               />
             </Setting>
             <Setting title="Size">
-              <input
-                type="range"
+              <Slider
                 aria-label="Character size"
-                min={0.6}
-                max={2}
-                step={0.1}
-                value={state.scale}
-                onChange={(e) => op("character.set_scale", { scale: Number(e.target.value) })}
+                min={60}
+                max={200}
+                step={10}
+                unit="%"
+                value={Math.round(state.scale * 100)}
+                onChange={(size) => op("character.set_scale", { scale: size / 100 })}
               />
-              <span className="mono" style={{ width: 36, textAlign: "right" }}>
-                {Math.round(state.scale * 100)}%
-              </span>
             </Setting>
             <Setting title="Placement" hint="Drag the character to move it; its place is remembered.">
               <button className="btn" onClick={() => op("character.reset_position")}>
@@ -220,7 +222,7 @@ export function Personality() {
           <h1>Personality</h1>
         </div>
         <div className="row">
-          {dirty && <span className="chip warning">Not applied</span>}
+          {dirty && <span className="badge warn">Not applied</span>}
           <button className="btn" disabled={!dirty} onClick={() => setDraft(saved)}>
             Discard
           </button>
@@ -243,8 +245,8 @@ export function Personality() {
           />
         </Setting>
         <Setting title="Communication style">
-          <Segmented
-            label="Communication style"
+          <ToggleBar
+            aria-label="Communication style"
             value={draft.style}
             options={STYLES}
             onChange={(style) => set({ style })}
@@ -258,7 +260,7 @@ export function Personality() {
             {(id) => (
               <textarea
                 id={id}
-                className="textarea"
+                className="input textarea"
                 rows={2}
                 style={{ width: "100%" }}
                 value={draft.custom_style}
@@ -276,8 +278,8 @@ export function Personality() {
       <section className="section">
         <h2>Support</h2>
         <Setting title="When you share something difficult">
-          <Segmented
-            label="Listening versus advising"
+          <ToggleBar
+            aria-label="Listening versus advising"
             value={draft.support}
             options={[
               { value: "listen", label: "Listen" },
@@ -288,8 +290,8 @@ export function Personality() {
           />
         </Setting>
         <Setting title="Initiative">
-          <Segmented
-            label="Initiative"
+          <ToggleBar
+            aria-label="Initiative"
             value={draft.initiative}
             options={[
               { value: "off", label: "Off" },

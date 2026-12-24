@@ -129,7 +129,7 @@ export function dayLabel(date: string): string {
   });
 }
 
-/** Local date-time value for an input of type datetime-local, `minutes` from now. */
+/** Local date and time as "YYYY-MM-DDTHH:MM", some minutes from now. */
 export function localDateTime(minutesFromNow: number): string {
   const d = new Date(Date.now() + minutesFromNow * 60000);
   const pad = (n: number) => String(n).padStart(2, "0");

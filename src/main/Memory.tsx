@@ -7,6 +7,7 @@ import { errorText, op, useQuery } from "../core/api";
 import { dayLabel } from "../core/ext";
 import { Confirm, Dialog, Empty, Field, Notice, formatTime } from "../design/ui";
 import { LearningSection, ProfileSection, originLabel } from "./MemoryExtras";
+import { Select } from "../theme-kit/ui/Combobox";
 
 interface Memory {
   id: string;
@@ -75,19 +76,15 @@ export function MemoryPage() {
         <ProfileSection />
 
         <div className="row" style={{ flexWrap: "wrap" }}>
-          <select
-            className="select"
+          <Select
             aria-label="Kind"
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">All kinds</option>
-            {Object.entries(KINDS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setFilter(value)}
+            options={[
+              { value: "all", label: "All kinds" },
+              ...Object.entries(KINDS).map(([k, label]) => ({ value: k, label: label })),
+            ]}
+          />
           <span className="hint">{items.length} remembered</span>
         </div>
 
@@ -103,13 +100,13 @@ export function MemoryPage() {
                 <div className="grow">
                   <div className="record-title selectable">{m.content}</div>
                   <div className="record-meta">
-                    <span className="chip">{KINDS[m.kind] ?? m.kind}</span>
+                    <span className="badge">{KINDS[m.kind] ?? m.kind}</span>
                     {m.certainty === "tentative" ? (
-                      <span className="chip warning">Tentative: the character's guess</span>
+                      <span className="badge warn">Tentative: the character's guess</span>
                     ) : (
-                      <span className="chip ok">Confirmed</span>
+                      <span className="badge good">Confirmed</span>
                     )}
-                    {m.concerns_on && <span className="chip">Day: {dayLabel(m.concerns_on)}</span>}
+                    {m.concerns_on && <span className="badge">Day: {dayLabel(m.concerns_on)}</span>}
                     <span>
                       {m.source_journal ? "Learned from your journal" : originLabel(m.origin)},{" "}
                       {formatTime(m.updated_at)}
@@ -273,7 +270,7 @@ function MemoryEditor({ item, onClose }: { item: Memory | null; onClose: () => v
         {(id) => (
           <textarea
             id={id}
-            className="textarea"
+            className="input textarea"
             rows={3}
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -282,13 +279,12 @@ function MemoryEditor({ item, onClose }: { item: Memory | null; onClose: () => v
       </Field>
       <Field label="Kind">
         {(id) => (
-          <select id={id} className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
-            {Object.entries(KINDS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select
+            id={id}
+            value={kind}
+            onChange={(value) => setKind(value)}
+            options={[...Object.entries(KINDS).map(([k, label]) => ({ value: k, label: label }))]}
+          />
         )}
       </Field>
       {error && <Notice tone="danger">{error}</Notice>}

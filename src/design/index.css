@@ -1,0 +1,6 @@
+/* The style layers, weakest first. Everything of this application lies in `app`. */
+@layer ui-kit, app, theme, user;
+@import "../theme-kit/ui/tokens.css";
+@import "../theme-kit/ui/ui-kit.css";
+@import "./tokens.css";
+@import "./base.css";

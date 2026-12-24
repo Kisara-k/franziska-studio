@@ -24,16 +24,17 @@ export interface OrbState {
   intensity: number;
   /**
    * How much it moves, 0 to 1 (see `motionAmount`). At 0 it is still: no spin, no drift, a
-   * steady glow, as when the system asks for less motion.
+   * steady glow, as when animations are off.
    */
   motion: number;
 }
 
-/** The orb's motion setting: follow the system's reduced-motion setting, or a fixed amount. */
+/** The orb's motion setting: follow the Animations setting (`system`), or a fixed amount. */
 export type OrbMotion = "system" | "lively" | "gentle" | "still";
 
-/** The amount of motion for a setting: 1 lively, about half gentle, 0 still. */
-export function motionAmount(setting: OrbMotion | undefined, reduced = prefersReducedMotion()): number {
+/** The amount of motion for a setting: 1 lively, about half gentle, 0 still. `reduced` is whether
+ * animations are off. */
+export function motionAmount(setting: OrbMotion | undefined, reduced: boolean): number {
   switch (setting) {
     case "lively":
       return 1;
@@ -559,9 +560,4 @@ export function createOrb(radius: number, color = 0x9fdcff, warm = 0xff8a6a): Or
       for (const t of [glow, dot, dotShadow, flare, square]) t.dispose();
     },
   };
-}
-
-/** Whether the system asks for less motion. */
-export function prefersReducedMotion(): boolean {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }

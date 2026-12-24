@@ -1,11 +1,15 @@
 // P05 Tasks: the authoritative task list.
-import { Check, ListTodo, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { ListTodo, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useView } from "../app/nav";
 import { errorText, op } from "../core/api";
 import { dayLabel, todayDate, useFocus, useTasks, type Task } from "../core/ext";
 import { FocusCard } from "../design/Focus";
 import { Confirm, Dialog, Empty, Field, Notice } from "../design/ui";
+import { DateField } from "../theme-kit/ui/DateField";
+import { NumberField } from "../theme-kit/ui/NumberField";
+import { Select } from "../theme-kit/ui/Combobox";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
 
 const PRIORITY = ["", "Low", "Medium", "High"];
 
@@ -21,31 +25,26 @@ export function TaskRow(props: {
   const overdue = !done && task.due_date != null && task.due_date < todayDate();
   return (
     <div className="record">
-      <button
-        className="check"
-        role="checkbox"
-        aria-checked={done}
+      <input
+        type="checkbox"
+        checked={done}
         aria-label={done ? `Mark ${task.title} as not done` : `Complete ${task.title}`}
-        onClick={() => op(done ? "task.reopen" : "task.complete", { id: task.id })}
-      >
-        {done && <Check aria-hidden />}
-      </button>
+        onChange={() => op(done ? "task.reopen" : "task.complete", { id: task.id })}
+      />
       <div className="grow">
         <div className={`record-title ${done ? "done" : ""}`}>{task.title}</div>
         {(task.due_date || task.priority > 0 || task.project || task.estimate_minutes || task.notes) && (
           <div className="record-meta">
             {task.priority > 0 && (
-              <span className={`chip ${task.priority === 3 ? "warning" : ""}`}>
-                {PRIORITY[task.priority]}
-              </span>
+              <span className={`badge ${task.priority === 3 ? "warn" : ""}`}>{PRIORITY[task.priority]}</span>
             )}
             {task.due_date && (
-              <span className={`chip ${overdue ? "danger" : ""}`}>Due {dayLabel(task.due_date)}</span>
+              <span className={`badge ${overdue ? "danger" : ""}`}>Due {dayLabel(task.due_date)}</span>
             )}
             {props.showPlan && task.planned_date && (
-              <span className="chip info">Planned {dayLabel(task.planned_date)}</span>
+              <span className="badge info">Planned {dayLabel(task.planned_date)}</span>
             )}
-            {task.project && <span className="chip">{task.project}</span>}
+            {task.project && <span className="badge">{task.project}</span>}
             {task.estimate_minutes ? <span>{task.estimate_minutes} min</span> : null}
             {task.notes && (
               <span className="truncate" style={{ maxWidth: 320 }}>
@@ -58,7 +57,7 @@ export function TaskRow(props: {
       <div className="record-actions">
         {!done && !session && (
           <button
-            className="btn quiet small icon"
+            className="btn ghost small icon"
             aria-label={`Start a focus session on ${task.title}`}
             title={`Focus on this for ${task.estimate_minutes ?? 25} minutes`}
             onClick={() =>
@@ -70,7 +69,7 @@ export function TaskRow(props: {
         )}
         {props.onEdit && (
           <button
-            className="btn quiet small icon"
+            className="btn ghost small icon"
             aria-label={`Edit ${task.title}`}
             title="Edit"
             onClick={() => props.onEdit!(task)}
@@ -80,7 +79,7 @@ export function TaskRow(props: {
         )}
         {props.onDelete && (
           <button
-            className="btn quiet small icon"
+            className="btn ghost small icon"
             aria-label={`Delete ${task.title}`}
             title="Delete"
             onClick={() => props.onDelete!(task)}
@@ -108,7 +107,7 @@ export function TaskEditor({
     priority: task?.priority ?? 0,
     due_date: task?.due_date ?? defaults?.due_date ?? "",
     planned_date: task?.planned_date ?? defaults?.planned_date ?? "",
-    estimate_minutes: task?.estimate_minutes ?? "",
+    estimate_minutes: task?.estimate_minutes ?? 0,
     project: task?.project ?? "",
   });
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +115,8 @@ export function TaskEditor({
   const save = async () => {
     const input = {
       ...form,
-      estimate_minutes: form.estimate_minutes === "" ? null : Number(form.estimate_minutes),
+      // 0 is no estimate.
+      estimate_minutes: form.estimate_minutes || null,
     };
     try {
       if (task) await op("task.update", { id: task.id, ...input });
@@ -155,7 +155,7 @@ export function TaskEditor({
         {(id) => (
           <textarea
             id={id}
-            className="textarea"
+            className="input textarea"
             rows={2}
             value={form.notes}
             onChange={(e) => set({ notes: e.target.value })}
@@ -164,51 +164,42 @@ export function TaskEditor({
       </Field>
       <div className="grid-2">
         <Field label="Due">
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="date"
-              value={form.due_date}
-              onChange={(e) => set({ due_date: e.target.value })}
-            />
+          {() => (
+            <DateField label="Due" value={form.due_date} onChange={(value) => set({ due_date: value })} />
           )}
         </Field>
         <Field label="Planned for">
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="date"
+          {() => (
+            <DateField
+              label="Planned"
               value={form.planned_date}
-              onChange={(e) => set({ planned_date: e.target.value })}
+              onChange={(value) => set({ planned_date: value })}
             />
           )}
         </Field>
         <Field label="Priority">
           {(id) => (
-            <select
+            <Select
               id={id}
-              className="select"
-              value={form.priority}
-              onChange={(e) => set({ priority: Number(e.target.value) })}
-            >
-              <option value={0}>None</option>
-              <option value={1}>Low</option>
-              <option value={2}>Medium</option>
-              <option value={3}>High</option>
-            </select>
+              value={String(form.priority)}
+              onChange={(value) => set({ priority: Number(value) })}
+              options={[
+                { value: "0", label: "None" },
+                { value: "1", label: "Low" },
+                { value: "2", label: "Medium" },
+                { value: "3", label: "High" },
+              ]}
+            />
           )}
         </Field>
-        <Field label="Estimate (minutes)">
+        <Field label="Estimate (0 for none)">
           {(id) => (
-            <input
+            <NumberField
               id={id}
-              className="input"
-              type="number"
+              unit="min"
               min={0}
               value={form.estimate_minutes}
-              onChange={(e) => set({ estimate_minutes: e.target.value })}
+              onChange={(value) => set({ estimate_minutes: value })}
             />
           )}
         </Field>
@@ -288,36 +279,26 @@ export function TasksPage() {
         </div>
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="toolbar">
-          <div className="segmented" role="radiogroup" aria-label="Show">
-            {[
-              ["open", "Open"],
-              ["done", "Done"],
-              ["all", "All"],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                role="radio"
-                aria-checked={view.show === value}
-                onClick={() => setView({ show: value })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ToggleBar
+            aria-label="Show"
+            value={view.show}
+            options={[
+              { value: "open", label: "Open" },
+              { value: "done", label: "Done" },
+              { value: "all", label: "All" },
+            ]}
+            onChange={(show) => setView({ show })}
+          />
           {projects.length > 0 && (
-            <select
-              className="select"
+            <Select
               aria-label="Project"
               value={view.project}
-              onChange={(e) => setView({ project: e.target.value })}
-            >
-              <option value="">All projects</option>
-              {projects.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setView({ project: value })}
+              options={[
+                { value: "", label: "All projects" },
+                ...projects.map((p) => ({ value: p, label: p })),
+              ]}
+            />
           )}
           {all.length > 5 && (
             <input

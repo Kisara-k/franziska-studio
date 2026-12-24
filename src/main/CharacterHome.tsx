@@ -1,5 +1,5 @@
 // P02 Character: the character's home. Its current state and presence, a way into
-// conversation, and recent interactions. Appearance is configured in Character Setup.
+// conversation, and recent interactions. How it looks is configured in Character Setup.
 import { Eye, EyeOff, MessagesSquare, Palette, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { nav } from "../app/nav";
@@ -61,7 +61,7 @@ export function CharacterHome() {
                 }}
               />
             )}
-            <span className="chip ok state">{modeText[presentation.mode]}</span>
+            <span className="badge good state">{modeText[presentation.mode]}</span>
           </div>
           <div className="row" style={{ flexWrap: "wrap" }}>
             <button
@@ -71,8 +71,8 @@ export function CharacterHome() {
               {character?.visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
               {character?.visible ? "Hide from desktop" : "Show on desktop"}
             </button>
-            <button className="btn quiet" onClick={() => nav.openConfig("C02")}>
-              <Palette aria-hidden /> Appearance
+            <button className="btn ghost" onClick={() => nav.openConfig("C02")}>
+              <Palette aria-hidden /> Character Setup
             </button>
           </div>
           {character?.problem && <Notice tone="warning">{character.problem}</Notice>}
@@ -81,7 +81,7 @@ export function CharacterHome() {
         <div className="home-side">
           <div>
             <h1>{persona?.name ?? "Franziska"}</h1>
-            <p className="muted">
+            <p className="secondary">
               {persona?.plain ? "Plain responses" : `${capitalize(persona?.style ?? "warm")} manner`},{" "}
               {supportText(persona?.support)}.{" "}
               <button className="linkbtn" onClick={() => nav.openConfig("C03")}>
@@ -123,7 +123,7 @@ export function CharacterHome() {
           <section className="section">
             <div className="row" style={{ justifyContent: "space-between" }}>
               <h2>Recent conversations</h2>
-              <button className="btn quiet small" onClick={() => nav.openMain("P03")}>
+              <button className="btn ghost small" onClick={() => nav.openMain("P03")}>
                 <MessagesSquare aria-hidden /> All
               </button>
             </div>
@@ -142,7 +142,7 @@ export function CharacterHome() {
           </section>
 
           <div className="row">
-            <button className="btn quiet small" onClick={() => nav.openConfig("C03")}>
+            <button className="btn ghost small" onClick={() => nav.openConfig("C03")}>
               <SlidersHorizontal aria-hidden /> Personality and behaviour
             </button>
           </div>

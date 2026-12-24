@@ -20,7 +20,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import { nav } from "../app/nav";
 import { errorText } from "../core/api";
 import { destinationVisible, landingDestination, moduleFor, setModule, useModules } from "../core/modules";
-import { Empty, Notice } from "../design/ui";
+import { Empty, Notice, useIconsOnly } from "../design/ui";
 import { AutomationsPage } from "./Automations";
 import { CharacterHome } from "./CharacterHome";
 import { Conversations } from "./Conversations";
@@ -86,6 +86,7 @@ function ModuleOff({ destination }: { destination: Destination }) {
 }
 
 export function MainWorkspace(props: { hidden: boolean; destination: string }) {
+  const iconsOnly = useIconsOnly();
   const { enabled, loaded } = useModules();
   const shown = destinations.filter((d) => destinationVisible(d.id, enabled));
   const current = destinations.find((d) => d.id === props.destination) ?? destinations[0];
@@ -102,7 +103,7 @@ export function MainWorkspace(props: { hidden: boolean; destination: string }) {
   }, [loaded, switches]);
   return (
     <div className="workspace" hidden={props.hidden}>
-      <nav className="sidenav" aria-label="Main workspace">
+      <nav className="sidenav glide" aria-label="Main workspace">
         {groups.map((group) => (
           <div key={group} style={{ display: "contents" }}>
             {groups.length > 1 && <div className="group-label">{group}</div>}
@@ -114,7 +115,7 @@ export function MainWorkspace(props: { hidden: boolean; destination: string }) {
                   className="navitem"
                   aria-current={d.id === current.id ? "page" : undefined}
                   aria-label={d.label}
-                  title={d.label}
+                  title={iconsOnly ? d.label : undefined}
                   onClick={() => nav.openMain(d.id)}
                 >
                   <d.icon aria-hidden />
@@ -125,10 +126,10 @@ export function MainWorkspace(props: { hidden: boolean; destination: string }) {
         ))}
         <div className="spacer" />
         <button
-          className="navitem switch"
+          className="navitem studio"
           onClick={() => nav.openConfig()}
           aria-label="Franziska Studio"
-          title="Franziska Studio (Ctrl+,)"
+          title={iconsOnly ? "Franziska Studio (Ctrl+,)" : "Ctrl+,"}
         >
           <Settings aria-hidden />
           <span className="navlabel">Studio</span>

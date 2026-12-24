@@ -7,7 +7,7 @@ export function ComposerExtras(props: { disabled: boolean }) {
   const threadId = (useNav().views.P03?.item as string | null | undefined) ?? null;
   return (
     <>
-      <StopSpeakingButton className="btn quiet icon" />
+      <StopSpeakingButton className="btn ghost icon" />
       <MicButton threadId={threadId} disabled={props.disabled} onUnavailable={() => nav.openConfig("C04")} />
     </>
   );

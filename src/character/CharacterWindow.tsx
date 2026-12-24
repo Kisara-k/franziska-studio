@@ -36,10 +36,6 @@ export function CharacterWindow() {
     lastMode.current = presentation.mode;
   }, [presentation.mode]);
 
-  useEffect(() => {
-    document.body.classList.add("surface-transparent");
-  }, []);
-
   useEvent("agent.delta", (p: { text: string }) => {
     window.clearTimeout(clearTimer.current);
     setBubble((prev) => prev + p.text);

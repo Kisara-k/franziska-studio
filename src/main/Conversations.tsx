@@ -139,7 +139,7 @@ export function Conversations() {
           <h3>Conversations</h3>
           <span className="row" style={{ gap: 4 }}>
             <button
-              className="btn quiet small icon"
+              className="btn ghost small icon"
               onClick={newPrivate}
               aria-label="New private chat"
               title="New private chat: not saved to memory, not found from other chats"
@@ -189,7 +189,7 @@ export function Conversations() {
               </button>
               <span className="row-actions">
                 <button
-                  className="btn quiet small icon"
+                  className="btn ghost small icon"
                   aria-label={`Rename ${t.title}`}
                   title="Rename"
                   onClick={() => setRenaming(t)}
@@ -197,7 +197,7 @@ export function Conversations() {
                   <Pencil aria-hidden />
                 </button>
                 <button
-                  className="btn quiet small icon"
+                  className="btn ghost small icon"
                   aria-label={`Delete ${t.title}`}
                   title="Delete"
                   onClick={() => setDeleting(t)}
@@ -218,7 +218,7 @@ export function Conversations() {
       <section className="thread" aria-label="Conversation">
         <div className="thread-head">
           <button
-            className="btn quiet small icon only-narrow"
+            className="btn ghost small icon only-narrow"
             aria-label="Show conversations"
             onClick={() => setView({ showList: true })}
           >
@@ -226,7 +226,7 @@ export function Conversations() {
           </button>
           <span className="title truncate">{current?.title ?? "New conversation"}</span>
           {isPrivate && (
-            <span className="chip info">
+            <span className="badge info">
               <Lock aria-hidden /> Private
             </span>
           )}
@@ -248,7 +248,7 @@ export function Conversations() {
           </label>
           {provider && (
             <button
-              className="btn quiet small"
+              className="btn ghost small"
               onClick={() => nav.openConfig("C05")}
               title="Model connection"
             >
@@ -256,7 +256,7 @@ export function Conversations() {
             </button>
           )}
           <button
-            className="btn quiet small icon"
+            className="btn ghost small icon"
             aria-label="Personality and behaviour"
             title="Personality and behaviour"
             onClick={() => nav.openConfig("C03")}
@@ -406,7 +406,7 @@ function Item({ message: m, liveText }: { message: Message; liveText: string | u
         (text ? <span className="cursor" aria-hidden /> : <span className="hint">Thinking...</span>)}
       {m.status === "cancelled" && (
         <div className="msg-meta">
-          <span className="chip">Stopped</span>
+          <span className="badge">Stopped</span>
           {error?.code === "interrupted" && <span>{error.message}</span>}
         </div>
       )}

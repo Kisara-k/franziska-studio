@@ -38,7 +38,7 @@ export function TitleBar(props: { name: string; place: string; accent?: boolean;
         <span className="place" data-tauri-drag-region>
           {props.place}
         </span>
-        {profile && <span className="chip warning">{profile} profile</span>}
+        {profile && <span className="badge warn">{profile} profile</span>}
       </div>
       {props.children}
       <div className="window-controls">

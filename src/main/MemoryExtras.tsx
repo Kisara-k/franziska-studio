@@ -90,7 +90,7 @@ function ProfileEditor({ profile, onClose }: { profile: Profile | null; onClose:
         {(id) => (
           <textarea
             id={id}
-            className="textarea"
+            className="input textarea"
             rows={5}
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -123,7 +123,7 @@ export function LearningSection() {
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h2>Learning from conversations and the journal</h2>
         <span className="row">
-          <button className="btn quiet small" onClick={() => nav.openConfig("C14", "memory")}>
+          <button className="btn ghost small" onClick={() => nav.openConfig("C14", "memory")}>
             Settings
           </button>
           {status.enabled && (
@@ -141,7 +141,7 @@ export function LearningSection() {
         </span>
       </div>
       <div className="record-meta" style={{ marginTop: 6 }}>
-        <span className={`chip ${status.stopped ? "danger" : status.enabled ? "ok" : ""}`}>{state}</span>
+        <span className={`badge ${status.stopped ? "danger" : status.enabled ? "good" : ""}`}>{state}</span>
         {status.enabled && (
           <span>
             {waiting.length === 0 ? "Nothing new to read" : `Something new in ${waiting.join(" and ")}`}

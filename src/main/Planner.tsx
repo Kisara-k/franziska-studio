@@ -19,6 +19,9 @@ import { FocusCard } from "../design/Focus";
 import { Dialog, Empty, Field, Notice } from "../design/ui";
 import { TaskEditor, TaskRow } from "./Tasks";
 import { TodayExtras } from "./TodayExtras";
+import { DateField } from "../theme-kit/ui/DateField";
+import { TimeField } from "../theme-kit/ui/TimeField";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
 
 export interface PlanEvent {
   id: string;
@@ -67,7 +70,7 @@ function TimeBudget({ plan }: { plan: DayPlan }) {
   const over = plan.free_minutes < 0;
   return (
     <div className="record-meta" style={{ marginTop: 0 }}>
-      <span className={`chip ${over ? "danger" : "ok"}`}>
+      <span className={`badge ${over ? "danger" : "good"}`}>
         {over ? `Over by ${hours(-plan.free_minutes)}` : `${hours(plan.free_minutes)} free`}
       </span>
       <span>
@@ -82,7 +85,7 @@ function TimeBudget({ plan }: { plan: DayPlan }) {
 function EventRow({ event, onEdit }: { event: PlanEvent; onEdit: (e: PlanEvent) => void }) {
   return (
     <div className="record">
-      <span className="mono muted" style={{ width: 92, flex: "none" }}>
+      <span className="mono secondary" style={{ width: 92, flex: "none" }}>
         {event.start_time} - {event.end_time}
       </span>
       <div className="grow">
@@ -90,11 +93,11 @@ function EventRow({ event, onEdit }: { event: PlanEvent; onEdit: (e: PlanEvent) 
         {event.notes && <div className="hint">{event.notes}</div>}
       </div>
       <div className="record-actions">
-        <button className="btn quiet small" onClick={() => onEdit(event)}>
+        <button className="btn ghost small" onClick={() => onEdit(event)}>
           Edit
         </button>
         <button
-          className="btn quiet small icon"
+          className="btn ghost small icon"
           aria-label={`Remove ${event.title}`}
           onClick={() => op("plan.event_delete", { id: event.id })}
         >
@@ -151,38 +154,16 @@ function EventEditor({
         )}
       </Field>
       <Field label="Day">
-        {(id) => (
-          <input
-            id={id}
-            className="input"
-            type="date"
-            value={form.date}
-            onChange={(e) => set({ date: e.target.value })}
-          />
-        )}
+        {() => <DateField label="Day" value={form.date} onChange={(value) => set({ date: value })} />}
       </Field>
       <div className="grid-2">
         <Field label="From">
           {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="time"
-              value={form.start_time}
-              onChange={(e) => set({ start_time: e.target.value })}
-            />
+            <TimeField id={id} value={form.start_time} onChange={(value) => set({ start_time: value })} />
           )}
         </Field>
         <Field label="Until">
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="time"
-              value={form.end_time}
-              onChange={(e) => set({ end_time: e.target.value })}
-            />
-          )}
+          {(id) => <TimeField id={id} value={form.end_time} onChange={(value) => set({ end_time: value })} />}
         </Field>
       </div>
       <Field label="Notes">
@@ -209,23 +190,19 @@ function PlanControl({ task, date }: { task: Task & { planned_time?: string | nu
   if (task.planned_date === date) {
     return (
       <>
-        <input
-          className="input"
-          type="time"
+        <TimeField
           aria-label={`Time for ${task.title}`}
-          // Wide enough for a 12-hour time with its AM or PM beside the clock icon.
-          style={{ height: 24, width: 128 }}
           value={task.planned_time ?? ""}
-          onChange={(e) => move(date, e.target.value)}
+          onChange={(value) => move(date, value)}
         />
         <button
-          className="btn small quiet"
+          className="btn small ghost"
           onClick={() => move(addDays(date, 1), null)}
           title="Move to the next day"
         >
           Next day
         </button>
-        <button className="btn small quiet" onClick={() => move("")} title="Take it off the plan">
+        <button className="btn small ghost" onClick={() => move("")} title="Take it off the plan">
           Unplan
         </button>
       </>
@@ -354,7 +331,7 @@ function WeekView({ from, onPick }: { from: string; onPick: (date: string) => vo
           onClick={() => onPick(day.date)}
         >
           <div className="week-head">{dayLabel(day.date)}</div>
-          <div className={`chip ${day.free_minutes < 0 ? "danger" : ""}`}>
+          <div className={`badge ${day.free_minutes < 0 ? "danger" : ""}`}>
             {day.free_minutes < 0 ? `Over ${hours(-day.free_minutes)}` : `${hours(day.free_minutes)} free`}
           </div>
           {day.events.map((e) => (
@@ -387,18 +364,15 @@ export function PlannerPage() {
           <div>
             <h1>Planner</h1>
           </div>
-          <div className="segmented" role="radiogroup" aria-label="View">
-            <button role="radio" aria-checked={view.mode === "day"} onClick={() => setView({ mode: "day" })}>
-              Day
-            </button>
-            <button
-              role="radio"
-              aria-checked={view.mode === "week"}
-              onClick={() => setView({ mode: "week" })}
-            >
-              Week
-            </button>
-          </div>
+          <ToggleBar
+            aria-label="View"
+            value={view.mode}
+            options={[
+              { value: "day", label: "Day" },
+              { value: "week", label: "Week" },
+            ]}
+            onChange={(mode) => setView({ mode })}
+          />
         </div>
         <div className="toolbar">
           <button
@@ -418,12 +392,10 @@ export function PlannerPage() {
           >
             <ChevronRight aria-hidden />
           </button>
-          <input
-            className="input"
-            type="date"
-            aria-label="Day"
+          <DateField
+            label="Day"
             value={view.date}
-            onChange={(e) => e.target.value && setView({ date: e.target.value })}
+            onChange={(value) => setView({ date: value || todayDate() })}
           />
           <strong>{view.mode === "week" ? `Week from ${dayLabel(view.date)}` : dayLabel(view.date)}</strong>
         </div>
@@ -495,7 +467,7 @@ export function TodayPage() {
             <h2>Next</h2>
             {top ? (
               <>
-                <div className="record-title" style={{ fontSize: "var(--text-lg)", marginTop: 4 }}>
+                <div className="record-title" style={{ fontSize: "var(--ui-text-lg)", marginTop: 4 }}>
                   {top.task.title}
                 </div>
                 <div className="hint">{top.reason}</div>
@@ -543,7 +515,7 @@ export function TodayPage() {
             <div className="records">
               {plan?.events.map((e) => (
                 <div className="record" key={e.id}>
-                  <span className="mono muted" style={{ width: 92, flex: "none" }}>
+                  <span className="mono secondary" style={{ width: 92, flex: "none" }}>
                     {e.start_time} - {e.end_time}
                   </span>
                   <div className="grow record-title">{e.title}</div>
@@ -581,7 +553,7 @@ export function TodayPage() {
                   <div className="grow">
                     <div className="record-title">{r.text}</div>
                     <div className="record-meta">
-                      <span className={`chip ${r.status === "due" ? "warning" : ""}`}>
+                      <span className={`badge ${r.status === "due" ? "warn" : ""}`}>
                         {r.status === "due"
                           ? "Due now"
                           : new Date(r.due_at).toLocaleString([], {

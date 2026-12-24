@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { onEvent } from "../core/api";
 import type { Presentation } from "./Avatar";
+import { animationsOff } from "../core/appearance";
 import { createOrb, motionAmount, type OrbMotion } from "./orb";
 
 interface Props {
@@ -84,7 +85,7 @@ export default function OrbAvatar(props: Props) {
       const dt = Math.min(clock.getDelta(), 0.1);
       if (document.hidden || !el.offsetParent) return;
       acc += dt;
-      const motion = motionAmount(live.current.motion);
+      const motion = motionAmount(live.current.motion, animationsOff());
       const resting = live.current.presentation.mode === "idle";
       const rate =
         motion === 0 ? 4 : resting ? Math.min(20, live.current.fps) : Math.max(10, live.current.fps);

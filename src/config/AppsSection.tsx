@@ -89,7 +89,9 @@ function Application({
             : `Start ${app.title} once so it can be found, or set its location below.`)
         }
       >
-        <span className={`chip ${app.running ? "ok" : ""}`}>{app.running ? "Running" : "Not running"}</span>
+        <span className={`badge ${app.running ? "good" : ""}`}>
+          {app.running ? "Running" : "Not running"}
+        </span>
       </Setting>
       <Setting
         title="Location"

@@ -47,7 +47,7 @@ export function MicButton(props: {
     return (
       <button
         type="button"
-        className={props.className ?? "btn quiet icon"}
+        className={props.className ?? "btn ghost icon"}
         aria-label="Voice input is unavailable. Open Voice settings."
         title="Voice input is unavailable. Open Voice settings."
         onClick={props.onUnavailable}
@@ -59,7 +59,7 @@ export function MicButton(props: {
   return (
     <button
       type="button"
-      className={props.className ?? `btn icon ${listening ? "primary" : "quiet"}`}
+      className={props.className ?? `btn icon ${listening ? "primary" : "ghost"}`}
       data-active={listening}
       aria-pressed={listening}
       aria-label={listening ? "Stop listening and send" : "Speak"}
@@ -68,7 +68,7 @@ export function MicButton(props: {
       onClick={() => voice.toggleListening(props.threadId)}
       style={
         listening
-          ? { boxShadow: `0 0 0 ${Math.min(6, Math.round(voice.level * 60))}px var(--accent-quiet)` }
+          ? { boxShadow: `0 0 0 ${Math.min(6, Math.round(voice.level * 60))}px var(--t-accent-subtle)` }
           : undefined
       }
     >

@@ -5,7 +5,9 @@ import { errorText, op, useEvent, useQuery } from "../core/api";
 import { nav } from "../app/nav";
 import { useModules } from "../core/modules";
 import { useSetting } from "../core/state";
-import { Confirm, Dialog, Field, HotkeyInput, Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Confirm, Dialog, Field, HotkeyInput, Notice, Setting, Toggle } from "../design/ui";
+import { Select } from "../theme-kit/ui/Combobox";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
 
 interface Shortcut {
   id: string;
@@ -80,9 +82,7 @@ export function Shortcuts() {
                 {s.in_wheel ? ". In the wheel" : ""}
               </div>
               {s.hotkey_error && s.enabled && (
-                <div className="hint" style={{ color: "var(--danger)" }}>
-                  {s.hotkey_error}. Choose another combination.
-                </div>
+                <div className="hint problem">{s.hotkey_error}. Choose another combination.</div>
               )}
             </div>
             <div className="control">
@@ -174,7 +174,7 @@ export function Shortcuts() {
               Discard
             </button>
           )}
-          {keysDirty && <span className="chip warning">Not applied</span>}
+          {keysDirty && <span className="badge warn">Not applied</span>}
         </div>
       </section>
       {editing && (
@@ -262,8 +262,8 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
     >
       <Field label="What it does">
         {() => (
-          <Segmented
-            label="Kind"
+          <ToggleBar
+            aria-label="Kind"
             value={form.kind}
             options={[
               { value: "internal", label: "App action" },
@@ -278,18 +278,12 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
       {form.kind === "internal" && (
         <Field label="Action">
           {(id) => (
-            <select
+            <Select
               id={id}
-              className="select"
               value={form.action}
-              onChange={(e) => set({ action: e.target.value })}
-            >
-              {actions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => set({ action: value })}
+              options={[...actions.map((a) => ({ value: a.id, label: a.label }))]}
+            />
           )}
         </Field>
       )}
@@ -331,18 +325,12 @@ function ShortcutEditor({ shortcut, onClose }: { shortcut: Shortcut | null; onCl
                 Open Automations to make a rule
               </button>
             ) : (
-              <select
+              <Select
                 id={id}
-                className="select"
                 value={form.rule_id || rules[0].id}
-                onChange={(e) => set({ rule_id: e.target.value })}
-              >
-                {rules.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => set({ rule_id: value })}
+                options={[...rules.map((r) => ({ value: r.id, label: r.name }))]}
+              />
             )
           }
         </Field>

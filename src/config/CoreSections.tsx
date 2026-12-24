@@ -160,7 +160,7 @@ export function DataBackups() {
       <section className="section">
         <h2>Data profile</h2>
         <Setting title="Active profile">
-          <span className={`chip ${diag?.profile === "personal" ? "ok" : "warning"}`}>
+          <span className={`badge ${diag?.profile === "personal" ? "good" : "warn"}`}>
             {diag?.profile ?? "..."}
           </span>
         </Setting>
@@ -172,9 +172,9 @@ export function DataBackups() {
       <section className="section">
         <h2>Create a backup</h2>
         <p className="hint">
-          A backup holds the database (settings, conversations and every record) and the character folder. It
-          does not hold credentials, downloaded speech models or the model presets, which are shared with your
-          other applications.
+          A backup holds the database (settings, conversations and every record), the character folder and the
+          appearance. It does not hold credentials, downloaded speech models or the appearance and model
+          presets, which are shared with your other applications.
         </p>
         <Setting title="Folder" hint="Leave empty to use the backups folder inside the profile.">
           <input
@@ -292,7 +292,7 @@ const NOTES: [string, string[]][] = [
   [
     "Data and backups",
     [
-      "A backup holds the database and the character folder. It does not hold credentials, model presets or downloaded speech models.",
+      "A backup holds the database, the character folder and the appearance. It does not hold credentials, downloaded speech models, or the appearance and model presets.",
       "Deleting something here does not remove it from backups made earlier, or from a model provider that already processed it.",
       "After a restore, records created since that backup are gone and scheduled work waits for your review.",
       "Development and test profiles keep their own data, model presets and notifications.",
@@ -352,7 +352,7 @@ function DiagnosticsExtra({ data }: { data: Diag }) {
       <h2>Components</h2>
       {extra.map((h) => (
         <Setting key={h.name} title={h.name} hint={h.detail}>
-          <span className={`chip ${h.ok ? "ok" : "warning"}`}>{h.status}</span>
+          <span className={`badge ${h.ok ? "good" : "warn"}`}>{h.status}</span>
         </Setting>
       ))}
     </section>

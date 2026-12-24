@@ -48,7 +48,7 @@ const STATUS = {
   running: { label: "Replying", tone: "info" },
   complete: null,
   failed: { label: "Failed", tone: "danger" },
-  cancelled: { label: "Stopped", tone: "warning" },
+  cancelled: { label: "Stopped", tone: "warn" },
 } as const;
 /** Where what an operation touched is looked at and changed, by the operation's prefix. */
 const MANAGED_IN: Record<string, { page: string; label: string }> = {
@@ -93,7 +93,7 @@ function MemoryHistory() {
       <div className="row">
         <h2 className="grow">Memory history</h2>
         {entries.length > 0 && (
-          <button className="btn small quiet" onClick={() => setErasing("all")}>
+          <button className="btn small ghost" onClick={() => setErasing("all")}>
             Erase all
           </button>
         )}
@@ -107,7 +107,7 @@ function MemoryHistory() {
           <div className="record" key={e.id}>
             <div className="grow workings-body">
               <div className="record-meta workings-meta">
-                <span className="chip">{KIND[e.kind].label}</span>
+                <span className="badge">{KIND[e.kind].label}</span>
                 <span>{e.change === "removed" ? "Removed" : "Replaced"}</span>
                 <span>{formatTime(e.at)}</span>
                 {e.label && <span className="truncate">{e.label}</span>}
@@ -119,7 +119,7 @@ function MemoryHistory() {
             </div>
             <div className="record-actions">
               {e.now !== null && (
-                <button className="btn small quiet" onClick={() => nav.openMain(KIND[e.kind].page)}>
+                <button className="btn small ghost" onClick={() => nav.openMain(KIND[e.kind].page)}>
                   Open
                 </button>
               )}
@@ -178,7 +178,7 @@ function Replies() {
                 {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
                 <span className="record-title truncate">{r.thread_title || "Conversation"}</span>
                 <span className="record-meta workings-meta">
-                  {status && <span className={`chip ${status.tone}`}>{status.label}</span>}
+                  {status && <span className={`badge ${status.tone}`}>{status.label}</span>}
                   {r.operations > 0 && (
                     <span>
                       {r.operations} operation{r.operations === 1 ? "" : "s"}

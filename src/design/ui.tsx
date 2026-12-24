@@ -1,7 +1,18 @@
 // Shared components. Both workspaces and every surface build from these.
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { hotkeyFromEvent } from "./hotkey";
+
+const narrow = window.matchMedia("(max-width: 860px)");
+const onNarrow = (changed: () => void) => {
+  narrow.addEventListener("change", changed);
+  return () => narrow.removeEventListener("change", changed);
+};
+
+/** Whether the navigation shows only icons (app.css, the same width), so their names need a tooltip. */
+export function useIconsOnly(): boolean {
+  return useSyncExternalStore(onNarrow, () => narrow.matches);
+}
 
 export function Toggle(props: {
   checked: boolean;
@@ -10,38 +21,15 @@ export function Toggle(props: {
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <input
+      type="checkbox"
       role="switch"
-      className="toggle"
-      aria-checked={props.checked}
+      className="switch"
+      checked={props.checked}
       aria-label={props.label}
       disabled={props.disabled}
-      onClick={() => props.onChange(!props.checked)}
+      onChange={(e) => props.onChange(e.target.checked)}
     />
-  );
-}
-
-export function Segmented<T extends string>(props: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (next: T) => void;
-  label: string;
-}) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={props.label}>
-      {props.options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === props.value}
-          onClick={() => props.onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -118,11 +106,13 @@ export function Dialog(props: {
   }, []);
   return (
     <div
-      className="scrim"
+      className="dialog-backdrop"
       onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
+          // An open list or calendar closes first.
+          if (ref.current?.querySelector(":popover-open")) return;
           props.onClose();
           return;
         }
@@ -142,11 +132,12 @@ export function Dialog(props: {
         const oneLine =
           target instanceof HTMLInputElement && !["checkbox", "radio", "range"].includes(target.type);
         if (e.key === "Enter" && oneLine && !e.nativeEvent.isComposing && !e.defaultPrevented) {
-          const primary = ref.current?.querySelector<HTMLButtonElement>(".actions .btn.primary");
-          if (primary && !primary.disabled) {
-            e.preventDefault();
-            primary.click();
-          }
+          e.preventDefault();
+          // After this event, because a time field saves what was typed on the same key press. A
+          // disabled button ignores the click.
+          window.setTimeout(() =>
+            ref.current?.querySelector<HTMLButtonElement>(".actions .btn.primary")?.click(),
+          );
         }
       }}
     >
@@ -183,7 +174,7 @@ export function Confirm(props: {
         </>
       }
     >
-      <div className="muted">{props.children}</div>
+      <div className="secondary">{props.children}</div>
     </Dialog>
   );
 }

@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { errorText, op } from "../core/api";
 import { useJobs, useSetting, useVoiceStatus, type VoiceSetting } from "../core/state";
-import { Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Notice, Setting, Toggle } from "../design/ui";
+import { Select } from "../theme-kit/ui/Combobox";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
+import { Slider } from "../theme-kit/ui/Slider";
 
 export function Voice() {
   const status = useVoiceStatus();
@@ -36,7 +39,7 @@ export function Voice() {
         <div>
           <h1>Voice</h1>
         </div>
-        <span className={`chip ${installed ? "ok" : "warning"}`}>
+        <span className={`badge ${installed ? "good" : "warn"}`}>
           {installed ? "Ready" : "Not installed"}
         </span>
       </div>
@@ -49,12 +52,12 @@ export function Voice() {
           <span className="mono selectable">{s.models_dir}</span>.
         </p>
         <Setting title="Speech recognition">
-          <span className={`chip ${s.stt_installed ? "ok" : "warning"}`}>
+          <span className={`badge ${s.stt_installed ? "good" : "warn"}`}>
             {s.stt_installed ? "Installed" : "Missing"}
           </span>
         </Setting>
         <Setting title="Speech output">
-          <span className={`chip ${s.tts_installed ? "ok" : "warning"}`}>
+          <span className={`badge ${s.tts_installed ? "good" : "warn"}`}>
             {s.tts_installed ? "Installed" : "Missing"}
           </span>
         </Setting>
@@ -95,7 +98,7 @@ export function Voice() {
           />
         </Setting>
         <Setting title="Microphone">
-          <span className="muted">{s.input_device ?? "None found"}</span>
+          <span className="secondary">{s.input_device ?? "None found"}</span>
         </Setting>
         <Setting
           title="Send when I stop talking"
@@ -122,8 +125,8 @@ export function Voice() {
           />
         </Setting>
         <Setting title="Speak">
-          <Segmented
-            label="Which replies are spoken"
+          <ToggleBar
+            aria-label="Which replies are spoken"
             value={setting.speak}
             options={[
               { value: "voice", label: "When I spoke" },
@@ -134,42 +137,33 @@ export function Voice() {
           />
         </Setting>
         <Setting title="Speaker">
-          <span className="muted">{s.output_device ?? "None found"}</span>
+          <span className="secondary">{s.output_device ?? "None found"}</span>
         </Setting>
       </section>
 
       <section className="section">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2>Voice</h2>
-          {pending && <span className="chip warning">Preview, not applied</span>}
+          {pending && <span className="badge warn">Preview, not applied</span>}
         </div>
         <Setting title="Voice">
-          <select
-            className="select"
+          <Select
             aria-label="Voice"
-            value={shown.voice}
-            onChange={(e) => setCandidate({ ...shown, voice: Number(e.target.value) })}
-          >
-            {s.voices.map((name, i) => (
-              <option key={name} value={i}>
-                {name}
-              </option>
-            ))}
-          </select>
+            value={String(shown.voice)}
+            onChange={(value) => setCandidate({ ...shown, voice: Number(value) })}
+            options={[...s.voices.map((name, i) => ({ value: String(i), label: name }))]}
+          />
         </Setting>
         <Setting title="Speed">
-          <input
-            type="range"
+          <Slider
             aria-label="Speech speed"
-            min={0.7}
-            max={1.5}
-            step={0.05}
-            value={shown.speed}
-            onChange={(e) => setCandidate({ ...shown, speed: Number(e.target.value) })}
+            min={70}
+            max={150}
+            step={5}
+            unit="%"
+            value={Math.round(shown.speed * 100)}
+            onChange={(speed) => setCandidate({ ...shown, speed: speed / 100 })}
           />
-          <span className="mono" style={{ width: 40, textAlign: "right" }}>
-            {shown.speed.toFixed(2)}x
-          </span>
         </Setting>
         <div className="row" style={{ alignItems: "stretch", marginTop: 8 }}>
           <input

@@ -4,7 +4,9 @@ import { nav } from "../app/nav";
 import { errorText } from "../core/api";
 import { MODULE_SHOWS, setModule, useModules } from "../core/modules";
 import { useSetting } from "../core/state";
-import { Notice, Segmented, Setting, Toggle } from "../design/ui";
+import { Notice, Setting, Toggle } from "../design/ui";
+import { TimeField } from "../theme-kit/ui/TimeField";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
 
 interface NotificationSetting {
   enabled: boolean;
@@ -83,22 +85,18 @@ export function Notifications() {
             checked={s.quiet_schedule}
             onChange={(quiet_schedule) => set({ quiet_schedule })}
           />
-          <input
-            className="input"
-            type="time"
+          <TimeField
             aria-label="Quiet from"
             value={s.quiet_from}
             disabled={!s.quiet_schedule}
-            onChange={(e) => set({ quiet_from: e.target.value })}
+            onChange={(quiet_from) => quiet_from && set({ quiet_from })}
           />
-          <span className="muted">to</span>
-          <input
-            className="input"
-            type="time"
+          <span className="secondary">to</span>
+          <TimeField
             aria-label="Quiet until"
             value={s.quiet_to}
             disabled={!s.quiet_schedule}
-            onChange={(e) => set({ quiet_to: e.target.value })}
+            onChange={(quiet_to) => quiet_to && set({ quiet_to })}
           />
         </Setting>
         <Setting
@@ -132,8 +130,8 @@ export function Notifications() {
           once.
         </p>
         <Setting title="At the next start">
-          <Segmented
-            label="Missed reminders"
+          <ToggleBar
+            aria-label="Missed reminders"
             value={s.missed_policy}
             options={[
               { value: "notify", label: "Notify, marked as missed" },
@@ -172,7 +170,7 @@ export function Modules() {
       <section className="section">
         {list.map((m) => (
           <Setting key={m.key} title={m.name} hint={`${m.summary} Shows: ${MODULE_SHOWS[m.key] ?? m.name}.`}>
-            <span className={`chip ${m.enabled ? "ok" : ""}`}>{m.enabled ? "On" : "Off"}</span>
+            <span className={`badge ${m.enabled ? "good" : ""}`}>{m.enabled ? "On" : "Off"}</span>
             <Toggle label={m.name} checked={m.enabled} onChange={(v) => toggle(m.key, v)} />
           </Setting>
         ))}
@@ -217,8 +215,8 @@ export function Permissions() {
                 : "Everyday changes you asked for (a task, a timer, a reminder) happen directly. Deleting and saving several items at once wait for your approval."
           }
         >
-          <Segmented
-            label="Confirmation policy"
+          <ToggleBar
+            aria-label="Confirmation policy"
             value={p.agent_actions}
             options={[
               { value: "ask_consequential", label: "Ask for consequential" },

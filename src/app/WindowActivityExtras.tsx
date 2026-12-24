@@ -8,6 +8,8 @@ import { FocusControls } from "../design/Focus";
 import { Notice, formatTime } from "../design/ui";
 import { nav } from "./nav";
 import { Panel } from "./Panels";
+import { DateField } from "../theme-kit/ui/DateField";
+import { TimeField } from "../theme-kit/ui/TimeField";
 
 export function WindowActivityExtras() {
   const { session, remainingMs } = useFocus();
@@ -105,7 +107,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       actions={
         <button
-          className="btn small quiet"
+          className="btn small ghost"
           onClick={() => {
             nav.openConfig("C06");
             onClose();
@@ -127,13 +129,17 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
           style={{ width: "100%" }}
         />
         <div className="row" style={{ width: "100%" }}>
-          <input
-            className="input grow"
-            type="datetime-local"
-            aria-label="When"
-            value={when}
-            onChange={(e) => setWhen(e.target.value)}
+          <DateField
+            label="Day"
+            value={when.slice(0, 10)}
+            onChange={(day) => day && setWhen(`${day}T${when.slice(11)}`)}
           />
+          <TimeField
+            aria-label="Time"
+            value={when.slice(11)}
+            onChange={(time) => time && setWhen(`${when.slice(0, 10)}T${time}`)}
+          />
+          <span className="spacer" />
           <button className="btn primary" disabled={!text.trim()} onClick={save}>
             {editing ? "Save" : "Set"}
           </button>
@@ -176,7 +182,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
                 </button>
               ))}
               {linkFor(r.link_kind, r.link_id) && (
-                <button className="btn small quiet" onClick={linkFor(r.link_kind, r.link_id)!}>
+                <button className="btn small ghost" onClick={linkFor(r.link_kind, r.link_id)!}>
                   Open
                 </button>
               )}
@@ -196,7 +202,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
                 Mark as seen
               </button>
               {linkFor(n.link_kind, n.link_id) && (
-                <button className="btn small quiet" onClick={linkFor(n.link_kind, n.link_id)!}>
+                <button className="btn small ghost" onClick={linkFor(n.link_kind, n.link_id)!}>
                   {n.link_kind === "rule" ? "Open Automations" : "Open"}
                 </button>
               )}
@@ -219,7 +225,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
             <div className="hint">{formatTime(r.due_at)}</div>
           </div>
           <button
-            className="btn small quiet"
+            className="btn small ghost"
             onClick={() => {
               setEditing(r);
               setText(r.text);
@@ -229,7 +235,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
           >
             Edit
           </button>
-          <button className="btn small quiet" onClick={() => run("reminder.cancel", { id: r.id })}>
+          <button className="btn small ghost" onClick={() => run("reminder.cancel", { id: r.id })}>
             Cancel
           </button>
         </div>
@@ -238,7 +244,7 @@ function NotificationsPanel({ onClose }: { onClose: () => void }) {
       <div className="row" style={{ justifyContent: "space-between" }}>
         <div className="panel-section">History</div>
         {history.some((n) => n.read_at) && (
-          <button className="btn small quiet" onClick={() => run("notification.clear")}>
+          <button className="btn small ghost" onClick={() => run("notification.clear")}>
             Clear
           </button>
         )}

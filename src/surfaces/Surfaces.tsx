@@ -2,7 +2,7 @@
 // (U5). Each is a small window of the same frontend acting on the same state as the
 // primary window. None is a management interface: they link to the owning destination.
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Check, ExternalLink, Play, Settings, X } from "lucide-react";
+import { ExternalLink, Play, Settings, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { errorText, op, useEvent, useQuery } from "../core/api";
 import { useFocus, type Task } from "../core/ext";
@@ -17,12 +17,6 @@ import { FocusControls } from "../design/Focus";
 import { Markdown } from "../design/Markdown";
 import { MicButton, StopSpeakingButton } from "../design/VoiceControls";
 import "./surfaces.css";
-
-function useTransparentBody() {
-  useEffect(() => {
-    document.body.classList.add("surface-transparent");
-  }, []);
-}
 
 const hide = (surface: string) => op("surface.show", { surface, visible: false }).catch(() => {});
 const open = (target: string, workspace = "main") => op("shell.open", { workspace, target }).catch(() => {});
@@ -53,7 +47,6 @@ function quickText(m: Message, live: string): string {
 // ---- U3 Quick interaction ------------------------------------------------------------
 
 export function QuickSurface() {
-  useTransparentBody();
   const provider = useProviderStatus().data;
   const threads = useQuery<ThreadSummary[]>("thread.list", null, ["conversation.changed"]).data ?? [];
   // Quick interaction continues the latest normal chat; a private chat is only used on purpose.
@@ -192,7 +185,6 @@ interface Shortcut {
 }
 
 export function WheelSurface() {
-  useTransparentBody();
   const shortcuts = (useQuery<Shortcut[]>("shortcut.list", null, ["shortcuts.changed"]).data ?? []).filter(
     (s) => s.in_wheel,
   );
@@ -293,7 +285,6 @@ function WidgetHead(props: { title: string; surface: string; target: string }) {
 }
 
 export function TimerWidget() {
-  useTransparentBody();
   const { session } = useFocus();
   return (
     <Frame label="Timer" className="widget">
@@ -318,7 +309,6 @@ export function TimerWidget() {
 }
 
 export function NextWidget() {
-  useTransparentBody();
   const next = useQuery<{ candidates: { task: Task; reason: string }[] }>("plan.next", null, [
     "task.changed",
     "plan.changed",
@@ -331,15 +321,12 @@ export function NextWidget() {
       <WidgetHead title="Next" surface="widget-next" target="P01" />
       {top ? (
         <div className="row" style={{ alignItems: "flex-start" }}>
-          <button
-            className="check"
-            role="checkbox"
-            aria-checked={false}
+          <input
+            type="checkbox"
+            checked={false}
             aria-label={`Complete ${top.task.title}`}
-            onClick={() => op("task.complete", { id: top.task.id })}
-          >
-            <Check aria-hidden style={{ opacity: 0 }} />
-          </button>
+            onChange={() => op("task.complete", { id: top.task.id })}
+          />
           <div className="grow">
             <div className="widget-main truncate">{top.task.title}</div>
             <div className="hint truncate">{top.reason}</div>

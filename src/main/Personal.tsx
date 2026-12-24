@@ -6,6 +6,11 @@ import { nav, useView } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { addDays, dayLabel, minutesText, todayDate, type FocusSession } from "../core/ext";
 import { Confirm, Dialog, Empty, Field, Notice } from "../design/ui";
+import { DateField } from "../theme-kit/ui/DateField";
+import { Select } from "../theme-kit/ui/Combobox";
+import { TimeField } from "../theme-kit/ui/TimeField";
+import { Slider } from "../theme-kit/ui/Slider";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
 
 export interface Habit {
   id: string;
@@ -26,17 +31,14 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function HabitCheck({ habit }: { habit: Habit }) {
   return (
-    <button
-      className="check"
-      role="checkbox"
-      aria-checked={habit.done_today}
+    <input
+      type="checkbox"
+      checked={habit.done_today}
       aria-label={
         habit.done_today ? `Mark ${habit.name} as not done today` : `Mark ${habit.name} as done today`
       }
-      onClick={() => op("habit.log", { id: habit.id, done: !habit.done_today })}
-    >
-      {habit.done_today && <Check aria-hidden />}
-    </button>
+      onChange={() => op("habit.log", { id: habit.id, done: !habit.done_today })}
+    />
   );
 }
 
@@ -73,7 +75,7 @@ function HabitEditor({ habit, onClose }: { habit: Habit | null; onClose: () => v
             {WEEKDAYS.map((d, i) => (
               <button
                 key={d}
-                className="btn small"
+                className="chip"
                 aria-pressed={days.includes(i)}
                 onClick={() => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort())}
               >
@@ -87,15 +89,7 @@ function HabitEditor({ habit, onClose }: { habit: Habit | null; onClose: () => v
         label="Reminder time (optional)"
         hint="One notification on a day it is meant for, only while it is not done."
       >
-        {(id) => (
-          <input
-            id={id}
-            className="input"
-            type="time"
-            value={remind}
-            onChange={(e) => setRemind(e.target.value)}
-          />
-        )}
+        {(id) => <TimeField id={id} value={remind} onChange={(value) => setRemind(value)} />}
       </Field>
       {error && <Notice tone="danger">{error}</Notice>}
     </Dialog>
@@ -130,15 +124,15 @@ export function HabitsPage() {
                 {h.status === "active" ? (
                   <HabitCheck habit={h} />
                 ) : (
-                  <Pause aria-hidden style={{ width: 18, height: 18, color: "var(--text-3)" }} />
+                  <Pause aria-hidden className="record-mark" />
                 )}
                 <div className="grow">
                   <div className="record-title">{h.name}</div>
                   <div className="record-meta">
                     {h.status === "paused" ? (
-                      <span className="chip">Paused{h.pause_note ? `: ${h.pause_note}` : ""}</span>
+                      <span className="badge">Paused{h.pause_note ? `: ${h.pause_note}` : ""}</span>
                     ) : (
-                      <span className={`chip ${h.done_today ? "ok" : ""}`}>
+                      <span className={`badge ${h.done_today ? "good" : ""}`}>
                         {h.done_today ? "Done today" : h.scheduled_today ? "Open today" : "Not planned today"}
                       </span>
                     )}
@@ -178,14 +172,14 @@ export function HabitsPage() {
                     </button>
                   )}
                   <button
-                    className="btn quiet small icon"
+                    className="btn ghost small icon"
                     aria-label={`Edit ${h.name}`}
                     onClick={() => setEditing(h)}
                   >
                     <Pencil aria-hidden />
                   </button>
                   <button
-                    className="btn quiet small icon"
+                    className="btn ghost small icon"
                     aria-label={`Delete ${h.name}`}
                     onClick={() => setDeleting(h)}
                   >
@@ -272,22 +266,14 @@ function JournalEditor({ entry, onClose }: { entry: JournalEntry | null; onClose
           )}
         </Field>
         <Field label="Day">
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          )}
+          {() => <DateField label="Day" value={date} onChange={(value) => setDate(value)} />}
         </Field>
       </div>
       <Field label="Entry">
         {(id) => (
           <textarea
             id={id}
-            className="textarea"
+            className="input textarea"
             rows={8}
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -380,14 +366,14 @@ export function ReflectionPage() {
                   </div>
                   <div className="record-actions">
                     <button
-                      className="btn quiet small icon"
+                      className="btn ghost small icon"
                       aria-label="Edit entry"
                       onClick={() => setEditing(j)}
                     >
                       <Pencil aria-hidden />
                     </button>
                     <button
-                      className="btn quiet small icon"
+                      className="btn ghost small icon"
                       aria-label="Delete entry"
                       onClick={() => setDeletingEntry(j)}
                     >
@@ -418,21 +404,21 @@ export function ReflectionPage() {
                   value={outcome.result}
                   onChange={(e) => setOutcome({ ...outcome, result: e.target.value })}
                 />
-                <select
-                  className="select"
+                <Select
                   aria-label="Did it help"
                   value={String(outcome.helped)}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setOutcome({
                       ...outcome,
-                      helped: e.target.value === "null" ? null : e.target.value === "true",
+                      helped: value === "null" ? null : value === "true",
                     })
                   }
-                >
-                  <option value="null">Not sure</option>
-                  <option value="true">It helped</option>
-                  <option value="false">It did not help</option>
-                </select>
+                  options={[
+                    { value: "null", label: "Not sure" },
+                    { value: "true", label: "It helped" },
+                    { value: "false", label: "It did not help" },
+                  ]}
+                />
                 <button
                   className="btn primary"
                   disabled={!outcome.activity.trim()}
@@ -455,19 +441,19 @@ export function ReflectionPage() {
                     <div className="grow">
                       <div className="record-title">{o.activity}</div>
                       {(o.situation || o.result) && (
-                        <div className="muted selectable">
+                        <div className="secondary selectable">
                           {[o.situation, o.result].filter(Boolean).join(": ")}
                         </div>
                       )}
                       <div className="record-meta">
-                        <span className={`chip ${o.helped === true ? "ok" : ""}`}>
+                        <span className={`badge ${o.helped === true ? "good" : ""}`}>
                           {o.helped === true ? "Helped" : o.helped === false ? "Did not help" : "Not sure"}
                         </span>
                         <span>{dayLabel(o.date)}</span>
                       </div>
                     </div>
                     <button
-                      className="btn quiet small icon"
+                      className="btn ghost small icon"
                       aria-label={`Delete ${o.activity}`}
                       onClick={() => setRemoving(o)}
                     >
@@ -579,22 +565,22 @@ function GoalEditor({ goal, onClose }: { goal: Goal | null; onClose: () => void 
         hint="An aspiration is a hope you hold. It is kept as it is and never turned into tasks unless you do that."
       >
         {(id) => (
-          <select
+          <Select
             id={id}
-            className="select"
             value={form.kind}
-            onChange={(e) => set({ kind: e.target.value as Goal["kind"] })}
-          >
-            <option value="goal">Goal: something I am working toward</option>
-            <option value="aspiration">Aspiration: something I hope for</option>
-          </select>
+            onChange={(value) => set({ kind: value as Goal["kind"] })}
+            options={[
+              { value: "goal", label: "Goal: something I am working toward" },
+              { value: "aspiration", label: "Aspiration: something I hope for" },
+            ]}
+          />
         )}
       </Field>
       <Field label="Notes">
         {(id) => (
           <textarea
             id={id}
-            className="textarea"
+            className="input textarea"
             rows={3}
             value={form.notes}
             onChange={(e) => set({ notes: e.target.value })}
@@ -603,42 +589,40 @@ function GoalEditor({ goal, onClose }: { goal: Goal | null; onClose: () => void 
       </Field>
       <div className="grid-2">
         <Field label="Target date (optional)">
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="date"
+          {() => (
+            <DateField
+              label="Target"
               value={form.target_date}
-              onChange={(e) => set({ target_date: e.target.value })}
+              onChange={(value) => set({ target_date: value })}
             />
           )}
         </Field>
         <Field label="Status">
           {(id) => (
-            <select
+            <Select
               id={id}
-              className="select"
               value={form.status}
-              onChange={(e) => set({ status: e.target.value as Goal["status"] })}
-            >
-              <option value="active">Active</option>
-              <option value="achieved">Achieved</option>
-              <option value="dropped">Let go</option>
-            </select>
+              onChange={(value) => set({ status: value as Goal["status"] })}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "achieved", label: "Achieved" },
+                { value: "dropped", label: "Let go" },
+              ]}
+            />
           )}
         </Field>
       </div>
       {form.kind === "goal" && (
-        <Field label={`Progress: ${form.progress}%`}>
-          {(id) => (
-            <input
-              id={id}
-              type="range"
+        <Field label="Progress">
+          {() => (
+            <Slider
+              aria-label="Progress"
               min={0}
               max={100}
               step={5}
+              unit="%"
               value={form.progress}
-              onChange={(e) => set({ progress: Number(e.target.value) })}
+              onChange={(progress) => set({ progress })}
             />
           )}
         </Field>
@@ -659,10 +643,10 @@ export function GoalsPage() {
     <div className="record" key={g.id}>
       <div className="grow">
         <div className={`record-title ${g.status !== "active" ? "done" : ""}`}>{g.title}</div>
-        {g.notes && <div className="muted selectable">{g.notes}</div>}
+        {g.notes && <div className="secondary selectable">{g.notes}</div>}
         <div className="record-meta">
           {g.status !== "active" && (
-            <span className="chip">{g.status === "achieved" ? "Achieved" : "Let go"}</span>
+            <span className="badge">{g.status === "achieved" ? "Achieved" : "Let go"}</span>
           )}
           {g.kind === "goal" && <span>{g.progress}% by your estimate</span>}
           {g.target_date && <span>Target {dayLabel(g.target_date)}</span>}
@@ -684,11 +668,11 @@ export function GoalsPage() {
             Add a task
           </button>
         )}
-        <button className="btn quiet small icon" aria-label={`Edit ${g.title}`} onClick={() => setEditing(g)}>
+        <button className="btn ghost small icon" aria-label={`Edit ${g.title}`} onClick={() => setEditing(g)}>
           <Pencil aria-hidden />
         </button>
         <button
-          className="btn quiet small icon"
+          className="btn ghost small icon"
           aria-label={`Delete ${g.title}`}
           onClick={() => setDeleting(g)}
         >
@@ -833,18 +817,12 @@ export function ReviewsPage() {
               What your records show for {dayLabel(review.period.from)} to {dayLabel(review.period.to)}.
             </p>
           </div>
-          <div className="segmented" role="radiogroup" aria-label="Period">
-            {[7, 30, 90].map((d) => (
-              <button
-                key={d}
-                role="radio"
-                aria-checked={view.days === d}
-                onClick={() => setView({ days: d })}
-              >
-                {d} days
-              </button>
-            ))}
-          </div>
+          <ToggleBar
+            aria-label="Period"
+            value={String(view.days)}
+            options={[7, 30, 90].map((d) => ({ value: String(d), label: `${d} days` }))}
+            onChange={(days) => setView({ days: Number(days) })}
+          />
         </div>
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="grid-2">
@@ -871,7 +849,7 @@ export function ReviewsPage() {
               )}
               {(m.focus_by_task ?? []).map((t) => (
                 <div className="setting" key={t.name}>
-                  <div className="label muted truncate">{t.name}</div>
+                  <div className="label secondary truncate">{t.name}</div>
                   <div className="control">{minutesText(t.minutes * 60000)}</div>
                 </div>
               ))}
@@ -904,7 +882,7 @@ export function ReviewsPage() {
         <section className="section">
           <h3>What these numbers cannot tell</h3>
           {review.caveats.map((c) => (
-            <p key={c} className="muted" style={{ marginTop: 4 }}>
+            <p key={c} className="secondary" style={{ marginTop: 4 }}>
               {c}
             </p>
           ))}
@@ -997,12 +975,10 @@ export function ActivityPage() {
           <button className="btn" onClick={() => setView({ date: addDays(view.date, -1) })}>
             Earlier
           </button>
-          <input
-            className="input"
-            type="date"
-            aria-label="Day"
+          <DateField
+            label="Day"
             value={view.date}
-            onChange={(e) => e.target.value && setView({ date: e.target.value })}
+            onChange={(value) => setView({ date: value || todayDate() })}
           />
           <button
             className="btn"
@@ -1019,13 +995,13 @@ export function ActivityPage() {
           <div className="records">
             {sessions.map((s) => (
               <div className="record" key={s.id}>
-                <span className="mono muted" style={{ width: 52, flex: "none" }}>
+                <span className="mono secondary" style={{ width: 52, flex: "none" }}>
                   {time(s.started_at)}
                 </span>
                 <div className="grow">
                   <div className="record-title">{s.task_title ?? (s.label || "Focus session")}</div>
                   <div className="record-meta">
-                    <span className={`chip ${s.status === "completed" ? "ok" : ""}`}>
+                    <span className={`badge ${s.status === "completed" ? "good" : ""}`}>
                       {s.status === "completed" ? "Completed" : "Stopped early"}
                     </span>
                     <span>
@@ -1034,7 +1010,7 @@ export function ActivityPage() {
                   </div>
                 </div>
                 {s.task_id && (
-                  <button className="btn small quiet" onClick={() => nav.openMain("P05")}>
+                  <button className="btn small ghost" onClick={() => nav.openMain("P05")}>
                     Open tasks
                   </button>
                 )}
@@ -1049,7 +1025,7 @@ export function ActivityPage() {
             <div className="records">
               {(day?.records ?? []).map((r) => (
                 <div className="record" key={r.id}>
-                  <span className="mono muted" style={{ width: 52, flex: "none" }}>
+                  <span className="mono secondary" style={{ width: 52, flex: "none" }}>
                     {time(r.started_at)}
                   </span>
                   <div className="grow">
@@ -1058,7 +1034,7 @@ export function ActivityPage() {
                   </div>
                   <span className="hint">{duration(r)} min</span>
                   <button
-                    className="btn quiet small icon"
+                    className="btn ghost small icon"
                     aria-label="Delete this record"
                     onClick={() => op("activity.delete", { id: r.id })}
                   >

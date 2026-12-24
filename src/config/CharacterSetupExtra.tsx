@@ -1,30 +1,20 @@
 // Character Setup controls for rendered (3D) characters: sample downloads and how the
 // model is framed and animated.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { errorText, op, useQuery } from "../core/api";
 import { type CharacterSample, useCharacter, useJobs } from "../core/state";
-import { Notice, Segmented, Setting, Toggle } from "../design/ui";
-
-/** Whether the system asks for less motion (Windows: animation effects off), kept current. */
-function useReducedMotion(): boolean {
-  const query = "(prefers-reduced-motion: reduce)";
-  const [reduced, setReduced] = useState(() => window.matchMedia?.(query).matches ?? false);
-  useEffect(() => {
-    const list = window.matchMedia?.(query);
-    if (!list) return;
-    const onChange = () => setReduced(list.matches);
-    list.addEventListener("change", onChange);
-    return () => list.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
+import { Notice, Setting, Toggle } from "../design/ui";
+import { useAppearance, useReducedMotion } from "../theme-kit/ui/useAppearance";
+import { ToggleBar } from "../theme-kit/ui/ToggleBar";
 
 export function CharacterSetupExtra() {
   const character = useCharacter().data;
   const samples = useQuery<CharacterSample[]>("character.samples", null, ["character.changed"]);
   const jobs = useJobs().data ?? [];
   const [error, setError] = useState<string | null>(null);
-  const systemReducesMotion = useReducedMotion();
+  const systemOff = useReducedMotion();
+  const animations = useAppearance().state?.settings.animations ?? "system";
+  const animationsAreOff = animations === "system" ? systemOff : animations === "off";
   if (!character) return null;
   const downloading = jobs.some((j) => j.kind === "character.install" && !j.finished_at);
   const isModel = character.pack.kind === "model";
@@ -36,7 +26,7 @@ export function CharacterSetupExtra() {
         {(samples.data ?? []).map((s) => (
           <Setting key={s.id} title={s.name} hint={`${s.credit}. About ${s.size_mb} MB.`}>
             {s.installed ? (
-              <span className="chip ok">Downloaded</span>
+              <span className="badge good">Downloaded</span>
             ) : (
               <button
                 className="btn"
@@ -66,8 +56,8 @@ export function CharacterSetupExtra() {
           the voice, and flaring when the character acts.
         </p>
         <Setting title="Show the orb">
-          <Segmented
-            label="Show the orb"
+          <ToggleBar
+            aria-label="Show the orb"
             value={character.orb}
             options={[
               { value: "off", label: "Off" },
@@ -79,8 +69,8 @@ export function CharacterSetupExtra() {
         </Setting>
         {character.orb !== "off" && (
           <Setting title="Brightness">
-            <Segmented
-              label="Orb brightness"
+            <ToggleBar
+              aria-label="Orb brightness"
               value={String(character.orb_intensity)}
               options={[
                 { value: "0.6", label: "Soft" },
@@ -96,19 +86,19 @@ export function CharacterSetupExtra() {
             title="Motion"
             hint={
               character.orb_motion === "system"
-                ? systemReducesMotion
-                  ? "Windows animation effects are off, so it is still."
-                  : "Follows Windows animation effects, which are on."
+                ? animationsAreOff
+                  ? "Animations are off in Appearance, so it is still."
+                  : "Follows Animations in Appearance, which are on."
                 : character.orb_motion === "still"
                   ? "A steady glow."
-                  : "Moves even with Windows animation effects off."
+                  : "Moves even with animations off."
             }
           >
-            <Segmented
-              label="Orb motion"
+            <ToggleBar
+              aria-label="Orb motion"
               value={character.orb_motion}
               options={[
-                { value: "system", label: "System" },
+                { value: "system", label: "Automatic" },
                 { value: "lively", label: "Lively" },
                 { value: "gentle", label: "Gentle" },
                 { value: "still", label: "Still" },
@@ -127,8 +117,8 @@ export function CharacterSetupExtra() {
             : "These apply when a 3D character is in use."}
         </p>
         <Setting title="Framing">
-          <Segmented
-            label="Framing"
+          <ToggleBar
+            aria-label="Framing"
             value={character.framing}
             options={[
               { value: "upper", label: "Upper body" },
@@ -148,8 +138,8 @@ export function CharacterSetupExtra() {
           title="Smoothness"
           hint="Higher uses more of the graphics processor while the character is visible."
         >
-          <Segmented
-            label="Frames per second"
+          <ToggleBar
+            aria-label="Frames per second"
             value={String(character.fps)}
             options={[
               { value: "15", label: "15" },

@@ -98,7 +98,7 @@ function JobRow({ job, onNavigate }: { job: Job; onNavigate: () => void }) {
           )}
           {job.origin && (
             <button
-              className="btn small quiet"
+              className="btn small ghost"
               onClick={() => {
                 nav.open({ target: job.origin });
                 onNavigate();
@@ -109,7 +109,7 @@ function JobRow({ job, onNavigate }: { job: Job; onNavigate: () => void }) {
           )}
           {job.status === "failed" && (
             <button
-              className="btn small quiet"
+              className="btn small ghost"
               onClick={() => {
                 nav.openConfig("C12");
                 onNavigate();
@@ -133,7 +133,7 @@ export function OperationsPanel({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       actions={
         jobs.some((j) => j.finished_at) && (
-          <button className="btn small quiet" onClick={() => op("job.clear_finished")}>
+          <button className="btn small ghost" onClick={() => op("job.clear_finished")}>
             Clear finished
           </button>
         )

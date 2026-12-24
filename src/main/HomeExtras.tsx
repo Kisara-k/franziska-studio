@@ -18,7 +18,7 @@ export function HomeExtras() {
     <section className="section">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h2>Ongoing topics</h2>
-        <button className="btn quiet small" onClick={() => nav.openMain("P11")}>
+        <button className="btn ghost small" onClick={() => nav.openMain("P11")}>
           Memory
         </button>
       </div>
@@ -32,7 +32,7 @@ export function HomeExtras() {
             <div className="record" key={t.id}>
               <div className="grow">
                 <div className="record-title">{t.title}</div>
-                {t.summary && <div className="muted selectable">{t.summary}</div>}
+                {t.summary && <div className="secondary selectable">{t.summary}</div>}
                 <div className="record-meta">
                   <span>Last touched {formatTime(t.updated_at)}</span>
                   {t.thread_id && (
@@ -44,7 +44,7 @@ export function HomeExtras() {
               </div>
               <div className="record-actions">
                 <button
-                  className="btn quiet small icon"
+                  className="btn ghost small icon"
                   aria-label={`Close the topic ${t.title}`}
                   title="Close: it is no longer followed"
                   onClick={() => op("topic.close", { id: t.id })}
@@ -52,7 +52,7 @@ export function HomeExtras() {
                   <Check aria-hidden />
                 </button>
                 <button
-                  className="btn quiet small icon"
+                  className="btn ghost small icon"
                   aria-label={`Delete the topic ${t.title}`}
                   title="Delete"
                   onClick={() => op("topic.delete", { id: t.id })}

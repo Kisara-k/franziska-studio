@@ -11,7 +11,7 @@ export function TodayExtras() {
     <section className="section">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h2>Habits today</h2>
-        <button className="btn quiet small" onClick={() => nav.openMain("P06")}>
+        <button className="btn ghost small" onClick={() => nav.openMain("P06")}>
           All habits
         </button>
       </div>

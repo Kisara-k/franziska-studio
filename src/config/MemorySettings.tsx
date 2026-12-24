@@ -5,6 +5,7 @@ import { nav } from "../app/nav";
 import { errorText, op } from "../core/api";
 import { useLearningStatus, useSetting } from "../core/state";
 import { Notice, Setting, Toggle } from "../design/ui";
+import { TimeField } from "../theme-kit/ui/TimeField";
 
 interface MemorySetting {
   new_chats_update: boolean;
@@ -65,22 +66,18 @@ export function MemorySettings() {
             disabled={!memory.background_learning}
             onChange={(learn_window) => set({ learn_window })}
           />
-          <input
-            className="input"
-            type="time"
+          <TimeField
             aria-label="Learn from"
             value={memory.learn_from}
             disabled={!memory.learn_window || !memory.background_learning}
-            onChange={(e) => set({ learn_from: e.target.value })}
+            onChange={(learn_from) => learn_from && set({ learn_from })}
           />
-          <span className="muted">to</span>
-          <input
-            className="input"
-            type="time"
+          <span className="secondary">to</span>
+          <TimeField
             aria-label="Learn until"
             value={memory.learn_to}
             disabled={!memory.learn_window || !memory.background_learning}
-            onChange={(e) => set({ learn_to: e.target.value })}
+            onChange={(learn_to) => learn_to && set({ learn_to })}
           />
         </Setting>
       </section>
@@ -95,7 +92,7 @@ export function MemorySettings() {
           }
         >
           {model?.installed ? (
-            <span className="chip ok">Installed</span>
+            <span className="badge good">Installed</span>
           ) : (
             <button
               className="btn small"

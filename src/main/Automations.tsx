@@ -5,6 +5,9 @@ import { useState } from "react";
 import { nav } from "../app/nav";
 import { errorText, op, useQuery } from "../core/api";
 import { Confirm, Dialog, Empty, Field, Notice, Toggle, formatTime } from "../design/ui";
+import { NumberField } from "../theme-kit/ui/NumberField";
+import { Select } from "../theme-kit/ui/Combobox";
+import { TimeField } from "../theme-kit/ui/TimeField";
 
 type Trigger =
   | { kind: "time"; at: string; days: number[] }
@@ -147,16 +150,16 @@ function actionText(a: Action, operations: Catalogue["operations"]): string {
 
 const STATUS: Record<Run["status"], { label: string; tone: string }> = {
   running: { label: "Running", tone: "info" },
-  completed: { label: "Done", tone: "ok" },
+  completed: { label: "Done", tone: "good" },
   failed: { label: "Failed", tone: "danger" },
   skipped: { label: "Skipped", tone: "" },
-  missed: { label: "Missed", tone: "warning" },
-  interrupted: { label: "Interrupted", tone: "warning" },
+  missed: { label: "Missed", tone: "warn" },
+  interrupted: { label: "Interrupted", tone: "warn" },
 };
 
 function StatusChip({ run }: { run: Run }) {
   const s = STATUS[run.status];
-  return <span className={`chip ${s.tone}`}>{s.label}</span>;
+  return <span className={`badge ${s.tone}`}>{s.label}</span>;
 }
 
 function OperationFields(props: {
@@ -169,15 +172,12 @@ function OperationFields(props: {
   const number = (key: string, label: string, min: number, max: number) => (
     <Field label={label}>
       {(id) => (
-        <input
+        <NumberField
           id={id}
-          className="input"
-          type="number"
           min={min}
           max={max}
-          style={{ width: "9ch" }}
           value={Number(input[key] ?? min)}
-          onChange={(e) => set({ [key]: Number(e.target.value) })}
+          onChange={(value) => set({ [key]: value })}
         />
       )}
     </Field>
@@ -210,15 +210,15 @@ function OperationFields(props: {
       return (
         <Field label="Character">
           {(id) => (
-            <select
+            <Select
               id={id}
-              className="select"
               value={input.visible === false ? "hide" : "show"}
-              onChange={(e) => set({ visible: e.target.value === "show" })}
-            >
-              <option value="show">Show</option>
-              <option value="hide">Hide</option>
-            </select>
+              onChange={(value) => set({ visible: value === "show" })}
+              options={[
+                { value: "show", label: "Show" },
+                { value: "hide", label: "Hide" },
+              ]}
+            />
           )}
         </Field>
       );
@@ -277,18 +277,12 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
       </Field>
       <Field label="When">
         {(id) => (
-          <select
+          <Select
             id={id}
-            className="select"
             value={t.kind}
-            onChange={(e) => setTrigger(e.target.value as Trigger["kind"])}
-          >
-            {TRIGGERS.map((x) => (
-              <option key={x.kind} value={x.kind}>
-                {x.label}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setTrigger(value as Trigger["kind"])}
+            options={[...TRIGGERS.map((x) => ({ value: x.kind, label: x.label }))]}
+          />
         )}
       </Field>
       {t.kind === "time" && (
@@ -298,13 +292,10 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
             hint="Found up to three hours late, it still runs. Later than that, it is listed as missed."
           >
             {(id) => (
-              <input
+              <TimeField
                 id={id}
-                className="input"
-                type="time"
-                style={{ width: "16ch" }}
                 value={t.at}
-                onChange={(e) => setD({ ...d, trigger: { ...t, at: e.target.value } })}
+                onChange={(at) => at && setD({ ...d, trigger: { ...t, at } })}
               />
             )}
           </Field>
@@ -314,7 +305,7 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
                 {WEEKDAYS.map((day, i) => (
                   <button
                     key={day}
-                    className="btn small"
+                    className="chip"
                     aria-pressed={t.days.includes(i)}
                     onClick={() =>
                       setD({
@@ -340,15 +331,12 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
           hint="Uses Activity History. Suggested at most once an hour."
         >
           {(id) => (
-            <input
+            <NumberField
               id={id}
-              className="input"
-              type="number"
               min={10}
               max={600}
-              style={{ width: "9ch" }}
               value={t.minutes}
-              onChange={(e) => setD({ ...d, trigger: { ...t, minutes: Number(e.target.value) } })}
+              onChange={(value) => setD({ ...d, trigger: { ...t, minutes: value } })}
             />
           )}
         </Field>
@@ -359,15 +347,12 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
           hint="Each topic is followed up once, at most one a day. Something remembered about a particular day is followed up on that day or the day after, whatever this number is."
         >
           {(id) => (
-            <input
+            <NumberField
               id={id}
-              className="input"
-              type="number"
               min={1}
               max={90}
-              style={{ width: "9ch" }}
               value={t.days}
-              onChange={(e) => setD({ ...d, trigger: { ...t, days: Number(e.target.value) } })}
+              onChange={(value) => setD({ ...d, trigger: { ...t, days: value } })}
             />
           )}
         </Field>
@@ -376,14 +361,14 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
         {() => (
           <div className="row" style={{ flexWrap: "wrap" }}>
             <button
-              className="btn small"
+              className="chip"
               aria-pressed={has("open_tasks")}
               onClick={() => toggleCondition("open_tasks")}
             >
               A task is open
             </button>
             <button
-              className="btn small"
+              className="chip"
               aria-pressed={has("no_focus_session")}
               onClick={() => toggleCondition("no_focus_session")}
             >
@@ -394,18 +379,17 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
       </Field>
       <Field label="Then">
         {(id) => (
-          <select
+          <Select
             id={id}
-            className="select"
             value={a.kind}
-            onChange={(e) => setAction(newAction(e.target.value as Action["kind"]))}
-          >
-            {ACTIONS.filter((x) => allowed.includes(x.kind)).map((x) => (
-              <option key={x.kind} value={x.kind}>
-                {x.label}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setAction(newAction(value as Action["kind"]))}
+            options={[
+              ...ACTIONS.filter((x) => allowed.includes(x.kind)).map((x) => ({
+                value: x.kind,
+                label: x.label,
+              })),
+            ]}
+          />
         )}
       </Field>
       {a.kind === "notify" && (
@@ -439,18 +423,12 @@ function RuleEditor(props: { draft: Draft; operations: Catalogue["operations"]; 
             hint="Runs exactly as saved here, also in quiet mode. Permissions can turn all such actions off."
           >
             {(id) => (
-              <select
+              <Select
                 id={id}
-                className="select"
                 value={a.op}
-                onChange={(e) => setAction({ ...a, op: e.target.value, input: defaultInput(e.target.value) })}
-              >
-                {props.operations.map((o) => (
-                  <option key={o.op} value={o.op}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setAction({ ...a, op: value, input: defaultInput(value) })}
+                options={[...props.operations.map((o) => ({ value: o.op, label: o.label }))]}
+              />
             )}
           </Field>
           <OperationFields action={a} onChange={setAction} />
@@ -551,7 +529,7 @@ export function AutomationsPage() {
                   <div className="record-meta">
                     <span>{triggerText(r.trigger)}</span>
                     <span>{actionText(r.action, operations)}</span>
-                    {r.speak && <span className="chip">Character may speak</span>}
+                    {r.speak && <span className="badge">Character may speak</span>}
                     {r.enabled && r.next_at && <span>Next {formatTime(r.next_at)}</span>}
                     {r.last_run && (
                       <span className="row" style={{ gap: 6 }}>
@@ -561,10 +539,10 @@ export function AutomationsPage() {
                   </div>
                   {r.blocked && r.enabled && (
                     <div className="record-meta">
-                      <span className="chip warning">Waiting</span>
+                      <span className="badge warn">Waiting</span>
                       <span>{r.blocked}</span>
                       <button
-                        className="btn quiet small"
+                        className="btn ghost small"
                         onClick={() => nav.openConfig(r.blocked?.includes("Permissions") ? "C10" : "C09")}
                       >
                         {r.blocked.includes("Permissions") ? "Open Permissions" : "Open Modules"}
@@ -581,14 +559,14 @@ export function AutomationsPage() {
                     <Play aria-hidden /> Run now
                   </button>
                   <button
-                    className="btn quiet small icon"
+                    className="btn ghost small icon"
                     aria-label={`Edit ${r.name}`}
                     onClick={() => setEditing(r)}
                   >
                     <Pencil aria-hidden />
                   </button>
                   <button
-                    className="btn quiet small icon"
+                    className="btn ghost small icon"
                     aria-label={`Delete ${r.name}`}
                     onClick={() => setDeleting(r)}
                   >
@@ -636,10 +614,10 @@ export function AutomationsPage() {
                       <StatusChip run={run} />
                       <span className="record-title">{run.rule_name}</span>
                       <span>{formatTime(run.due_at)}</span>
-                      {run.spoke && <span className="chip">Character spoke</span>}
+                      {run.spoke && <span className="badge">Character spoke</span>}
                     </div>
                     {run.detail && (
-                      <div className="muted selectable" style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>
+                      <div className="secondary selectable" style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>
                         {run.detail}
                       </div>
                     )}

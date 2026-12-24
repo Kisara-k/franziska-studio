@@ -10,6 +10,7 @@ import { onEvent } from "../core/api";
 import type { Presentation } from "./Avatar";
 import { createPerformer, type Performance } from "./behavior/performer";
 import type { Gesture } from "./gestures";
+import { animationsOff } from "../core/appearance";
 import { createOrb, motionAmount, type OrbMotion } from "./orb";
 import { createHitTest } from "./vrm/hit";
 import { createRig, type Rig } from "./vrm/rig";
@@ -374,7 +375,7 @@ export default function VrmAvatar(props: Props) {
       vrm.update(dt);
 
       if (opts.orb) {
-        const motion = motionAmount(opts.orbMotion);
+        const motion = motionAmount(opts.orbMotion, animationsOff());
         // The orb's spring pulls it toward its place above the head as the head moves.
         const head = rig.bone("head");
         const target = orbHome.clone();

@@ -15,10 +15,12 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Stethoscope,
+  SunMoon,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { type ComponentType, createContext, useContext, useEffect, useRef } from "react";
+import { AppearanceSection } from "./AppearanceSection";
 import { CharacterSetup, Personality } from "./CharacterSections";
 import { Models } from "./ModelsSection";
 import { DataBackups, Diagnostics, General } from "./CoreSections";
@@ -28,7 +30,7 @@ import { Shortcuts, Widgets } from "./UtilitySections";
 import { Voice } from "./VoiceSection";
 import { Applications } from "./AppsSection";
 import { Workings } from "./Workings";
-import { Empty } from "../design/ui";
+import { Empty, useIconsOnly } from "../design/ui";
 
 interface Section {
   id: string;
@@ -42,6 +44,7 @@ interface Section {
 
 export const sections: Section[] = [
   { id: "C01", label: "General", icon: Wrench, group: "Application", component: General },
+  { id: "C17", label: "Appearance", icon: SunMoon, group: "Application", component: AppearanceSection },
   { id: "C02", label: "Character Setup", icon: Palette, group: "Character", component: CharacterSetup },
   { id: "C03", label: "Personality", icon: SlidersHorizontal, group: "Character", component: Personality },
   // C13 is reserved; the id says nothing about the order.
@@ -77,6 +80,7 @@ export function ConfigWorkspace(props: {
   onSection: (section: string) => void;
   onOpenMain: (destination: string, item?: string) => void;
 }) {
+  const iconsOnly = useIconsOnly();
   const current = sections.find((s) => s.id === props.section) ?? sections[0];
   const groups = [...new Set(sections.map((s) => s.group))];
   const pane = useRef<HTMLDivElement>(null);
@@ -95,7 +99,7 @@ export function ConfigWorkspace(props: {
 
   return (
     <div className="workspace">
-      <nav className="sidenav" aria-label="Configuration">
+      <nav className="sidenav glide" aria-label="Configuration">
         {groups.map((group) => (
           <div key={group} style={{ display: "contents" }}>
             <div className="group-label">{group}</div>
@@ -107,7 +111,7 @@ export function ConfigWorkspace(props: {
                   className="navitem"
                   aria-current={s.id === current.id ? "page" : undefined}
                   aria-label={s.label}
-                  title={s.label}
+                  title={iconsOnly ? s.label : undefined}
                   onClick={() => props.onSection(s.id)}
                 >
                   <s.icon aria-hidden />
