@@ -51,6 +51,7 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsA
 fastembed = { version = "7.8", default-features = false, features = ["ort-load-dynamic", "fancy-regex"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 agent-kit = { path = "crates/agent-kit" }
+theme-kit = { path = "crates/theme-kit" }
 async-trait = "0.1"
 
 [dev-dependencies]

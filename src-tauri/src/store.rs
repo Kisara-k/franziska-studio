@@ -107,9 +107,12 @@ pub fn verify_database(path: &Path) -> Result<Value, String> {
     }))
 }
 
-/// Writes a consistent copy of the database and the character folder into `dest`, then
+/// The look (theme.rs), which the shared library keeps beside the database.
+const APPEARANCE: &str = "appearance.toml";
+
+/// Writes a consistent copy of the profile's database, character folder and look into `dest`, then
 /// verifies the copy by opening it. Credentials are not part of a backup.
-pub fn backup(conn: &Connection, characters_dir: &Path, dest: &Path) -> Result<Value, String> {
+pub fn backup(conn: &Connection, profile_dir: &Path, dest: &Path) -> Result<Value, String> {
     fs::create_dir_all(dest).map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
     let db_copy = dest.join("franziska.db");
     if db_copy.exists() {
@@ -117,15 +120,21 @@ pub fn backup(conn: &Connection, characters_dir: &Path, dest: &Path) -> Result<V
     }
     conn.execute("VACUUM INTO ?1", [db_copy.to_string_lossy().as_ref()])
         .map_err(|e| format!("backup failed: {e}"))?;
-    copy_dir(characters_dir, &dest.join("characters"))
+    copy_dir(&profile_dir.join("characters"), &dest.join("characters"))
         .map_err(|e| format!("cannot copy character folder: {e}"))?;
+    // Absent until the look is changed for the first time.
+    let look = profile_dir.join(APPEARANCE);
+    if look.exists() {
+        fs::copy(&look, dest.join(APPEARANCE))
+            .map_err(|e| format!("cannot copy the appearance: {e}"))?;
+    }
     let summary = verify_database(&db_copy)?;
     let manifest = json!({
         "created_at": chrono::Utc::now().to_rfc3339(),
         "app_version": env!("CARGO_PKG_VERSION"),
         "summary": summary,
-        "covers": ["database (settings, conversations and all records)", "character folder"],
-        "excludes": ["credentials", "downloaded speech models"],
+        "covers": ["database (settings, conversations and all records)", "character folder", "appearance"],
+        "excludes": ["credentials", "downloaded speech models", "appearance and model presets shared with other applications"],
     });
     fs::write(
         dest.join("manifest.json"),
@@ -146,7 +155,7 @@ pub fn stage_restore(profile_dir: &Path, backup_dir: &Path) -> Result<Value, Str
     Ok(summary)
 }
 
-/// Runs before the database is opened. Replaces the database and character folder with the
+/// Runs before the database is opened. Replaces the database, character folder and look with the
 /// staged backup, keeping the replaced database beside it. Returns the kept file on a restore.
 pub fn apply_pending_restore(profile_dir: &Path) -> Result<Option<PathBuf>, String> {
     let marker = profile_dir.join(PENDING_RESTORE);
@@ -177,6 +186,10 @@ pub fn apply_pending_restore(profile_dir: &Path) -> Result<Option<PathBuf>, Stri
     if source.join("characters").exists() {
         let _ = fs::remove_dir_all(&characters);
         copy_dir(&source.join("characters"), &characters).map_err(|e| e.to_string())?;
+    }
+    if source.join(APPEARANCE).exists() {
+        fs::copy(source.join(APPEARANCE), profile_dir.join(APPEARANCE))
+            .map_err(|e| format!("cannot copy the appearance: {e}"))?;
     }
     Ok(Some(kept))
 }
@@ -247,11 +260,13 @@ mod tests {
             .unwrap();
             fs::create_dir_all(profile.path().join("characters/mine")).unwrap();
             fs::write(profile.path().join("characters/mine/idle.png"), b"x").unwrap();
+            fs::write(profile.path().join(APPEARANCE), "mode = \"light\"").unwrap();
             let target = dest.path().join("b1");
-            let manifest = backup(&conn, &profile.path().join("characters"), &target).unwrap();
+            let manifest = backup(&conn, profile.path(), &target).unwrap();
             assert_eq!(manifest["summary"]["threads"], 1);
             // Change state after the backup.
             conn.execute("DELETE FROM threads", []).unwrap();
+            fs::write(profile.path().join(APPEARANCE), "mode = \"dark\"").unwrap();
             stage_restore(profile.path(), &target).unwrap();
         }
         let kept = apply_pending_restore(profile.path()).unwrap();
@@ -262,6 +277,8 @@ mod tests {
             .unwrap();
         assert_eq!(title, "Kept");
         assert!(profile.path().join("characters/mine/idle.png").exists());
+        let look = fs::read_to_string(profile.path().join(APPEARANCE)).unwrap();
+        assert_eq!(look, "mode = \"light\"");
         // The marker is consumed: a second start restores nothing.
         assert!(apply_pending_restore(profile.path()).unwrap().is_none());
     }

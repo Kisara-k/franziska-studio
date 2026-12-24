@@ -24,6 +24,7 @@ mod shell;
 mod store;
 mod system;
 mod taskbar;
+mod theme;
 mod trace;
 mod voice;
 
@@ -81,6 +82,8 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     agent::model::register();
     extensions::start(&core);
     learn::start(&core);
+    // Follows changes to the look for as long as the application runs.
+    app.manage(theme::watch(&core));
     shell::setup(app, &core, launch::requested(std::env::args()))?;
     Ok(())
 }
@@ -101,17 +104,20 @@ fn quit_without_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 /// The dev and test builds of the owner's applications share a folder of their own, so that
-/// they find each other and never write the personal one's model presets.
+/// they find each other and never write the personal one's model or appearance presets.
 fn share_apart_from_personal(identifier: &str) {
     let development = identifier.ends_with(".dev") || identifier.ends_with(".test");
-    let shared = agent_kit::paths::SHARED_DIR_ENV;
-    if development
-        && std::env::var_os(shared).is_none()
-        && let Some(roaming) = std::env::var_os("APPDATA")
-    {
-        // SAFETY: called first thing in `run`, before any other thread exists.
-        unsafe {
-            std::env::set_var(shared, std::path::Path::new(&roaming).join("Agentic.dev"));
+    let Some(roaming) = std::env::var_os("APPDATA").filter(|_| development) else {
+        return;
+    };
+    let shared = std::path::Path::new(&roaming).join("Agentic.dev");
+    for (name, folder) in [
+        ("AGENTIC_PRESETS_DIR", shared.join("presets")),
+        (agent_kit::paths::SHARED_DIR_ENV, shared),
+    ] {
+        if std::env::var_os(name).is_none() {
+            // SAFETY: called first thing in `run`, before any other thread exists.
+            unsafe { std::env::set_var(name, folder) };
         }
     }
 }

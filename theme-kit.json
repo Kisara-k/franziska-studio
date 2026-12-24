@@ -1,0 +1,15 @@
+{
+  "app": "studio.franziska.desktop",
+  "defaults": {
+    "mode": "dark",
+    "accent": "#5fe0a8",
+    "surface": "#2f6f5a",
+    "radius": 8,
+    "field_corners": 5,
+    "button_corners": "linked",
+    "panel_border": 0,
+    "field_border": 40,
+    "button_border": 0,
+    "light": { "seeds": { "accent": "#1d8a5f" } }
+  }
+}

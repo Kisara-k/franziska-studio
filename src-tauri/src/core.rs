@@ -60,6 +60,8 @@ type Emitter = Box<dyn Fn(&str, &Value) + Send + Sync>;
 
 pub struct Core {
     pub profile: Profile,
+    /// The look of every window. See `theme`.
+    pub theme: Arc<theme_kit::Store>,
     db: Mutex<Connection>,
     emitter: Emitter,
     pub turns: Mutex<HashMap<String, ActiveTurn>>,
@@ -91,6 +93,7 @@ pub struct Core {
 impl Core {
     pub fn new(profile: Profile, db: Connection, emitter: Emitter) -> Arc<Core> {
         Arc::new(Core {
+            theme: Arc::new(crate::theme::open(&profile)),
             profile,
             db: Mutex::new(db),
             emitter,

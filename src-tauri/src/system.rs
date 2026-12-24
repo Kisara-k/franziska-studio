@@ -63,7 +63,7 @@ fn op_backup_create(core: &Arc<Core>, input: Value) -> OpResult {
         chrono::Local::now().format("%Y%m%d-%H%M%S")
     );
     let dest = base.join(name);
-    let manifest = store::backup(&core.db(), &core.profile.characters_dir(), &dest)
+    let manifest = store::backup(&core.db(), &core.profile.dir, &dest)
         .map_err(|e| OpError::new("backup_failed", e))?;
     core.emit("backup.changed", json!({}));
     Ok(json!({ "path": dest.to_string_lossy(), "manifest": manifest }))

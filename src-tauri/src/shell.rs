@@ -3,7 +3,7 @@
 
 use crate::core::Core;
 use crate::launch::Launch;
-use crate::{character, ops, settings};
+use crate::{character, ops, settings, theme};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,9 +16,6 @@ pub const CHARACTER: &str = "character";
 pub const CONFIG: &str = "config";
 
 const CHARACTER_SIZE: (f64, f64) = (260.0, 380.0);
-
-/// The window background before the page paints, the theme's `--bg`.
-const BACKGROUND: tauri::window::Color = tauri::window::Color(13, 20, 17, 255);
 
 /// Shows or hides a window together with its web view. Every show and hide goes through here:
 /// hiding a window alone (Tauri 2.13, wry 0.58) leaves WebView2 believing it is on screen, so
@@ -97,18 +94,17 @@ fn show_config(app: &AppHandle, request: &Value) {
         .try_state::<Arc<Core>>()
         .map(|core| profile_suffix(&core.profile.name))
         .unwrap_or_default();
-    let created =
+    let window =
         tauri::WebviewWindowBuilder::new(app, CONFIG, tauri::WebviewUrl::App("index.html".into()))
             .title(format!("Franziska Studio{suffix}"))
             .inner_size(1000.0, 720.0)
             .min_inner_size(640.0, 480.0)
             .decorations(false)
-            .background_color(BACKGROUND)
             .initialization_script(format!("window.__FRANZISKA_OPEN__ = {request};"))
-            .visible(false)
-            .build();
-    match created {
+            .visible(false);
+    match theme::prepare(app, window, false).build() {
         Ok(window) => {
+            theme::dress(&window);
             crate::taskbar::mark_studio(&window, &app.config().identifier);
             bring_forward(&window);
         }
@@ -145,6 +141,7 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
                 .body(payload["body"].as_str().unwrap_or(""))
                 .show();
         }
+        "theme.changed" => dress_full_windows(app),
         "character.changed" => apply_character(app, payload),
         "surface.changed" => apply_surface(
             app,
@@ -172,6 +169,15 @@ pub fn on_event(app: &AppHandle, topic: &str, payload: &Value) {
             }
         }
         _ => {}
+    }
+}
+
+/// The small windows have no background of their own, so only the two full ones follow the look.
+fn dress_full_windows(app: &AppHandle) {
+    for label in [MAIN, CONFIG] {
+        if let Some(window) = app.get_webview_window(label) {
+            theme::dress(&window);
+        }
     }
 }
 
@@ -371,6 +377,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
                 app.exit(0);
             }
         }
+        (MAIN | CONFIG, WindowEvent::ThemeChanged(_)) => dress_full_windows(app),
         // A place on another window is that window's, not one to come back to.
         (CHARACTER, WindowEvent::Moved(position)) if !crate::perch::active() => {
             remember_position(app, *position)
@@ -428,11 +435,16 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>, launch: Launch) -> tauri::R
         .minimizable(false)
         .build()
         .map(|window| set_shown(&window, false))?;
-    if let Some(window) = app.get_webview_window(MAIN) {
-        // Made hidden, but its page starts out as shown.
-        set_shown(&window, false);
-        let _ = window.set_title(&format!("Franziska{suffix}"));
-    }
+    // The main window is described in the configuration file but made here, so that its page
+    // starts with the look.
+    let main = app.config().app.windows.iter().find(|w| w.label == MAIN);
+    let main = main.expect("tauri.conf.json describes the main window");
+    let main = tauri::WebviewWindowBuilder::from_config(&handle, main)?
+        .title(format!("Franziska{suffix}"));
+    let main = theme::prepare(&handle, main, false).build()?;
+    theme::dress(&main);
+    // Made hidden, but its page starts out as shown.
+    set_shown(&main, false);
     let show_at_start = settings::get(core, "general")
         .ok()
         .and_then(|g| g["show_window_on_start"].as_bool())
@@ -537,7 +549,7 @@ fn small_window<'a>(
     label: &str,
     (width, height): (f64, f64),
 ) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
-    crate::taskbar::small_window(
+    let window =
         tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("index.html".into()))
             .title("Franziska")
             .inner_size(width, height)
@@ -546,8 +558,8 @@ fn small_window<'a>(
             .shadow(false)
             .always_on_top(true)
             .resizable(false)
-            .visible(false),
-    )
+            .visible(false);
+    crate::taskbar::small_window(theme::prepare(app, window, true))
 }
 
 /// The module a lightweight surface belongs to; most belong to none and are always allowed.

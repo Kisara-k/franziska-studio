@@ -201,6 +201,7 @@ mod tests {
     fn every_operation_prefix_is_under_a_module_or_listed_as_always_available() {
         const ALWAYS: &[&str] = &[
             "settings",
+            "theme",
             "modules",
             "thread",
             "conversation",
