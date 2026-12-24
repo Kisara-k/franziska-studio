@@ -169,7 +169,7 @@ export function QuickSurface() {
           )}
         </div>
       )}
-      {error && <div className="hint">{error}</div>}
+      {error && <div className="hint problem">{error}</div>}
     </Frame>
   );
 }

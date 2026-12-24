@@ -210,7 +210,7 @@ function ReplyDetail({ summary }: { summary: ReplySummary }) {
     };
   }, [summary.message_id, summary.status, summary.operations]);
 
-  if (error) return <p className="hint workings-detail">{error}</p>;
+  if (error) return <p className="hint problem workings-detail">{error}</p>;
   if (!trace) return null;
   return (
     <div className="workings-detail">

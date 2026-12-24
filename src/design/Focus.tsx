@@ -57,7 +57,7 @@ export function FocusControls(props: { compact?: boolean }) {
           <Square aria-hidden /> {!props.compact && "Stop"}
         </button>
       </div>
-      {error && <div className="hint">{error}</div>}
+      {error && <div className="hint problem">{error}</div>}
     </div>
   );
 }
@@ -110,7 +110,7 @@ export function FocusCard(props: { tasks?: Task[]; defaultTaskId?: string | null
           <Play aria-hidden /> Start
         </button>
       </div>
-      {error && <div className="hint">{error}</div>}
+      {error && <div className="hint problem">{error}</div>}
     </div>
   );
 }
