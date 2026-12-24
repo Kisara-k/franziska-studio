@@ -51,13 +51,14 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-/// Shows the window a later launch asked for, while the application is already running. That
+/// Does what a later launch asked for, while the application is already running. That
 /// request arrives on the main thread, where a window must not be created, so Studio is asked
 /// for through the same operation as a link to it.
 pub fn open(app: &AppHandle, launch: Launch) {
     match launch {
         Launch::Agent => show_main(app),
         Launch::Studio => run_op(app, "shell.open", studio_request()),
+        Launch::Quit => app.exit(0),
     }
 }
 
@@ -440,7 +441,8 @@ pub fn setup(app: &mut tauri::App, core: &Arc<Core>, launch: Launch) -> tauri::R
         // Started for Studio: the agent window stays away until it is asked for.
         Launch::Studio => show_config(&handle, &studio_request()),
         Launch::Agent if show_at_start => show_main(&handle),
-        Launch::Agent => {}
+        // Quit has already ended this process, before any window (`lib.rs`).
+        Launch::Agent | Launch::Quit => {}
     }
 
     let open = MenuItem::with_id(app, "open", "Open Franziska", true, None::<&str>)?;

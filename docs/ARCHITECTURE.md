@@ -100,7 +100,9 @@ patterns are reused across the main workspace, the configuration workspace and t
   code: it starts the host beside it with `--studio` and ends (`studio_launcher.rs`). `launch.rs`
   reads the request, at startup from the host's own arguments and later from the arguments the
   single-instance plugin forwards from a second launch. Started for Studio, the host shows only
-  Studio; a later launch brings its window forward (`shell::open`). Both executables come from one
+  Studio; a later launch brings its window forward (`shell::open`). `franziska.exe --quit` ends
+  the running application as the tray's Quit does; with none running it ends at once, before the
+  profile is touched. Both executables come from one
   crate, so nothing is built or styled twice.
 - **A hidden window does not draw.** Every show and hide goes through `shell::set_shown`, which
   switches the web view with its window; the page is then `document.hidden`, gets no frames and has

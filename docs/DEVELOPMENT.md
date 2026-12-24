@@ -532,6 +532,9 @@ procedures are always sufficient; tools only automate them and are not stored in
   src-tauri\target\debug\franziska.exe --studio
   ```
 
+  The same with `--quit` ends it as the tray's Quit does; with none running, the command ends at
+  once with exit code 0. The command does not wait for the running application to be gone.
+
   To start a dev build in Studio alone, pass the flag through: `pnpm app:dev -- -- --studio`. The
   launcher itself is built by `cargo build --manifest-path src-tauri/Cargo.toml --bin
   franziska-studio` (this rebuilds the library with the personal configuration, so the next

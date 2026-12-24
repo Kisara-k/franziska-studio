@@ -85,6 +85,21 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Ends a process started only to quit a running application when none was running. Plugins are
+/// set up in the order they are added and before any window exists, so right after the
+/// single-instance plugin, which has by then handed the request to a running application and
+/// ended this process, nothing has been started or opened yet.
+fn quit_without_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("quit-without-instance")
+        .setup(|_, _| {
+            if launch::requested(std::env::args()) == launch::Launch::Quit {
+                std::process::exit(0);
+            }
+            Ok(())
+        })
+        .build()
+}
+
 /// The dev and test builds of the owner's applications share a folder of their own, so that
 /// they find each other and never write the personal one's model presets.
 fn share_apart_from_personal(identifier: &str) {
@@ -107,10 +122,11 @@ pub fn run() {
     share_apart_from_personal(&context.config().identifier);
     tauri::Builder::default()
         // Must be the first plugin: a second launch in the same profile ends at once and this
-        // instance shows the window that launch asked for.
+        // instance does what that launch asked for.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             shell::open(app, launch::requested(args));
         }))
+        .plugin(quit_without_instance())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())

@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-22
+updated: 2026-12-24
 branch: main
-history: [2026-12-22-live-walk-with-endroll-and-envoy, 2026-12-22-endroll-over-the-shared-connection, 2026-12-22-live-walk-with-engram, 2026-12-22-models-through-the-shared-library, 2026-12-22-applications-over-the-shared-connection, 2026-12-22-other-applications, 2026-12-15-endroll-integration-asked-for, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
+history: [2026-12-24-hidden-windows-kept-drawing, 2026-12-22-live-walk-with-endroll-and-envoy, 2026-12-22-endroll-over-the-shared-connection, 2026-12-22-live-walk-with-engram, 2026-12-22-models-through-the-shared-library, 2026-12-22-applications-over-the-shared-connection, 2026-12-22-other-applications, 2026-12-15-endroll-integration-asked-for, 2026-12-11-mood-tracking-removed, 2026-12-11-memory-history-by-triggers, 2026-12-10-franziska-and-studio-start-separately, 2026-12-10-personal-use-open-workings, 2026-12-10-history-of-memory, 2026-12-07-conventional-commit-history, 2026-12-02-built-in-character-from-a-sprite-sheet, 2026-12-02-character-behavior-apart-from-rendering, 2026-12-02-who-set-an-idea-aside, 2026-12-02-reference-comparison, 2026-12-02-memory-section-and-rule-operations]
 plan: docs/PLAN.md
 ---
 
@@ -215,6 +215,11 @@ was built and set aside; see [DEFERRED.md](DEFERRED.md).
   `journal.write` live (the model did not try it again; a test covers it).
 
 ## Working tree
+- [2026-12-24] Hidden windows no longer draw (`shell::set_shown`,
+  [record](history/records/2026-12-24-hidden-windows-kept-drawing.md)) and `franziska.exe --quit` ends the running application.
+  [not verified] Both in the running app: idle use with windows hidden, each window drawing again
+  when shown, and `--quit` with and without a running instance. [open] A minimized window is not
+  covered.
 - M19 is merged into `main`; its worktree and branch are removed.
 - [verified, 2026-12-10] The small windows no longer show in Alt+Tab (`taskbar.rs`, an owner
   window). Checked in the test-profile build with `scripts/visible-windows.ps1`: the character,
