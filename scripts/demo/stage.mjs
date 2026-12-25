@@ -38,11 +38,6 @@ function takeName() {
     if (inside) {
       const look = window.parent.document.getElementById("theme-kit-css");
       if (look) root.prepend(look.cloneNode(true));
-      // Her speech bubble is drawn behind her, which hides its words (a fault of the
-      // application, seen 2026-12-25). Remove this once the application puts it in front.
-      const front = document.createElement("style");
-      front.textContent = ".bubble { z-index: 1; }";
-      root.append(front);
       root.dataset.theme = window.parent.document.documentElement.dataset.theme;
     }
     if (seeThrough) root.dataset.seeThrough = "";

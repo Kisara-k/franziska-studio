@@ -151,11 +151,6 @@ export function CharacterWindow() {
         if (next >= 0.6 && next <= 2) void op("character.set_scale", { scale: next });
       }}
     >
-      {tail && (
-        <div className="bubble" role="status">
-          {tail}
-        </div>
-      )}
       <div className="character-figure" title="Double-click to talk, drag to move, scroll to resize">
         <Avatar
           pack={character.pack}
@@ -180,6 +175,12 @@ export function CharacterWindow() {
           }}
         />
       </div>
+      {/* After the figure: its shadow is a filter, which draws it over whatever comes before it. */}
+      {tail && (
+        <div className="bubble" role="status">
+          {tail}
+        </div>
+      )}
       <div className="character-controls">
         <CharacterExtras />
         <button
