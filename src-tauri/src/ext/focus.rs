@@ -212,10 +212,10 @@ pub fn complete_due(core: &Core, at: DateTime<Utc>) -> Result<Vec<String>, OpErr
                 (&id, stretch, &ends_at),
             )?;
             if updated == 1 {
-                let minutes = planned_ms / 60_000;
+                let length = super::duration_text(planned_ms / 60_000);
                 let body = match &task {
-                    Some(title) => format!("{minutes} minutes on {title}."),
-                    None => format!("{minutes} minutes."),
+                    Some(title) => format!("{length} on {title}."),
+                    None => format!("{length}."),
                 };
                 let occurrence = format!("focus:{id}:{revision}");
                 if let Some(notice) = notifications::record(

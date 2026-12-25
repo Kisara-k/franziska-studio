@@ -3,7 +3,7 @@
 //! the task list; planning only sets their planned day and time. Commitments are never
 //! changed silently: the character's plan changes are proposals that need approval.
 
-use super::{focus, tasks};
+use super::{duration_text, focus, tasks};
 use crate::core::{Core, OpError, OpResult, new_id, now, parse};
 use crate::ops::{OpDef, Risk};
 use crate::settings;
@@ -346,11 +346,8 @@ fn op_next(core: &Arc<Core>, _input: Value) -> OpResult {
     next(core)
 }
 
-pub fn summary_for_prompt(core: &Core) -> String {
-    let today = Local::now().format("%Y-%m-%d").to_string();
-    let Ok(plan) = day(core, &today) else {
-        return String::new();
-    };
+/// A day's plan in one line: how many tasks, how much time is left, and the commitments.
+pub fn summary(plan: &Value) -> String {
     let events: Vec<String> = plan["events"]
         .as_array()
         .into_iter()
@@ -364,23 +361,42 @@ pub fn summary_for_prompt(core: &Core) -> String {
             )
         })
         .collect();
-    let open: Vec<&Value> = plan["planned"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|t| t["status"] == "open")
-        .collect();
-    let mut out = format!(
-        "Today's plan: {} tasks planned, {} minutes free of {}. Commitments: {}.",
-        open.len(),
-        plan["free_minutes"],
-        plan["available_minutes"],
+    let open = open_planned(plan).len();
+    let free = plan["free_minutes"].as_i64().unwrap_or(0);
+    format!(
+        "Today's plan: {open} {} planned, {} of {}. Commitments: {}.",
+        if open == 1 { "task" } else { "tasks" },
+        if free < 0 {
+            format!("over by {}", duration_text(-free))
+        } else {
+            format!("{} free", duration_text(free))
+        },
+        duration_text(plan["available_minutes"].as_i64().unwrap_or(0)),
         if events.is_empty() {
             "none".to_string()
         } else {
             events.join(", ")
         }
-    );
+    )
+}
+
+fn open_planned(plan: &Value) -> Vec<&Value> {
+    plan["planned"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|t| t["status"] == "open")
+        .collect()
+}
+
+/// The summary and the planned tasks with their ids, for the character only.
+pub fn summary_for_prompt(core: &Core) -> String {
+    let today = Local::now().format("%Y-%m-%d").to_string();
+    let Ok(plan) = day(core, &today) else {
+        return String::new();
+    };
+    let open = open_planned(&plan);
+    let mut out = summary(&plan);
     // Named, so that a lighter day can be proposed without first asking what is planned.
     if !open.is_empty() {
         out.push_str("\nPlanned for today:");

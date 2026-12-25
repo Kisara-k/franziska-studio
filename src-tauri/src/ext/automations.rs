@@ -506,9 +506,9 @@ fn clock_text(text: &str) -> String {
 /// while their module is on, and nothing is stated that is not a record.
 pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
     let personal_on = module_enabled(core, "personal");
-    let plan = super::planner::summary_for_prompt(core);
     let local = at.with_timezone(&Local);
     let today = local.format("%Y-%m-%d").to_string();
+    let plan = super::planner::day(core, &today);
     let mut lines = Vec::new();
     let conn = core.db();
     {
@@ -539,8 +539,8 @@ pub fn overview(core: &Core, at: DateTime<Utc>) -> String {
             ),
         });
     }
-    if !plan.is_empty() {
-        lines.push(plan);
+    if let Ok(plan) = &plan {
+        lines.push(super::planner::summary(plan));
     }
     {
         let day_end =
@@ -697,8 +697,8 @@ fn perform(core: &Arc<Core>, rule: &Rule, due: &Due, at: DateTime<Utc>) -> Outco
             )
         }
         Action::BreakSuggestion => {
-            let minutes = due.extra.parse::<i64>().unwrap_or(0);
-            let text = format!("You have been at it for about {minutes} minutes.");
+            let length = super::duration_text(due.extra.parse().unwrap_or(0));
+            let text = format!("You have been at it for about {length}.");
             done(
                 "Time for a break?",
                 text.clone(),

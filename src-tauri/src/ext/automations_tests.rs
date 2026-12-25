@@ -359,6 +359,44 @@ fn the_overview_states_only_records_of_modules_that_are_on() {
 }
 
 #[test]
+fn the_briefing_is_written_for_the_person_and_the_character_still_gets_the_ids() {
+    let (core, _, _dir) = core();
+    let today = Local::now().format("%Y-%m-%d").to_string();
+    let task = execute(
+        &core,
+        "task.create",
+        json!({ "title": "Write the outline", "planned_date": today, "estimate_minutes": 215 }),
+    )
+    .unwrap();
+    let id = task["id"].as_str().unwrap();
+    let text = overview(&core, Utc::now());
+    assert!(!text.contains(id) && !text.contains("(id"), "{text}");
+    // The task is named once.
+    assert_eq!(text.matches("Write the outline").count(), 1, "{text}");
+    assert!(
+        text.contains("1 task planned, 5 h 25 min free of 9 h."),
+        "{text}"
+    );
+    let context = crate::ext::context(&core).join("\n");
+    assert!(
+        context.contains(&format!("- Write the outline (id {id})")),
+        "{context}"
+    );
+    // More planned than the day has.
+    execute(
+        &core,
+        "task.create",
+        json!({ "title": "Tax", "planned_date": today, "estimate_minutes": 385 }),
+    )
+    .unwrap();
+    let text = overview(&core, Utc::now());
+    assert!(
+        text.contains("2 tasks planned, over by 1 h of 9 h."),
+        "{text}"
+    );
+}
+
+#[test]
 fn the_character_speaks_only_when_the_rule_and_initiative_allow_it() {
     let (core, _, _dir) = core();
     stub(&core, "Good morning");
@@ -513,7 +551,7 @@ fn a_break_is_suggested_once_per_long_stretch_and_needs_permission() {
             |r| r.get(0),
         )
         .unwrap();
-    assert!(body.contains("about 100 minutes"), "{body}");
+    assert!(body.contains("about 1 h 40 min"), "{body}");
 }
 
 #[test]

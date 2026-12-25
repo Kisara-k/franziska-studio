@@ -34,6 +34,15 @@ pub fn ops() -> Vec<OpDef> {
     all
 }
 
+/// A length of time as the pages write it (`minutesText` in `src/core/ext.ts`).
+pub fn duration_text(minutes: i64) -> String {
+    match (minutes / 60, minutes % 60) {
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m} min"),
+    }
+}
+
 /// Current state for the character's context, so that what it says about the application
 /// matches what is true.
 pub fn context(core: &Core) -> Vec<String> {
