@@ -484,6 +484,9 @@ fn failure(app: &App, error: &connect::Error, sent: bool) -> OpError {
     }
 }
 
+/// How the character is named in the history of the applications it works with.
+const CALLER: &str = "Franziska";
+
 /// The connection to a running application, which is started first when it is closed.
 /// Nothing has been sent yet, so a connection lost here is tried once more.
 fn connection(
@@ -500,10 +503,10 @@ fn connection(
     {
         return Ok(client.clone());
     }
-    let client = match tauri::async_runtime::block_on(AppClient::connect(&registration)) {
+    let client = match tauri::async_runtime::block_on(AppClient::connect(&registration, CALLER)) {
         Err(connect::Error::Disconnected) => {
             registration = starter.ensure_running(&apps, &name, exe)?;
-            tauri::async_runtime::block_on(AppClient::connect(&registration))?
+            tauri::async_runtime::block_on(AppClient::connect(&registration, CALLER))?
         }
         other => other?,
     };

@@ -120,6 +120,7 @@ impl ToolHost for Host {
         ToolResult {
             content: result.to_string(),
             is_error: failed,
+            images: Vec::new(),
         }
     }
 }
