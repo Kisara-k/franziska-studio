@@ -18,6 +18,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/006_chat_modes.sql"),
     include_str!("../migrations/007_automations.sql"),
     include_str!("../migrations/008_history.sql"),
+    include_str!("../migrations/009_profile_due.sql"),
 ];
 
 pub fn open(path: &Path) -> Result<Connection, String> {

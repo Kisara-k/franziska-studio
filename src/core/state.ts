@@ -173,6 +173,8 @@ export interface LearningStatus {
   waiting: number;
   /** Typed journal entries not read yet, or changed since; 0 while Personal is off. */
   waiting_entries: number;
+  /** The profile was dropped or cleared, and something is remembered to write it again from. */
+  waiting_profile: boolean;
   idle_minutes: number;
   search_model: {
     installed: boolean;

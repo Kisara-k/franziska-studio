@@ -327,7 +327,10 @@ fn op_update(core: &Arc<Core>, input: Value) -> OpResult {
     )?;
     reindex(&conn, &input.id)?;
     drop(conn);
-    forget_from_profile(core);
+    // Confirming an item or changing its kind takes nothing back that the profile may say.
+    if corrected {
+        forget_from_profile(core);
+    }
     core.emit("memory.changed", json!({ "id": input.id }));
     get(&core.db(), &input.id)
 }
@@ -572,7 +575,7 @@ pub fn profile(conn: &Connection) -> Result<Option<Value>, OpError> {
 pub fn set_profile(conn: &Connection, content: &str, by_user: bool) -> Result<bool, OpError> {
     let content = content.trim();
     if content.is_empty() {
-        conn.execute("DELETE FROM memory_profile WHERE id = 1", [])?;
+        drop_profile(conn, "id = 1")?;
         return Ok(true);
     }
     let changed = conn.execute(
@@ -582,16 +585,41 @@ pub fn set_profile(conn: &Connection, content: &str, by_user: bool) -> Result<bo
          WHERE ?2 = 1 OR memory_profile.edited_by_user = 0",
         (content, by_user, now()),
     )?;
+    profile_settled(conn)?;
     Ok(changed == 1)
 }
 
+/// Deletes the profile, and notes that background learning is to write it again.
+fn drop_profile(conn: &Connection, which: &str) -> rusqlite::Result<()> {
+    if conn.execute(&format!("DELETE FROM memory_profile WHERE {which}"), [])? > 0 {
+        conn.execute(
+            "INSERT OR IGNORE INTO memory_profile_due(id) VALUES (1)",
+            [],
+        )?;
+    }
+    Ok(())
+}
+
+/// Whether a profile was dropped or cleared and not written again yet.
+pub fn profile_due(conn: &Connection) -> bool {
+    conn.query_row("SELECT count(*) FROM memory_profile_due", [], |r| {
+        r.get::<_, i64>(0)
+    })
+    .is_ok_and(|n| n > 0)
+}
+
+/// Nothing is to be written any more: there is a profile, or none could be made.
+pub fn profile_settled(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM memory_profile_due", [])?;
+    Ok(())
+}
+
 /// After something was removed, corrected or excluded, the profile the application wrote
-/// may still say it. It is dropped and written again from what is left the next time
-/// background learning runs. A profile the user wrote is theirs and stays.
+/// may still say it, in words of its own that no comparison finds reliably. It is dropped
+/// at once, and background learning writes it again from what is left (`learn::write_profile`).
+/// A profile the user wrote is theirs and stays.
 fn forget_from_profile(core: &Core) {
-    let _ = core
-        .db()
-        .execute("DELETE FROM memory_profile WHERE edited_by_user = 0", []);
+    let _ = drop_profile(&core.db(), "edited_by_user = 0");
 }
 
 fn op_profile(core: &Arc<Core>, _input: Value) -> OpResult {
@@ -640,6 +668,13 @@ pub fn supersede(
     }
     core.emit("memory.changed", json!({ "id": new_id }));
     Ok(new)
+}
+
+/// When anything remembered last changed, removals and corrections included.
+pub fn changed_at(conn: &Connection) -> Option<String> {
+    conn.query_row("SELECT max(updated_at) FROM memories", [], |r| r.get(0))
+        .ok()
+        .flatten()
 }
 
 /// Every active item, newest first, for ranking.

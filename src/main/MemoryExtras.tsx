@@ -22,6 +22,7 @@ export function originLabel(origin: string): string {
 
 export function ProfileSection() {
   const profile = useQuery<Profile | null>("memory.profile", null, ["memory.changed"]).data;
+  const learning = useLearningStatus().data;
   const [editing, setEditing] = useState(false);
   return (
     <section className="section">
@@ -43,6 +44,12 @@ export function ProfileSection() {
             Updated {formatTime(profile.updated_at)}. It accompanies every message.
           </p>
         </>
+      ) : learning?.enabled && learning.waiting_profile ? (
+        <p className="hint">
+          There is no profile right now. Correcting or removing a memory clears it, so that the old wording is
+          not used again. Background learning writes it again from what is remembered now; Learn now does it
+          at once.
+        </p>
       ) : (
         <p className="hint">
           A few sentences about who you are that accompany every message. Background learning writes it once
@@ -129,7 +136,9 @@ export function LearningSection() {
           {status.enabled && (
             <button
               className="btn small"
-              disabled={status.running || (waiting.length === 0 && !status.stopped)}
+              disabled={
+                status.running || (waiting.length === 0 && !status.waiting_profile && !status.stopped)
+              }
               onClick={() => {
                 setError(null);
                 op("memory.learn_now").catch((e) => setError(errorText(e)));
@@ -144,7 +153,11 @@ export function LearningSection() {
         <span className={`badge ${status.stopped ? "danger" : status.enabled ? "good" : ""}`}>{state}</span>
         {status.enabled && (
           <span>
-            {waiting.length === 0 ? "Nothing new to read" : `Something new in ${waiting.join(" and ")}`}
+            {waiting.length > 0
+              ? `Something new in ${waiting.join(" and ")}`
+              : status.waiting_profile
+                ? "The profile is to be written again"
+                : "Nothing new to read"}
           </span>
         )}
         {status.last_run_at && <span>Last run {formatTime(status.last_run_at)}</span>}

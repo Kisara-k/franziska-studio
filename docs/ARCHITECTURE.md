@@ -223,7 +223,9 @@ chat, and nothing new while Personal is off). An item records its source, a chat
 or an entry (`source_journal`), and deleting the source removes every item learned from it. An item
 about one particular day carries that day (`concerns_on`): it is in the prompt from two days before
 to two days after, and the follow-up rule raises it once (`raised_at`). The profile is written from
-chats only. The character reads the journal of a period through `journal.read`, bounded and under
+chats, never from a journal entry. Correcting, removing or excluding a memory drops the one the
+application wrote; once memory has been left alone for as long as a chat, a run writes it again from
+the confirmed items alone (`learn::write_profile`). The character reads the journal of a period through `journal.read`, bounded and under
 the same reading guard as memory search. Decisions:
 [chat memory modes](history/records/2026-12-01-chat-memory-modes.md),
 [layered memory](history/records/2026-12-01-layered-memory.md),

@@ -34,7 +34,7 @@ export function migrate(db, root) {
 }
 
 const TABLES =
-  "op_log rule_runs rules embeddings memory_watermarks memory_profile memory_fts message_fts memories exclusions topics messages threads focus_sessions reminders notifications tasks events shortcuts habit_logs habits journal goals outcomes activity settings history";
+  "op_log rule_runs rules embeddings memory_watermarks memory_profile memory_profile_due memory_fts message_fts memories exclusions topics messages threads focus_sessions reminders notifications tasks events shortcuts habit_logs habits journal goals outcomes activity settings history";
 
 /** Puts the profile back to the same starting point. */
 export function seed(db) {

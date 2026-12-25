@@ -17,6 +17,7 @@ use crate::ops::{OpDef, Risk};
 use crate::{conversation, jobs, recall};
 use agent_kit::models::{AnswerRequest, Error as ModelError, Message, Role};
 use chrono::{DateTime, Duration, SecondsFormat, Utc};
+use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -56,6 +57,7 @@ pub struct Stats {
     pub updated: usize,
     pub skipped: usize,
     pub requests: usize,
+    pub profile: bool,
 }
 
 fn ts(at: DateTime<Utc>) -> String {
@@ -144,6 +146,11 @@ const FORMAT: &str = "Reply with JSON only, in this form:
 - Do not add what is already remembered.
 - profile is at most 80 words describing who the user is, written from everything remembered including the new items. Write it when there is no current profile and something is remembered, or when the new items change it; otherwise leave it empty to keep the current profile.";
 
+const PROFILE: &str = "You write the short profile an assistant keeps about one person, the user. You are given everything that is remembered about them. Write at most 80 words describing who the user is, using only these items; never guess or add anything.
+
+Reply with JSON only, in this form:
+{\"profile\":\"A few sentences about the user.\"}";
+
 #[derive(Deserialize)]
 struct Proposal {
     #[serde(default)]
@@ -209,6 +216,8 @@ fn parse_proposal(text: &str) -> Result<Proposal, String> {
 /// remembered items it was shown (only those may be replaced).
 struct Proposed {
     proposal: Proposal,
+    /// `memory::changed_at` when the model was asked.
+    memory_at: Option<String>,
     known_ids: Vec<String>,
     said: String,
 }
@@ -224,6 +233,7 @@ async fn propose(
     said: String,
     cancel: &CancellationToken,
 ) -> Result<Proposed, ModelError> {
+    let memory_at = memory::changed_at(&core.db());
     let known = recall::memories(core, &said, 20).unwrap_or_default();
     let known_ids: Vec<String> = known
         .iter()
@@ -250,35 +260,47 @@ async fn propose(
         .flatten()
         .map(|p| p["content"].as_str().unwrap_or("").to_string())
         .unwrap_or_default();
+    let content = format!(
+        "Already remembered:\n{remembered}\n\nCurrent profile:\n{}\n\n{also}{heading}:\n{said}",
+        if profile.is_empty() {
+            "(none)"
+        } else {
+            &profile
+        }
+    );
+    Ok(Proposed {
+        proposal: ask(model, instructions, content, form(), cancel).await?,
+        memory_at,
+        known_ids,
+        said,
+    })
+}
+
+/// One request, answered in the given form.
+async fn ask(
+    model: &Arc<dyn Model>,
+    instructions: &str,
+    content: String,
+    schema: Value,
+    cancel: &CancellationToken,
+) -> Result<Proposal, ModelError> {
     let request = AnswerRequest {
         system: instructions.to_string(),
         messages: vec![Message {
             role: Role::User,
-            content: format!(
-                "Already remembered:\n{remembered}\n\nCurrent profile:\n{}\n\n{also}{heading}:\n{said}",
-                if profile.is_empty() {
-                    "(none)"
-                } else {
-                    &profile
-                }
-            ),
+            content,
         }],
-        schema: Some(form()),
+        schema: Some(schema),
         cancel: cancel.clone(),
         ..AnswerRequest::default()
     };
     let answer = model.answer(model::REMEMBER, request).await?;
-    let proposal = match answer.structured {
+    match answer.structured {
         Some(value) => serde_json::from_value(value)
             .map_err(|e| format!("The model's answer was not the expected JSON: {e}")),
         None => parse_proposal(&answer.text),
     }
-    .map_err(ModelError::Provider)?;
-    Ok(Proposed {
-        proposal,
-        known_ids,
-        said,
-    })
+    .map_err(ModelError::Provider)
 }
 
 /// Stores what was proposed, through the same checks as every other memory, and the
@@ -286,9 +308,19 @@ async fn propose(
 fn apply(core: &Arc<Core>, proposed: Proposed, source: Source, stats: &mut Stats) {
     let Proposed {
         proposal,
+        memory_at,
         known_ids,
         said,
     } = proposed;
+    // Reading a journal entry never changes the profile. Seen live: after one entry
+    // the model replaced it with a sentence about that entry.
+    if matches!(source, Source::Chat(_)) {
+        let conn = core.db();
+        // It may say what the user corrected or removed while the model was thinking.
+        if memory::changed_at(&conn) == memory_at {
+            stats.profile |= keep_profile(&conn, &proposal.profile);
+        }
+    }
     for item in proposal.items {
         // Grounded in what the user said in this batch, or not stored: the model is given
         // existing memories too and must not turn them, or anything it made up, into new ones.
@@ -326,22 +358,78 @@ fn apply(core: &Arc<Core>, proposed: Proposed, source: Source, stats: &mut Stats
             Err(_) => stats.skipped += 1,
         }
     }
-    // The profile is written from conversations only. Seen live: after one journal entry
-    // the model replaced it with a sentence about that entry.
-    if matches!(source, Source::Entry(_)) {
-        return;
-    }
-    let conn = core.db();
-    let text = proposal.profile.trim();
-    let excluded = memory::excluded_subjects(&conn).unwrap_or_default();
-    if !text.is_empty()
+}
+
+/// Stores a profile the model wrote, unless it is empty, too long or about something excluded.
+fn keep_profile(conn: &Connection, text: &str) -> bool {
+    let text = text.trim();
+    let excluded = memory::excluded_subjects(conn).unwrap_or_default();
+    !text.is_empty()
         && text.chars().count() <= PROFILE_CHARS
         && !excluded
             .iter()
             .any(|subject| memory::similarity(text, subject) >= 0.6)
-    {
-        let _ = memory::set_profile(&conn, text, false);
+        && memory::set_profile(conn, text, false).unwrap_or(false)
+}
+
+/// What a profile that is due again is written from: what is remembered and certain, newest first,
+/// once nothing about it changed since `idle` ago. A guess does not say who the user is.
+fn profile_sources(core: &Core, at: DateTime<Utc>, idle: Duration) -> Option<(String, String)> {
+    let conn = core.db();
+    if !memory::profile_due(&conn) {
+        return None;
     }
+    let changed_at = memory::changed_at(&conn)?;
+    if changed_at > ts(at - idle) {
+        return None;
+    }
+    let mut items = String::new();
+    for item in memory::active(&conn).ok()? {
+        let line = format!("- {}\n", item["content"].as_str().unwrap_or(""));
+        if items.chars().count() + line.chars().count() > BATCH_CHARS {
+            break;
+        }
+        if item["certainty"] == "confirmed" {
+            items.push_str(&line);
+        }
+    }
+    (!items.is_empty()).then_some((changed_at, items))
+}
+
+/// Writes the profile again after a correction, a removal or the user cleared it. It is written from
+/// the remembered items alone, so nothing that was taken back can return.
+async fn write_profile(
+    core: &Arc<Core>,
+    model: &Arc<dyn Model>,
+    cancel: &CancellationToken,
+) -> Result<Stats, ModelError> {
+    // A chat read earlier in the same run may have brought one.
+    let Some((changed_at, items)) = profile_sources(core, Utc::now(), Duration::zero()) else {
+        return Ok(Stats::default());
+    };
+    let form = json!({
+        "type": "object",
+        "properties": { "profile": { "type": "string" } },
+        "required": ["profile"]
+    });
+    let content = format!("Remembered about the user:\n{items}");
+    let proposal = ask(model, PROFILE, content, form, cancel).await?;
+    let mut stats = Stats {
+        requests: 1,
+        ..Stats::default()
+    };
+    let conn = core.db();
+    // Changed while the model was thinking: written later, from what is remembered then.
+    if memory::changed_at(&conn).as_ref() == Some(&changed_at) {
+        stats.profile = keep_profile(&conn, &proposal.profile);
+        if !stats.profile {
+            // Asking again would bring the same answer.
+            let _ = memory::profile_settled(&conn);
+        }
+    }
+    drop(conn);
+    core.emit("memory.changed", json!({}));
+    Ok(stats)
 }
 
 /// Learns from the next batch of one chat. The watermark moves only after the batch was
@@ -561,6 +649,7 @@ pub async fn run(core: &Arc<Core>, at: DateTime<Utc>, idle: Duration, manual: bo
         .map(Work::Chat)
         .collect();
     work.extend(waiting_entries(core, at, idle).into_iter().map(Work::Entry));
+    work.extend(profile_sources(core, at, idle).map(|_| Work::Profile));
     if work.is_empty() {
         return "nothing".into();
     }
@@ -575,10 +664,11 @@ pub async fn run(core: &Arc<Core>, at: DateTime<Utc>, idle: Duration, manual: bo
     result
 }
 
-/// One thing a run reads: a chat or a journal entry.
+/// One thing a run does: read a chat or a journal entry, or write the profile again.
 enum Work {
     Chat(String),
     Entry(String),
+    Profile,
 }
 
 /// The journal belongs to Personal: with it off, nothing new is learned from entries.
@@ -615,6 +705,7 @@ async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> Strin
         let what = match item {
             Work::Chat(_) => "a conversation",
             Work::Entry(_) => "a journal entry",
+            Work::Profile => "the profile",
         };
         jobs::progress(
             core,
@@ -625,6 +716,7 @@ async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> Strin
         let learned = match item {
             Work::Chat(id) => learn_thread(core, &model, id, &job.cancel).await,
             Work::Entry(id) => learn_entry(core, &model, id, &job.cancel).await,
+            Work::Profile => write_profile(core, &model, &job.cancel).await,
         };
         match learned {
             Ok(stats) => {
@@ -634,6 +726,7 @@ async fn run_work(core: &Arc<Core>, at: DateTime<Utc>, work: Vec<Work>) -> Strin
                 total.updated += stats.updated;
                 total.skipped += stats.skipped;
                 total.requests += stats.requests;
+                total.profile |= stats.profile;
             }
             Err(ModelError::Cancelled) => break,
             // Unreachable is not a failure of learning: wait and try again later.
@@ -681,7 +774,7 @@ fn summary(stats: &Stats) -> String {
         read.push(plural(stats.entries, "journal entry").replace("entrys", "entries"));
     }
     format!(
-        "{} read, {} added, {} updated, {} model {}.",
+        "{} read, {} added, {} updated, {} model {}.{}",
         read.join(" and "),
         plural(stats.added, "memory").replace("memorys", "memories"),
         stats.updated,
@@ -690,6 +783,11 @@ fn summary(stats: &Stats) -> String {
             "request"
         } else {
             "requests"
+        },
+        if stats.profile {
+            " The profile was written."
+        } else {
+            ""
         }
     )
 }
@@ -733,6 +831,7 @@ fn op_status(core: &Arc<Core>, _input: Value) -> OpResult {
         "last_result": *state.last_result.lock().unwrap(),
         "waiting": pending(core, at, Duration::zero()).len(),
         "waiting_entries": waiting_entries(core, at, Duration::zero()).len(),
+        "waiting_profile": profile_sources(core, at, Duration::zero()).is_some(),
         "idle_minutes": IDLE_MINUTES,
         "search_model": {
             "installed": crate::embed::installed(&crate::embed::dir(core)),
@@ -1064,6 +1163,137 @@ mod tests {
         assert_eq!(profile["edited_by_user"], true);
     }
 
+    fn profile(core: &Arc<Core>) -> Value {
+        execute(core, "memory.profile", Value::Null).unwrap()["content"].clone()
+    }
+
+    /// Two memories and the profile written from them; the id of the first memory.
+    fn remembered_with_profile(core: &Arc<Core>) -> Value {
+        let add = |content: &str| {
+            execute(
+                core,
+                "memory.add",
+                json!({ "kind": "fact", "content": content }),
+            )
+            .unwrap()["id"]
+                .clone()
+        };
+        let id = add("The user works best in the evening");
+        add("The user is a photographer");
+        memory::set_profile(&core.db(), "A photographer and night owl.", false).unwrap();
+        id
+    }
+
+    #[test]
+    fn a_correction_drops_the_profile_and_learning_writes_it_again_without_the_old_wording() {
+        let (core, _, _dir) = core();
+        let id = remembered_with_profile(&core);
+        execute(
+            &core,
+            "memory.update",
+            json!({ "id": id, "content": "The user works best at dawn" }),
+        )
+        .unwrap();
+        assert!(profile(&core).is_null());
+        execute(
+            &core,
+            "memory.add",
+            json!({ "kind": "interpretation", "content": "Perhaps shy", "tentative": true }),
+        )
+        .unwrap();
+        let status = execute(&core, "memory.learning_status", Value::Null).unwrap();
+        assert_eq!(status["waiting_profile"], true);
+        let stub = script(
+            &core,
+            vec![ScriptedModel::text(
+                "{\"profile\":\"A photographer who works at dawn.\"}",
+            )],
+        );
+        // Not while the user may still be correcting things.
+        let warm = run(&core, Utc::now(), Duration::minutes(IDLE_MINUTES), false);
+        assert_eq!(tauri::async_runtime::block_on(warm), "nothing");
+        assert!(learn(&core).ends_with("The profile was written."));
+        assert_eq!(profile(&core), "A photographer who works at dawn.");
+        let sent = stub.requests.lock().unwrap()[0].to_vec();
+        let sent = format!("{sent:?}");
+        assert!(
+            sent.contains("works best at dawn") && sent.contains("is a photographer"),
+            "{sent}"
+        );
+        assert!(
+            !sent.contains("evening") && !sent.contains("owl") && !sent.contains("shy"),
+            "{sent}"
+        );
+        assert_eq!(learn(&core), "nothing");
+        // The user can hand it back at any time, as the page says.
+        execute(&core, "memory.set_profile", json!({ "content": "" })).unwrap();
+        let status = execute(&core, "memory.learning_status", Value::Null).unwrap();
+        assert_eq!(status["waiting_profile"], true);
+    }
+
+    #[test]
+    fn confirming_a_memory_or_changing_its_kind_keeps_the_profile() {
+        let (core, _, _dir) = core();
+        let id = remembered_with_profile(&core);
+        for change in [
+            json!({ "id": id, "confirm": true }),
+            json!({ "id": id, "kind": "preference", "content": "The user works best in the evening" }),
+        ] {
+            execute(&core, "memory.update", change).unwrap();
+            assert_eq!(profile(&core), "A photographer and night owl.");
+        }
+    }
+
+    #[test]
+    fn a_profile_that_cannot_be_kept_is_asked_for_only_once() {
+        let (core, _, _dir) = core();
+        let id = remembered_with_profile(&core);
+        execute(&core, "memory.exclude", json!({ "id": id })).unwrap();
+        // The answer brings the excluded subject back.
+        let refused = "{\"profile\":\"The user works best in the evening.\"}";
+        let stub = script(&core, vec![ScriptedModel::text(refused)]);
+        learn(&core);
+        assert!(profile(&core).is_null());
+        assert_eq!(learn(&core), "nothing");
+        assert_eq!(stub.requests.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_profile_written_while_the_user_corrects_a_memory_is_not_kept() {
+        fn correct(core: &Arc<Core>) {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            let list = execute(core, "memory.list", Value::Null).unwrap();
+            let id = list
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|m| m["content"].as_str().unwrap().contains("evening"))
+                .unwrap()["id"]
+                .clone();
+            let dawn = json!({ "id": id, "content": "The user works best at dawn" });
+            execute(core, "memory.update", dawn).unwrap();
+        }
+        // Once as learning reads a chat, once as it writes a missing profile.
+        for from_chat in [true, false] {
+            let (core, _, _dir) = core();
+            remembered_with_profile(&core);
+            if from_chat {
+                let thread = chat(&core, "normal");
+                said(&core, &thread, "user", "I like long walks by the river");
+            } else {
+                execute(&core, "memory.set_profile", json!({ "content": "" })).unwrap();
+            }
+            *core.model_override.lock().unwrap() = Some(Arc::new(Meddler {
+                core: Arc::downgrade(&core),
+                meddle: correct,
+                reply: json!([]),
+                profile: "A photographer who works in the evening.",
+            }));
+            assert!(learn(&core).contains("1 model request"));
+            assert!(profile(&core).is_null(), "from a chat: {from_chat}");
+        }
+    }
+
     fn entry(core: &Arc<Core>, date: &str, body: &str) -> String {
         execute(core, "journal.save", json!({ "date": date, "body": body })).unwrap()["id"]
             .as_str()
@@ -1290,6 +1520,7 @@ mod tests {
         core: std::sync::Weak<Core>,
         meddle: fn(&Arc<Core>),
         reply: Value,
+        profile: &'static str,
     }
 
     #[async_trait::async_trait]
@@ -1300,7 +1531,7 @@ mod tests {
             req: AnswerRequest,
         ) -> agent_kit::models::Result<agent_kit::models::Answer> {
             (self.meddle)(&self.core.upgrade().unwrap());
-            ScriptedModel::replying(vec![answer(self.reply.clone(), "")])
+            ScriptedModel::replying(vec![answer(self.reply.clone(), self.profile)])
                 .answer(task, req)
                 .await
         }
@@ -1345,6 +1576,7 @@ mod tests {
                 core: Arc::downgrade(&core),
                 meddle,
                 reply: dentist(),
+                profile: "",
             }));
             let result = learn(&core);
             assert!(result.contains("0 memories added"), "{result}");
