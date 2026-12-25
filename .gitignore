@@ -42,3 +42,6 @@ coverage/
 *.log
 *.tmp
 tmp/
+
+# Demo pictures and videos, made by pnpm demo
+/demo/

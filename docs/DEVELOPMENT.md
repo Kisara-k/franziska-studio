@@ -523,6 +523,11 @@ procedures are always sufficient; tools only automate them and are not stored in
   is in `%APPDATA%\studio.franziska.desktop`, with `.dev` or `.test` appended. Never point a check
   at the personal profile; destructive checks use the test profile or the in-memory core of the
   Rust tests.
+- **Demo pictures and videos.** `pnpm demo` makes them in `demo/` (never committed), `pnpm demo
+  focus` only those with "focus" in their name; what they show is `scripts/demo.mjs`. It starts a
+  demo profile of its own with made-up data and a scripted model, and removes it at the end.
+  Rerun it after a visible change. While working on a scene, keep `node scripts/demo/app.mjs`
+  running.
 - **The two windows.** The host executable is `franziska.exe` (Franziska); `franziska-studio.exe`
   is a launcher that starts the host beside it with `--studio` (Franziska Studio). `tauri dev`
   builds and runs only the host. With a dev or test build running, open Studio in it as a second
